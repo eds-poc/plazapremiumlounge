@@ -222,8 +222,8 @@ export function fetchPass(productCode, { propertyCode, iataCode }, currency, tim
  * one code per call, so for several passes this is quicker and lighter than a call each). With
  * `productCodes`, they're sent as the request's `productCode` list (the service answers its passes
  * for them); with `isGlobal`, the request's `isGlobal` is "true" (a pass property's passes need
- * it). An empty `propertyCode` is left out of the request (the service then answers only with
- * `isGlobal`). The list is also kept for the session (see readPassList).
+ * it). An empty `propertyCode` is left out of the request. The list is also kept for the session
+ * (see readPassList).
  * @param {{propertyCode: string, iataCode: string, productCodes?: string[], isGlobal?: boolean}}
  *   context See getApiContext
  * @param {string} currency e.g. USD

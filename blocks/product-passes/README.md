@@ -17,8 +17,7 @@ service, so they're always current.
 - **`iata-code` (required):** the airport (IATA) code the passes service is asked with, e.g.
   `HKG`.
 - **`propertycode` (optional):** the property code the passes service is asked with, e.g.
-  `PRPRTY1235`. Without the row, the request goes without a property code: the service then
-  answers only with **isGlobal** `true` (without both, the passes don't load).
+  `PRPRTY1235`. Without the row, the request goes without a property code.
 - Codes are letters and digits only; the key's case, spaces and dashes don't matter
   (`Property Code` works too).
 - **Products** (optional): the passes' product codes (e.g. `PRD2766`), separated by commas (or one
@@ -69,7 +68,6 @@ service, so they're always current.
 | Situation | Visitors see | On the preview site, authors also see |
 | --- | --- | --- |
 | The `iata-code` row is missing or not valid, or the `propertycode` value is not valid | Nothing (the block is hidden) | Which row is missing or wrong |
-| No `propertycode` row and no `isGlobal` row set to `true` (the service refuses the request) | "We couldn't load the passes." with Try again | That the service needs `isGlobal` `true` without a property code |
 | A row the block doesn't know, a missing `Products` or `Empty message` row, or a code that isn't a product code | The passes | A note in the browser console |
 | The service answers no passes | The Empty message, if authored | |
 | The service doesn't answer | "We couldn't load the passes." with Try again | |

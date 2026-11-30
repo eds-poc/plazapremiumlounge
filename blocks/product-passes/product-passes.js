@@ -177,11 +177,6 @@ export default function decorate(block) {
   const api = getApiContext(settings.codes, { optional: ['propertyCode'] });
   const context = { ...api, productCodes: settings.productCodes, isGlobal: settings.isGlobal };
   const notes = [...settings.notes, ...api.problems];
-  // (the passes service answers without a property code only with isGlobal: else it refuses, and
-  // the failure says why on preview pages)
-  const noProperty = !api.propertyCode && !settings.isGlobal
-    ? ['No propertycode row: the passes service answers without one only with "isGlobal | true"'] : [];
-  notes.push(...noProperty);
   block.replaceChildren();
   if (isPreview()) {
     // eslint-disable-next-line no-console
@@ -244,7 +239,7 @@ export default function decorate(block) {
         console.error('product-passes: could not load the passes', error);
         block.removeAttribute('aria-busy');
         // the session's passes stay; without them, Try again
-        if (!count) showMessage(block, translate('quickBuyError'), load, noProperty);
+        if (!count) showMessage(block, translate('quickBuyError'), load);
       });
   };
   load();
