@@ -80,12 +80,12 @@ export default async function initCookieConsent() {
   button.textContent = text('buttonlabel') || 'I agree';
   button.addEventListener('click', () => {
     document.cookie = `${COOKIE}; max-age=${ONE_YEAR}; path=/; samesite=lax; secure`;
-    trackAgree();
     banner.remove();
     // the focus goes to the page's content, not lost with the banner
     const main = document.querySelector('main');
     main?.setAttribute('tabindex', '-1');
     main?.focus({ preventScroll: true });
+    trackAgree();
   });
 
   banner.append(message, button);
