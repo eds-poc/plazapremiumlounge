@@ -255,7 +255,7 @@ function cartLineList(line) {
  *   added or taken out, and the add-on when it's one of the line's
  * @param {Object} [fields] More fields for each item (add_to_cart's upgrade and trigger_source)
  */
-export function pushCartEvent(event, cart, changed, fields = {}) {
+function pushCartEvent(event, cart, changed, fields = {}) {
   const items = changed.filter(({ line, quantity }) => line && quantity > 0)
     .map(({ line, quantity, addon }) => {
       // the line's (or the add-on's) total and discount for one
@@ -279,6 +279,22 @@ export function pushCartEvent(event, cart, changed, fields = {}) {
     value: cents(items.reduce((sum, item) => sum + item.price * item.quantity, 0)),
     items,
   });
+}
+
+/**
+ * The GA4 `add_to_cart` once the booking system has what was just added, as the cart has it after
+ * (see pushCartEvent), with where it was added (`trigger_source`); `upgrade` is "no" (no upgrade
+ * on the site yet). Called by scripts/mini-cart.js (a new line: the home page's Book Now, a pass's
+ * Add to Cart; more of a pass already in: its Add More, the added quantity) and the Add-ons block
+ * (Book Your Visit's Additional Services: an add-on).
+ * @param {Object} cart The cart's summary after the add (see readCart in cart.js)
+ * @param {{line: Object, quantity: number, addon?: Object}[]} added The line, how many were
+ *   added, and the add-on when it's one of the line's
+ * @param {'homepage'|'PDP'|'view_cart_page'|'mini_cart'|''} [triggerSource] Where: the home
+ *   page's Book Now, a lounge's or a pass's page (PDP), Book Your Visit, the mini cart
+ */
+export function trackCartAdd(cart, added, triggerSource = '') {
+  pushCartEvent('add_to_cart', cart, added, { upgrade: 'no', trigger_source: triggerSource });
 }
 
 /**

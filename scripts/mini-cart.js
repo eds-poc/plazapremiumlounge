@@ -21,7 +21,7 @@ import { getCurrency } from './currency.js';
 // eslint-disable-next-line import/no-cycle
 import { PAGE_VIEW, pushEvent } from './adobe-datalayer.js';
 import {
-  BRAND, listLabel, pushCartEvent, pushEcommerce, trackAllError, trackCartRemove, viewSource,
+  BRAND, listLabel, pushEcommerce, trackAllError, trackCartAdd, trackCartRemove, viewSource,
 } from './gtag-datalayer.js';
 // eslint-disable-next-line import/no-cycle
 import { hideLoader, showLoader } from './scripts.js';
@@ -1021,23 +1021,6 @@ function trackRemoved(cart, catalogueCode, result) {
     { line, quantity: line.quantity },
     ...(line.addons || []).map((addon) => ({ line, quantity: addon.quantity, addon })),
   ]);
-}
-
-/**
- * The GA4 `add_to_cart` (window.dataLayer, scripts/gtag-datalayer.js) once the booking system has
- * what was just added, with only that: a new line (the home page's Book Now, a pass's Add to
- * Cart), more of a pass already in (its Add More: the added quantity), or an add-on (Book Your
- * Visit's Additional Services), as the cart has it after (see pushCartEvent in
- * scripts/gtag-datalayer.js), with where it was added (`trigger_source`); `upgrade` is "no" (no
- * upgrade on the site yet).
- * @param {Object} cart The cart's summary after the add (see readCart in cart.js)
- * @param {{line: Object, quantity: number, addon?: Object}[]} added The line, how many were
- *   added, and the add-on when it's one of the line's
- * @param {'homepage'|'PDP'|'view_cart_page'|'mini_cart'|''} [triggerSource] Where: the home
- *   page's Book Now, a lounge's or a pass's page (PDP), Book Your Visit, the mini cart
- */
-export function trackCartAdd(cart, added, triggerSource = '') {
-  pushCartEvent('add_to_cart', cart, added, { upgrade: 'no', trigger_source: triggerSource });
 }
 
 /**

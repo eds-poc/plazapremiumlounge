@@ -2,7 +2,7 @@ import { addOnsRequest, fetchAddOns } from '../../scripts/add-ons.js';
 import { formatAmount } from '../../scripts/cart-summary.js';
 import { getCart, onCartChange } from '../../scripts/cart-state.js';
 import { readCart, setAddon } from '../../scripts/cart.js';
-import { trackCartRemove } from '../../scripts/gtag-datalayer.js';
+import { trackCartAdd, trackCartRemove } from '../../scripts/gtag-datalayer.js';
 import { translate } from '../../scripts/i18n.js';
 import { openModal } from '../../scripts/modal-dialog.js';
 import { safeHtml } from '../../scripts/properties.js';
@@ -116,15 +116,13 @@ export default function decorate(block) {
         catalogueCode: item.catalogueCode, name: item.name, quantity,
       });
       const saved = result.status === 'updated';
-      // GA4's add_to_cart for an add-on put in, with it alone, as the cart has it after (the mini
-      // cart's code only loads now); remove_from_cart for one taken out, as the cart had it
+      // GA4's add_to_cart for an add-on put in, with it alone, as the cart has it after;
+      // remove_from_cart for one taken out, as the cart had it
       const cartOfIt = quantity > 0 ? result.cart : cartBeforeSave;
       const line = saved && cartOfIt?.lines.find((l) => l.kind !== 'pass');
       const addon = line?.addons?.find((a) => a.catalogueCode === item.catalogueCode);
       if (addon && quantity > 0) {
-        import('../../scripts/mini-cart.js')
-          .then(({ trackCartAdd }) => trackCartAdd(result.cart, [{ line, quantity, addon }], 'view_cart_page'))
-          .catch(() => { /* (no analytics without it) */ });
+        trackCartAdd(result.cart, [{ line, quantity, addon }], 'view_cart_page');
       } else if (addon) {
         trackCartRemove(cartBeforeSave, [{ line, quantity: addon.quantity, addon }]);
       }
