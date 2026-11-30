@@ -1,11 +1,11 @@
 /**
  * The Product Passes block: a grid of lounge passes to buy, as the source offer pages' passes
  * (`.offer-place-wrapper`, e.g. /en-uk/offers/ppl-pass-canada). The authored table: the property
- * and airport codes the passes service asks with (`propertycode`, optional here, and `iata-code`,
- * as Quick Buy and Pass Finder author them), the passes' product codes (`Products`, sent as the
- * request's `productCode` list) and the block's texts (TEXTS). The passes and everything on them
- * come from the service, in its order: the image, name, location, price, points, location tags,
- * Learn more (the shared pass pop-up) and Add to Cart (scripts/passes.js).
+ * and airport codes the passes service asks with (`propertycode` and `iata-code`, both optional
+ * here, as Quick Buy and Pass Finder author them), the passes' product codes (`Products`, sent as
+ * the request's `productCode` list) and the block's texts (TEXTS). The passes and everything on
+ * them come from the service, in its order: the image, name, location, price, points, location
+ * tags, Learn more (the shared pass pop-up) and Add to Cart (scripts/passes.js).
  */
 import { translate } from '../../scripts/i18n.js';
 import {
@@ -35,9 +35,13 @@ const PRODUCT_CODE = /^[A-Z0-9]+$/;
 // placeholder cards while the passes load: a row's worth at the widest layout
 const PLACEHOLDERS = 3;
 
+// the airport code without an `iata-code` row: the passes service's code for passes, which
+// aren't tied to an airport
+const PASS_IATA_CODE = 'PASS';
+
 /**
  * The authored settings, rows of name | value (names ignore capitals and spaces):
- * - `codes`: the property and airport codes (`propertycode`, optional, and `iata-code`; see
+ * - `codes`: the property and airport codes (`propertycode`, `iata-code`, both optional; see
  *   readApiRow);
  * - `productCodes`: the `Products` row's codes, comma-separated (or one per line), once each;
  * - `isGlobal`: whether the `isGlobal` row is `true`;
@@ -166,15 +170,18 @@ function showMessage(at, text, retry, notes = []) {
 
 /**
  * Decorates the Product Passes block from its table (see readSettings). The passes load in the
- * background: the page doesn't wait for them. Without a valid airport code, or with a property
- * code that isn't valid, the block is hidden (on preview pages it says why); without a property
- * code, the request goes without it.
+ * background: the page doesn't wait for them. Without a property code, the request goes without
+ * it; without an airport code, it's PASS_IATA_CODE. A code that isn't valid hides the block (on
+ * preview pages it says why).
  * @param {HTMLElement} block
  */
 export default function decorate(block) {
   const settings = readSettings(block);
-  // the property code may be left out: the request then goes without it
-  const api = getApiContext(settings.codes, { optional: ['propertyCode'] });
+  // the property code may be left out (the request then goes without it); without an airport
+  // code, the passes' own
+  const api = getApiContext({
+    ...settings.codes, iataCode: settings.codes.iataCode || PASS_IATA_CODE,
+  }, { optional: ['propertyCode'] });
   const context = { ...api, productCodes: settings.productCodes, isGlobal: settings.isGlobal };
   const notes = [...settings.notes, ...api.problems];
   block.replaceChildren();

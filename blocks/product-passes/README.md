@@ -14,10 +14,10 @@ service, so they're always current.
 | Products | PRD2766, PRD3065, PRD2541, PRD2884, PRD2542 |
 | Empty message | No passes are available right now. |
 
-- **`iata-code` (required):** the airport (IATA) code the passes service is asked with, e.g.
-  `HKG`.
 - **`propertycode` (optional):** the property code the passes service is asked with, e.g.
   `PRPRTY1235`. Without the row, the request goes without a property code.
+- **`iata-code` (optional):** the airport (IATA) code the passes service is asked with, e.g.
+  `HKG`. Without the row, `PASS` (the service's code for passes, which aren't tied to an airport).
 - Codes are letters and digits only; the key's case, spaces and dashes don't matter
   (`Property Code` works too).
 - **Products** (optional): the passes' product codes (e.g. `PRD2766`), separated by commas (or one
@@ -67,7 +67,7 @@ service, so they're always current.
 
 | Situation | Visitors see | On the preview site, authors also see |
 | --- | --- | --- |
-| The `iata-code` row is missing or not valid, or the `propertycode` value is not valid | Nothing (the block is hidden) | Which row is missing or wrong |
+| The `propertycode` or `iata-code` value is not valid | Nothing (the block is hidden) | Which value is wrong |
 | A row the block doesn't know, a missing `Products` or `Empty message` row, or a code that isn't a product code | The passes | A note in the browser console |
 | The service answers no passes | The Empty message, if authored | |
 | The service doesn't answer | "We couldn't load the passes." with Try again | |
