@@ -460,13 +460,23 @@ function readBookingDetails(lounge, form) {
  * or time, Try again): the lounge with its airport, city and country, and the visit as the booking
  * form has it, in the list of the airport with how the visitor came ("Other - HKG" / "Other - Hong
  * Kong International Airport"); the value, price, discount and item_category '', and the error
- * shown when the services couldn't be loaded or there are none.
+ * shown when the services couldn't be loaded (the service's message and code, else the page's) or
+ * there are none (the page's note).
  * @param {Object} lounge
  * @param {HTMLFormElement} form The booking form, with the answer's services in it
- * @param {{services?: Object[], errorMessage?: string, errorCode?: string}} answer The services
- *   (see readServices), else the error shown and the service's code
+ * @param {Promise<Object>} request The services request, answered
  */
-function trackPriceSearch(lounge, form, { services = [], errorMessage = '', errorCode = '' }) {
+async function trackPriceSearch(lounge, form, request) {
+  let services = [];
+  let errorMessage = '';
+  let errorCode = '';
+  try {
+    services = readServices(await request, lounge.serviceNames);
+    if (!services.length) errorMessage = translate('propertyNoServices');
+  } catch (error) {
+    errorMessage = error.service?.message || translate('propertyServicesError');
+    errorCode = String(error.service?.errorCode || '');
+  }
   const formData = new FormData(form);
   const adults = Number(formData.get('adults')) || 1;
   const children = Number(formData.get('children')) || 0;
@@ -1630,26 +1640,17 @@ export default async function decorate(block) {
     }
 
     // the services' answer into the booking form (an answer replaced by a newer request is dropped)
-    // (each answer is also GA4's price search: see trackPriceSearch, sent once below)
     const showServices = ({ controller, request }) => request.then((json) => {
-      if (controller.signal.aborted) return null;
-      const services = readServices(json, lounge.serviceNames);
-      booking.setServices(services);
-      // (none: the page's note as the error)
-      return { services, errorMessage: services.length ? '' : translate('propertyNoServices') };
+      if (controller.signal.aborted) return;
+      booking.setServices(readServices(json, lounge.serviceNames));
     }).catch((error) => {
-      if (controller.signal.aborted) return null;
+      if (controller.signal.aborted) return;
       // eslint-disable-next-line no-console
       console.error('property-detail: could not load the services', error);
       booking.setServices([], () => requestServices(false));
-      // (the service's own message and code when it gave one, else the page's)
-      return {
-        errorMessage: error.service?.message || translate('propertyServicesError'),
-        errorCode: String(error.service?.errorCode || ''),
-      };
-    }).then((answer) => {
+    }).then(() => {
       // GA4's price search, once the answer is shown (none for an answer a newer request replaced)
-      if (answer) trackPriceSearch(lounge, booking.form, answer);
+      if (!controller.signal.aborted) trackPriceSearch(lounge, booking.form, request);
     });
     // asked for again, after a short pause, when the date or time changes (and on Try again)
     let timer;
