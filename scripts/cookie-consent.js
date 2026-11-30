@@ -2,7 +2,7 @@
  * Cookie consent banner, as the source's: shown until "I agree" sets CMSCookieLevel=1000 for a
  * year. Its content is the locale's fragment /fragments/cookie-consent/<site> (a Cookie Consent
  * table); its styles are in blocks/header/header.css. See docs/cookie-consent.md. "I agree" sends
- * the data layer's link click "I agree" (scripts/adobe-datalayer.js).
+ * the data layer's link click "i agree" (scripts/adobe-datalayer.js).
  */
 // eslint-disable-next-line import/no-cycle
 import { pushEvent } from './adobe-datalayer.js';
@@ -11,7 +11,7 @@ import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 const COOKIE = 'CMSCookieLevel=1000';
 const ONE_YEAR = 365 * 24 * 60 * 60;
 // the link click's name for "I agree", whatever the locale's button says
-const AGREE_EVENT_NAME = 'I agree';
+const AGREE_EVENT_NAME = 'i agree';
 
 /**
  * The fragment's fields by row name, lowercase letters only ("Privacy Link URL": privacylinkurl).
