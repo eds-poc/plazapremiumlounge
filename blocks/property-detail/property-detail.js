@@ -970,7 +970,8 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     message.hidden = true;
     promoNotice.replaceChildren();
     promoNotice.hidden = true;
-    button.hidden = false;
+    // (Get Price shows once the services and service details have loaded, see setServices)
+    button.hidden = form.classList.contains('is-waiting');
     reserve.hidden = true;
     form.removeAttribute('aria-busy');
   };
@@ -1050,7 +1051,8 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
   };
   /**
    * Shows the bookable services: null while they're loading (both drop-downs say Loading…, the
-   * fields are disabled), [] when there are none (a note instead of the fields and Get Price), or,
+   * fields are disabled, Get Price is hidden), [] when there are none (a note instead of the
+   * fields and Get Price), or,
    * with `retry`, a note that they couldn't be loaded and Try again. The visitor's service and
    * service details stay chosen when the new list still has them.
    * @param {Object[]|null} list
@@ -1061,6 +1063,9 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     clearPrice();
     form.classList.toggle('is-waiting', waiting);
     [service, product, promo, button].forEach((control) => { control.disabled = waiting; });
+    // Get Price only once the services and service details have loaded (hidden while they load;
+    // with none, or when they couldn't be loaded, the whole action is hidden below)
+    button.hidden = waiting;
     if (waiting && services.length) chosen = { service: service.value, product: product.value };
     services = list || [];
     if (waiting) {
