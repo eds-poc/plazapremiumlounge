@@ -239,10 +239,10 @@ function toOfferId(text) {
 
 /**
  * The data layer's link click for an offer or banner on the home page ("explore offer"): a Tiles
- * tile's button or a Featured Carousel slide's (the offer: its title, e.g. "Online Exclusive
- * Offer"; the banner: its subtitle, e.g. "Book online, enjoy more for less", also the offer's name;
- * without a subtitle, the title) or a Carousel Cards offer's link (its title for both). The ids are
- * the texts' base64 (see toOfferId).
+ * tile's button (the offer: its title, e.g. "Online Exclusive Offer"; the banner: its subtitle,
+ * e.g. "Book online, enjoy more for less", also the offer's name), or a Carousel Cards offer's
+ * link or a Featured Carousel slide's button (its title for both). The ids are the texts' base64
+ * (see toOfferId).
  * @param {Element} link The clicked link (see OFFER_LINKS)
  */
 function trackOfferClick(link) {
@@ -250,7 +250,7 @@ function trackOfferClick(link) {
   const text = (selector) => link.closest('.tiles-tile, .carousel-cards-card, .featured-carousel-slide')
     ?.querySelector(selector)?.textContent.replace(/\s+/g, ' ').trim() || '';
   const offerText = text('.tiles-title, .carousel-cards-title, .featured-carousel-title');
-  const bannerText = text('.tiles-subtitle, .featured-carousel-subtitle') || offerText;
+  const bannerText = text('.tiles-subtitle') || offerText;
   pushEvent('web.webInteraction.linkClicks', eventName, {
     web: {
       webInteraction: {
