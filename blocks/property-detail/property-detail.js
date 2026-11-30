@@ -1630,25 +1630,26 @@ export default async function decorate(block) {
     }
 
     // the services' answer into the booking form (an answer replaced by a newer request is dropped)
+    // (each answer is also GA4's price search: see trackPriceSearch, sent once below)
     const showServices = ({ controller, request }) => request.then((json) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return null;
       const services = readServices(json, lounge.serviceNames);
       booking.setServices(services);
-      // GA4's price search, with the services shown (none: the page's note as the error)
-      trackPriceSearch(lounge, booking.form, {
-        services,
-        errorMessage: services.length ? '' : translate('propertyNoServices'),
-      });
+      // (none: the page's note as the error)
+      return { services, errorMessage: services.length ? '' : translate('propertyNoServices') };
     }).catch((error) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return null;
       // eslint-disable-next-line no-console
       console.error('property-detail: could not load the services', error);
       booking.setServices([], () => requestServices(false));
-      // GA4's price search: the service's own message and code when it gave one, else the page's
-      trackPriceSearch(lounge, booking.form, {
+      // (the service's own message and code when it gave one, else the page's)
+      return {
         errorMessage: error.service?.message || translate('propertyServicesError'),
         errorCode: String(error.service?.errorCode || ''),
-      });
+      };
+    }).then((answer) => {
+      // GA4's price search, once the answer is shown (none for an answer a newer request replaced)
+      if (answer) trackPriceSearch(lounge, booking.form, answer);
     });
     // asked for again, after a short pause, when the date or time changes (and on Try again)
     let timer;
