@@ -154,14 +154,18 @@ export function readApiRow(row) {
  * The property and airport (IATA) codes the passes API asks for, as the block authors them (see
  * readApiRow). A value that's missing or malformed (letters and digits only) isn't guessed, and
  * the page metadata isn't read: it's listed in `problems`, for the block to report on the preview
- * site.
+ * site. A code the block may leave out (`optional`) is '' when it isn't authored (the request then
+ * goes without it); a malformed one is still a problem.
  * @param {{propertyCode?: string, iataCode?: string}} codes
+ * @param {{optional?: string[]}} [options] optional: the codes that may be left out, e.g.
+ *   ['propertyCode']
  * @returns {{propertyCode: string, iataCode: string, problems: string[]}}
  */
-export function getApiContext(codes = {}) {
+export function getApiContext(codes = {}, { optional = [] } = {}) {
   const propertyCode = (codes.propertyCode || '').trim().toUpperCase();
   const iataCode = (codes.iataCode || '').trim().toUpperCase();
   const problems = Object.entries({ propertyCode, iataCode })
+    .filter(([name, value]) => !(optional.includes(name) && !value))
     .filter(([, value]) => !/^[A-Z0-9]+$/.test(value))
     .map(([name, value]) => (value
       ? `The block's "${API_ROW_NAMES[name]}" value "${value}" isn't a valid code (letters and digits only).`
@@ -218,7 +222,8 @@ export function fetchPass(productCode, { propertyCode, iataCode }, currency, tim
  * one code per call, so for several passes this is quicker and lighter than a call each). With
  * `productCodes`, they're sent as the request's `productCode` list (the service answers its passes
  * for them); with `isGlobal`, the request's `isGlobal` is "true" (a pass property's passes need
- * it). The list is also kept for the session (see readPassList).
+ * it). An empty `propertyCode` is left out of the request (the service then answers only with
+ * `isGlobal`). The list is also kept for the session (see readPassList).
  * @param {{propertyCode: string, iataCode: string, productCodes?: string[], isGlobal?: boolean}}
  *   context See getApiContext
  * @param {string} currency e.g. USD

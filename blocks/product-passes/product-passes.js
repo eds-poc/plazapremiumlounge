@@ -1,11 +1,11 @@
 /**
  * The Product Passes block: a grid of lounge passes to buy, as the source offer pages' passes
  * (`.offer-place-wrapper`, e.g. /en-uk/offers/ppl-pass-canada). The authored table: the property
- * and airport codes the passes service asks with (`propertycode`, `iata-code`, as Quick Buy and
- * Pass Finder author them), the passes' product codes (`Products`, sent as the request's
- * `productCode` list) and the block's texts (TEXTS). The passes and everything on them come from
- * the service, in its order: the image, name, location, price, points, location tags, Learn more
- * (the shared pass pop-up) and Add to Cart (scripts/passes.js).
+ * and airport codes the passes service asks with (`propertycode`, optional here, and `iata-code`,
+ * as Quick Buy and Pass Finder author them), the passes' product codes (`Products`, sent as the
+ * request's `productCode` list) and the block's texts (TEXTS). The passes and everything on them
+ * come from the service, in its order: the image, name, location, price, points, location tags,
+ * Learn more (the shared pass pop-up) and Add to Cart (scripts/passes.js).
  */
 import { translate } from '../../scripts/i18n.js';
 import {
@@ -37,7 +37,8 @@ const PLACEHOLDERS = 3;
 
 /**
  * The authored settings, rows of name | value (names ignore capitals and spaces):
- * - `codes`: the property and airport codes (`propertycode`, `iata-code`; see readApiRow);
+ * - `codes`: the property and airport codes (`propertycode`, optional, and `iata-code`; see
+ *   readApiRow);
  * - `productCodes`: the `Products` row's codes, comma-separated (or one per line), once each;
  * - `isGlobal`: whether the `isGlobal` row is `true`;
  * - `texts`: the authored texts by their TEXTS key ('' when not authored);
@@ -165,15 +166,22 @@ function showMessage(at, text, retry, notes = []) {
 
 /**
  * Decorates the Product Passes block from its table (see readSettings). The passes load in the
- * background: the page doesn't wait for them. Without valid property and airport codes the block
- * is hidden (on preview pages it says why).
+ * background: the page doesn't wait for them. Without a valid airport code, or with a property
+ * code that isn't valid, the block is hidden (on preview pages it says why); without a property
+ * code, the request goes without it.
  * @param {HTMLElement} block
  */
 export default function decorate(block) {
   const settings = readSettings(block);
-  const api = getApiContext(settings.codes);
+  // the property code may be left out: the request then goes without it
+  const api = getApiContext(settings.codes, { optional: ['propertyCode'] });
   const context = { ...api, productCodes: settings.productCodes, isGlobal: settings.isGlobal };
   const notes = [...settings.notes, ...api.problems];
+  // (the passes service answers without a property code only with isGlobal: else it refuses, and
+  // the failure says why on preview pages)
+  const noProperty = !api.propertyCode && !settings.isGlobal
+    ? ['No propertycode row: the passes service answers without one only with "isGlobal | true"'] : [];
+  notes.push(...noProperty);
   block.replaceChildren();
   if (isPreview()) {
     // eslint-disable-next-line no-console
@@ -236,7 +244,7 @@ export default function decorate(block) {
         console.error('product-passes: could not load the passes', error);
         block.removeAttribute('aria-busy');
         // the session's passes stay; without them, Try again
-        if (!count) showMessage(block, translate('quickBuyError'), load);
+        if (!count) showMessage(block, translate('quickBuyError'), load, noProperty);
       });
   };
   load();
