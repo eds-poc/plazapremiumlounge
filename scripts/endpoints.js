@@ -40,6 +40,10 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
+  // the login modal's submit (POST, JSON: username, password); answers with a JWT, or a refusal
+  // { error: { code, message, details: { downstreamCode, downstreamMessage } } }
+  // (scripts/account-forms.js)
+  login: '/api/v1/web/ppg-app/Login',
 };
 
 // endpoint paths, joined to the API domain
@@ -61,8 +65,6 @@ const ENDPOINTS = {
   // until its API exists; its areas come from groupBookingAreas with form: 'bookingRequest'
   bookingRequest: '/api/v1/web/app_demo/BookingRequest',
   groupBookingAreas: '/api/v1/web/app_demo/GetGroupBookingAreas',
-  // the login modal's submit (POST, JSON: username, password); answers with a JWT
-  login: '/api/v1/web/app_demo/Login',
   // the forgot password modal's submit (POST, JSON: lastName, email)
   forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
