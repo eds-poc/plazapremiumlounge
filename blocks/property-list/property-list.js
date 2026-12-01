@@ -588,6 +588,12 @@ export default async function decorate(block) {
     }
     const url = apiUrl('properties');
     url.searchParams.set('cityCode', city);
+    // the airport chosen in the page address (?airport=KUL, e.g. the home page search widget's
+    // links), for the first list on the page: one code, letters and digits only
+    const airport = useUrl
+      ? (new URLSearchParams(window.location.search).get('airport') || '').trim().toUpperCase()
+      : '';
+    if (/^[A-Z0-9]+$/.test(airport)) url.searchParams.set('iataCode', airport);
     url.searchParams.set('languageCode', getApiLanguage());
     let items;
     let count;
