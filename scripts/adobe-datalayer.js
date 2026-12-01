@@ -54,6 +54,10 @@ const IGNORE_BUTTON_CLICKS = [
   // the cart's Check Out and Edit ("checkout", scripts/mini-cart.js)
   '.mini-cart-actions .cart-button',
 ].join(', ');
+// the home page's offers and banners (their link click is "explore offer", see trackOfferClick):
+// each Tiles tile's button, each Carousel Cards offer's link and each Featured Carousel slide's
+// button
+const OFFER_LINKS = '.tiles .tiles-button, .carousel-cards .carousel-cards-link a, .featured-carousel .featured-carousel-cta a';
 
 /**
  * A logged-in member's kept details; when there are none, they're read in the background (once a
@@ -224,6 +228,51 @@ export function trackError(errors) {
 }
 
 /**
+ * A text's id as the offer details give it: its base64 (btoa) of its UTF-8, so any text works
+ * ("Online Exclusive Offer" → "T25saW5lIEV4Y2x1c2l2ZSBPZmZlcg==", as btoa; "Legend™" too).
+ * @param {string} text
+ * @returns {string}
+ */
+function toOfferId(text) {
+  return btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+}
+
+/**
+ * The data layer's link click for an offer or banner on the home page ("explore offer"): a Tiles
+ * tile's button (the offer: its title, e.g. "Online Exclusive Offer"; the banner: its subtitle,
+ * e.g. "Book online, enjoy more for less", also the offer's name), or a Carousel Cards offer's
+ * link or a Featured Carousel slide's button (its title for both). The ids are the texts' base64
+ * (see toOfferId).
+ * @param {Element} link The clicked link (see OFFER_LINKS)
+ */
+function trackOfferClick(link) {
+  const eventName = 'explore offer';
+  const text = (selector) => link.closest('.tiles-tile, .carousel-cards-card, .featured-carousel-slide')
+    ?.querySelector(selector)?.textContent.replace(/\s+/g, ' ').trim() || '';
+  const offerText = text('.tiles-title, .carousel-cards-title, .featured-carousel-title');
+  const bannerText = text('.tiles-subtitle') || offerText;
+  pushEvent('web.webInteraction.linkClicks', eventName, {
+    web: {
+      webInteraction: {
+        name: eventName,
+        type: 'other',
+        linkClicks: {
+          value: 1,
+        },
+      },
+    },
+    _plazapremiumloungemanagementli: {
+      offerDetails: {
+        offerId: offerText ? toOfferId(offerText) : '',
+        offerName: bannerText,
+        bannerId: bannerText ? toOfferId(bannerText) : '',
+        bannerName: bannerText,
+      },
+    },
+  });
+}
+
+/**
  * Sends, on every page, a link click for each click on a link or a header menu button (see
  * LINK_CLICKS), except the links with a link click of their own (see IGNORE_BUTTON_CLICKS), named
  * after the link: its label, else its text, else its image's alt text, lowercase ("explore latest
@@ -233,6 +282,11 @@ function trackLinkClicks() {
   document.addEventListener('click', (e) => {
     const link = e.target.closest(LINK_CLICKS);
     if (!link || link.matches(IGNORE_BUTTON_CLICKS)) return;
+    // the home page's offers and banners: their own link click instead
+    if (HOMEPAGE_PATH.test(window.location.pathname) && link.matches(OFFER_LINKS)) {
+      trackOfferClick(link);
+      return;
+    }
     const linkName = [link.getAttribute('aria-label'), link.textContent, link.querySelector('img')?.alt]
       .map((text) => (text || '').replace(/\s+/g, ' ').trim())
       .find(Boolean);

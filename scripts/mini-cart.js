@@ -21,10 +21,10 @@ import { getCurrency } from './currency.js';
 // eslint-disable-next-line import/no-cycle
 import { PAGE_VIEW, pushEvent } from './adobe-datalayer.js';
 import {
-  BRAND, listLabel, pushEcommerce, trackAllError, viewSource,
+  BRAND, listLabel, pushEcommerce, trackAllError, trackCartAdd, trackCartRemove, viewSource,
 } from './gtag-datalayer.js';
 // eslint-disable-next-line import/no-cycle
-import { hideLoader, showLoader } from './scripts.js';
+import { hideLoader, holdLoader, showLoader } from './scripts.js';
 import {
   clean, daysUntil, toCheckInDate, toUtcDateTime,
 } from './utility.js';
@@ -211,9 +211,13 @@ function confirmRemove(line, from) {
     button(translate('cartYes'), 'soft', async () => {
       confirm.dialog?.close();
       showLoader();
+      // the cart as it is, for GA4's remove_from_cart (the line is gone after)
+      const cartBeforeRemoval = getCart();
       let result;
       try {
         result = await removeFromCart(line.catalogueCode);
+        // eslint-disable-next-line no-use-before-define
+        trackRemoved(cartBeforeRemoval, line.catalogueCode, result);
       } finally {
         hideLoader();
       }
@@ -1003,101 +1007,20 @@ function setBusy(from, busy) {
 }
 
 /**
- * A cart line as a GA4 item for add_to_cart: the property, its promo code and discount, the
- * product, the airport with its code, the city and country code, the line's price and quantity,
- * and for a lounge the visit and guests (as view_cart's items).
- * @param {Object} cart The cart's summary (see readCart in cart.js)
- * @param {Object} line One of its lines
- * @returns {Object}
+ * GA4's remove_from_cart for a line the booking system took out (the mini cart's ⊗, the lounge
+ * card's Remove From Cart): the line as the cart had it, all of it, and a lounge's add-ons with it.
+ * @param {Object|null} cart The cart's summary before the removal
+ * @param {string} catalogueCode The line's
+ * @param {{status: string}} result removeFromCart's answer
  */
-function cartItem(cart, line) {
-  const isPass = line.kind === 'pass';
-  // a lounge's visit and guests (a pass has neither): its start is the lounge's local time,
-  // "2026-11-28 15:00:00": "28-Nov-2026", "1500"
-  const [, date = '', hour = '', minute = ''] = isPass ? []
-    : String(line.start || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/) || [];
-  return {
-    item_id: line.propertyCode,
-    item_name: line.shortLocation ? `${line.name} (${line.shortLocation})` : line.name,
-    coupon: line.promo?.code || '',
-    discount: line.discount,
-    item_brand: BRAND,
-    item_category: line.product,
-    // the airport with its code, e.g. Hong Kong International Airport (HKG)
-    item_category2: line.iataCode ? `${line.locationName} (${line.iataCode})` : line.locationName,
-    item_category3: line.name,
-    item_category4: cart.cityName,
-    item_category5: cart.countryCode,
-    price: line.total,
-    quantity: line.quantity,
-    checkInDate: toCheckInDate(date),
-    checkInTime: `${hour}${minute}`,
-    adults: isPass ? '' : line.adults,
-    children: isPass ? '' : line.children,
-    total_guest_count: isPass ? '' : line.adults + line.children,
-  };
-}
-
-// an amount to the cent
-const cents = (amount) => Math.round((Number(amount) || 0) * 100) / 100;
-
-/**
- * A cart line's list, as view_cart's (see trackViewCart): how the visitor came to the page (on
- * the home page, its search widget; else viewSource) with the line's airport, its code in the id
- * and its name in the name ("HP Search Widget - HKG" / "HP Search Widget - Hong Kong
- * International Airport"); a pass, the passes' list ("Other - Airport Lounge Passes").
- * @param {Object} line See readLine in cart.js
- * @returns {{id: string, name: string}}
- */
-function cartLineList(line) {
-  const source = HOMEPAGE_PATH.test(window.location.pathname)
-    ? 'hp_search_widget_click' : viewSource();
-  const isPass = line.kind === 'pass';
-  return {
-    id: listLabel(source, isPass ? PASSES_LIST_NAME : line.iataCode),
-    name: listLabel(source, isPass ? PASSES_LIST_NAME : line.locationName),
-  };
-}
-
-/**
- * The GA4 `add_to_cart` (window.dataLayer, scripts/gtag-datalayer.js) once the booking system has
- * what was just added, with only that: a new line (the home page's Book Now, a pass's Add to
- * Cart), more of a pass already in (its Add More: the added quantity), or an add-on (Book Your
- * Visit's Additional Services: the add-on's name as the product). In the cart's currency; each
- * item at its unit price, its discount and the added quantity; the value their total; where it
- * was added (`trigger_source`); the list as view_cart's (cartLineList). `upgrade` is "no" (no
- * upgrade on the site yet).
- * @param {Object} cart The cart's summary after the add (see readCart in cart.js)
- * @param {{line: Object, quantity: number, addon?: Object}[]} added The line, how many were
- *   added, and the add-on when it's one of the line's
- * @param {'homepage'|'PDP'|'view_cart_page'|'mini_cart'|''} [triggerSource] Where: the home
- *   page's Book Now, a lounge's or a pass's page (PDP), Book Your Visit, the mini cart
- */
-export function trackCartAdd(cart, added, triggerSource = '') {
-  const items = added.filter(({ line, quantity }) => line && quantity > 0)
-    .map(({ line, quantity, addon }) => {
-      // the line's (or the add-on's) total and discount for one
-      const of = addon || line;
-      const count = of.quantity || 1;
-      const list = cartLineList(line);
-      return {
-        ...cartItem(cart, line),
-        ...(addon && { coupon: '', item_category: addon.name }),
-        discount: addon ? 0 : cents(line.discount / count),
-        item_list_id: list.id,
-        item_list_name: list.name,
-        price: cents(of.total / count),
-        quantity,
-        upgrade: 'no',
-        trigger_source: triggerSource,
-      };
-    });
-  if (!items.length) return;
-  pushEcommerce('add_to_cart', {
-    currency: cart.currency,
-    value: cents(items.reduce((sum, item) => sum + item.price * item.quantity, 0)),
-    items,
-  });
+function trackRemoved(cart, catalogueCode, result) {
+  if (result.status !== 'removed') return;
+  const line = cart?.lines.find((l) => l.catalogueCode === catalogueCode);
+  if (!line) return;
+  trackCartRemove(cart, [
+    { line, quantity: line.quantity },
+    ...(line.addons || []).map((addon) => ({ line, quantity: addon.quantity, addon })),
+  ]);
 }
 
 /**
@@ -1148,14 +1071,20 @@ function trackAddToCart(item, cart) {
 
 /**
  * Adds a product and shows the answer, as the source: the site's loader while the booking system
- * answers (the button that asked off), then the mini cart, "Checkout Cart" (its View Cart opens
- * the mini cart), or the failure message.
+ * answers (the button that asked off), then the mini cart (or, with `next`, that cart page, e.g.
+ * the lounge page's Reserve Now: Book Your Visit), "Checkout Cart" (its View Cart opens the mini
+ * cart), or the failure message.
  * @param {Object} item The product, as its type's adapter in cart.js takes it
  * @param {HTMLElement} [trigger] The button (or what holds it)
+ * Checkout Cart and the failure message show over a dialog the button is in (a pass's Learn more
+ * pop-up, the phone's booking form), which stays, as checkAndShow's; the mini cart replaces it.
+ * @param {{next?: 'edit'}} [options] next: once added, go to that cart link (see cartLink)
+ *   instead of opening the mini cart
  */
-export async function addAndShow(item, trigger) {
+export async function addAndShow(item, trigger, { next = '' } = {}) {
   // (the event may come from anything: only an element is a trigger)
   const from = trigger instanceof Element ? trigger.closest('button, a') || trigger : null;
+  const stack = !!from?.closest('dialog[open]');
   setBusy(from, true);
   showLoader();
   // how many of it the cart had (a pass's Add More: one more of it), for GA4's add_to_cart
@@ -1171,17 +1100,29 @@ export async function addAndShow(item, trigger) {
   }
   if (result.status === 'added') {
     if (item.type === 'pass') trackAddToCart(item, result.cart);
+    const href = next ? cartLink(next, result.cart) : '';
+    if (href) {
+      // the loader stays up until the next page shows; back on this page from the browser's
+      // cache (Back), it goes
+      holdLoader(new Promise((resolve) => {
+        window.addEventListener('pageshow', (e) => { if (e.persisted) resolve(); });
+      }));
+      window.location.assign(href);
+      return;
+    }
     await openMiniCart(from, { fresh: true });
   } else if (result.reason === 'checkout-first') {
     // eslint-disable-next-line no-use-before-define
-    await showCheckoutFirst(from);
+    await showCheckoutFirst(from, { stack });
   } else if (item.type === 'pass') {
     // (the source's pass page: its notice)
     // eslint-disable-next-line no-use-before-define
-    await showFailure('cartPassAddFailed', from, { title: 'cartNotice', code: errorCode(result) });
+    const notice = { title: 'cartNotice', code: errorCode(result), stack };
+    // eslint-disable-next-line no-use-before-define
+    await showFailure('cartPassAddFailed', from, notice);
   } else {
     // eslint-disable-next-line no-use-before-define
-    await showFailure('cartAddFailed', from, { code: errorCode(result) });
+    await showFailure('cartAddFailed', from, { code: errorCode(result), stack });
   }
 }
 
@@ -1251,9 +1192,12 @@ export async function removeAndShow(catalogueCode, trigger) {
   const from = trigger instanceof Element ? trigger.closest('button, a') || trigger : null;
   setBusy(from, true);
   showLoader();
+  // the cart as it is, for GA4's remove_from_cart (the line is gone after)
+  const cartBeforeRemoval = getCart();
   let result;
   try {
     result = await removeFromCart(catalogueCode);
+    trackRemoved(cartBeforeRemoval, catalogueCode, result);
   } finally {
     hideLoader();
     setBusy(from, false);
