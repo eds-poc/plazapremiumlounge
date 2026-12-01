@@ -466,6 +466,8 @@ function loadDelayed() {
   import('./consentag.js').then(({ default: initConsenTag }) => initConsenTag());
   // Netcore Smartech (metadata `smartech-create-id` and `smartech-register-id`)
   import('./smartech.js').then(({ default: initSmartech }) => initSmartech());
+  // the Zendesk chat widget (metadata `zendesk-key`)
+  import('./zendesk.js').then(({ default: initZendesk }) => initZendesk());
   // analytics: the page view in the data layer, then the Launch script (metadata
   // `launch-script`)
   import('./adobe-datalayer.js').then(({ default: initDataLayer }) => initDataLayer());
