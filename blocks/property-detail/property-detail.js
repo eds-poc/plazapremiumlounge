@@ -100,6 +100,8 @@ function readServices(json, names = {}) {
   return [...items].sort((a, b) => order(a) - order(b)).map((s) => ({
     code: s.serviceCode,
     name: (names[String(s.serviceCode || '').replace(/^SRVC/, '')] || s.serviceDisplayName || s.serviceName || '').trim(),
+    // for GA4's property_price_search_click: the service's currency
+    currency: String(s.currency || '').trim().toUpperCase(),
     // the service lists the products in no fixed order: shortest first, as the source
     products: (s.availableProducts || [])
       .map((p) => ({ code: p.productCode, name: (p.displayName || '').trim(), minutes: Number(p.durationInMinutes) || 0 }))
@@ -182,6 +184,8 @@ function readDetail(json) {
     // ("Hong Kong International Airport (HKG)")
     city: (detail.cityName || '').trim(),
     airport: place,
+    // the lounge's place in the airport ("Arrivals, Terminal 2"), for GA4's item names
+    shortLocation,
     fullName: (detail.propertyName || base.name).trim(),
     place: [shortLocation, place].filter((part, i, all) => part && (i === 0 || !all[0].includes(part))).join(', '),
     crumb: [translate('propertyLoungeIn', { city: (detail.cityName || '').trim() }), place].filter(Boolean).join(' | '),
@@ -448,6 +452,71 @@ function readBookingDetails(lounge, form) {
     ];
   }
   return details;
+}
+
+/**
+ * GA4's `property_price_search_click` (window.dataLayer, scripts/gtag-datalayer.js) as the
+ * services and service details answer (the services API, every call: the page's first, a new date
+ * or time, Try again): the lounge with its airport, city and country, and the visit as the booking
+ * form has it, in the list of the airport with how the visitor came ("Other - HKG" / "Other - Hong
+ * Kong International Airport"); the value, price, discount and item_category '', and the error
+ * shown when the services couldn't be loaded (the service's message and code, else the page's) or
+ * there are none (the page's note).
+ * @param {Object} lounge
+ * @param {HTMLFormElement} form The booking form, with the answer's services in it
+ * @param {Promise<Object>} request The services request, answered
+ */
+async function trackPriceSearch(lounge, form, request) {
+  let services = [];
+  let errorMessage = '';
+  let errorCode = '';
+  try {
+    services = readServices(await request, lounge.serviceNames);
+    if (!services.length) errorMessage = translate('propertyNoServices');
+  } catch (error) {
+    errorMessage = error.service?.message || translate('propertyServicesError');
+    errorCode = String(error.service?.errorCode || '');
+  }
+  const formData = new FormData(form);
+  const adults = Number(formData.get('adults')) || 1;
+  const children = Number(formData.get('children')) || 0;
+  const totalGuestCount = adults + children;
+  // the service shown (the first one, as the form fills it): its currency
+  const chosen = services.find((s) => s.code === formData.get('service')) || services[0];
+  const source = viewSource();
+  pushEcommerce('property_price_search_click', {
+    currency: chosen?.currency || lounge.defaultCurrency,
+    value: '',
+    promo_code_message: '',
+    promo_code_message_code: '',
+    error_message: errorMessage,
+    error_message_code: errorCode,
+    items: [
+      {
+        item_id: lounge.code,
+        // the lounge and its place: "Plaza Premium Lounge (Arrivals, Terminal 2)"
+        item_name: lounge.shortLocation ? `${lounge.name} (${lounge.shortLocation})` : lounge.name,
+        coupon: '',
+        discount: '',
+        item_brand: BRAND,
+        item_category: '',
+        // the airport with its code: "Hong Kong International Airport (HKG)"
+        item_category2: lounge.airport,
+        item_category3: lounge.name,
+        item_category4: lounge.city,
+        item_category5: lounge.country,
+        item_list_id: listLabel(source, lounge.iata),
+        item_list_name: listLabel(source, lounge.location.name),
+        price: '',
+        quantity: totalGuestCount,
+        checkInDate: toCheckInDate(String(formData.get('date') || '')),
+        checkInTime: String(formData.get('time') || ''),
+        adults,
+        children,
+        total_guest_count: totalGuestCount,
+      },
+    ],
+  });
 }
 
 /**
@@ -970,7 +1039,8 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     message.hidden = true;
     promoNotice.replaceChildren();
     promoNotice.hidden = true;
-    button.hidden = false;
+    // (Get Price shows once the services and service details have loaded, see setServices)
+    button.hidden = form.classList.contains('is-waiting');
     reserve.hidden = true;
     form.removeAttribute('aria-busy');
   };
@@ -1050,7 +1120,8 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
   };
   /**
    * Shows the bookable services: null while they're loading (both drop-downs say Loading…, the
-   * fields are disabled), [] when there are none (a note instead of the fields and Get Price), or,
+   * fields are disabled, Get Price is hidden), [] when there are none (a note instead of the
+   * fields and Get Price), or,
    * with `retry`, a note that they couldn't be loaded and Try again. The visitor's service and
    * service details stay chosen when the new list still has them.
    * @param {Object[]|null} list
@@ -1061,6 +1132,9 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     clearPrice();
     form.classList.toggle('is-waiting', waiting);
     [service, product, promo, button].forEach((control) => { control.disabled = waiting; });
+    // Get Price only once the services and service details have loaded (hidden while they load;
+    // with none, or when they couldn't be loaded, the whole action is hidden below)
+    button.hidden = waiting;
     if (waiting && services.length) chosen = { service: service.value, product: product.value };
     services = list || [];
     if (waiting) {
@@ -1574,6 +1648,9 @@ export default async function decorate(block) {
       // eslint-disable-next-line no-console
       console.error('property-detail: could not load the services', error);
       booking.setServices([], () => requestServices(false));
+    }).then(() => {
+      // GA4's price search, once the answer is shown (none for an answer a newer request replaced)
+      if (!controller.signal.aborted) trackPriceSearch(lounge, booking.form, request);
     });
     // asked for again, after a short pause, when the date or time changes (and on Try again)
     let timer;
