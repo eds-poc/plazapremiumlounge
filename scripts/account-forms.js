@@ -2,7 +2,8 @@
  * Account forms: the Form blocks whose button row has an `action:`, sent as JSON to their API on
  * submit (blocks/form/form.js loads this script on the first send). The button is busy until the
  * answer is in; a refusal's message shows under the button.
- * - `action: login`: `{ username, password }` to the Login API. A success answers `{ jwt, … }`: a
+ * - `action: login`: `{ username, password }` to the Login API. A success answers the token in its
+ *   `Authorization: Bearer <jwt>` header (the older API: `{ jwt, … }` in the body): a
  *   `jwt` that is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
  *   stored, the member's details for analytics are kept (scripts/member.js), the data layers get
  *   the login (Adobe's "login success", GA4's `login`: trackLogin), and the page
@@ -99,6 +100,20 @@ function refusalOf(data) {
 }
 
 /**
+ * A login answer's token: the `Authorization: Bearer <jwt>` header (the ppg-app Login; the browser
+ * can only read it when the answer lists it in `Access-Control-Expose-Headers`), else the body's
+ * `jwt` (the app_demo Login).
+ * @param {Response} res
+ * @param {*} data The answer's body
+ * @returns {string}
+ */
+function loginTokenOf(res, data) {
+  const header = res.headers.get('authorization') || '';
+  const bearer = header.match(/^\s*Bearer\s+(\S+)\s*$/i)?.[1] || '';
+  return bearer || (typeof data?.jwt === 'string' ? data.jwt : '');
+}
+
+/**
  * The value of the form's field of a type (by type, so whatever its label in each language).
  * @param {HTMLFormElement} form
  * @param {string} type
@@ -118,7 +133,7 @@ function login(form) {
   const password = form.querySelector('input[type="password"]');
   if (!password) return Promise.resolve();
   return send(form, 'login', { username: valueOf(form, 'email'), password: password.value }, ({ res, data }, show) => {
-    const token = typeof data?.jwt === 'string' ? data.jwt : '';
+    const token = loginTokenOf(res, data);
     if (res.ok && token && isTokenValid(token)) {
       setToken(token);
       password.value = '';
