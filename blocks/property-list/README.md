@@ -48,6 +48,7 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 | What | From |
 | --- | --- |
 | The service address | Code, not content: `scripts/endpoints.js` keeps the API domain (the same for preview and live) and the `properties` endpoint path |
+| What's asked for | The block's `cityCode`; the airport chosen in the page address (`?airport=KUL`) as `iataCode`, on the first list on a page and when one airport is chosen; the `languageCode` (below) |
 | The language of the data | The page's language folder: `/en-uk/` → `en`; `/zh-cn/`, `/zh-hk/`, `/pt-br/`, `/ja-jp/` → the same code. Pages outside a language folder: `en`. Page metadata `language-code` overrides it |
 | Interface text ("Filters", "+5 more", messages) | The site's translations, by page language |
 | The cards (their parts and look) | Code: `scripts/property-card.js` and `styles/property-card.css` |
