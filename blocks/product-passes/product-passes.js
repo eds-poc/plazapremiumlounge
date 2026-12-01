@@ -1,11 +1,11 @@
 /**
  * The Product Passes block: a grid of lounge passes to buy, as the source offer pages' passes
- * (`.offer-place-wrapper`, e.g. /en-uk/offers/ppl-pass-canada). The authored table: the property
- * and airport codes the passes service asks with (`propertycode` and `iata-code`, both optional
- * here, as Quick Buy and Pass Finder author them), the passes' product codes (`Products`, sent as
- * the request's `productCode` list) and the block's texts (TEXTS). The passes and everything on
- * them come from the service, in its order: the image, name, location, price, points, location
- * tags, Learn more (the shared pass pop-up) and Add to Cart (scripts/passes.js).
+ * (`.offer-place-wrapper`, e.g. /en-uk/offers/ppl-pass-canada). The authored table: the passes'
+ * product codes (`Products`, the request's `productCode` list) and the block's texts (TEXTS); the
+ * passes service is asked for those products only. The pass page (Property Detail) asks for its
+ * property's passes instead (see decorate). The passes and everything on them come from the
+ * service, in its order: the image, name, location, price, points, location tags, Learn more (the
+ * shared pass pop-up) and Add to Cart (scripts/passes.js).
  */
 import { translate } from '../../scripts/i18n.js';
 import {
@@ -13,7 +13,7 @@ import {
   readPass, takeSelectedPass,
 } from '../../scripts/passes.js';
 import {
-  el, fetchPassList, getApiContext, isPreview, readApiRow, readPassList, toKey,
+  el, fetchPassList, getApiContext, isPreview, readPassList, toKey,
 } from '../../scripts/properties.js';
 import { cellText, clean } from '../../scripts/utility.js';
 
@@ -34,30 +34,19 @@ const PRODUCT_CODE = /^[A-Z0-9]+$/;
 // placeholder cards while the passes load: a row's worth at the widest layout
 const PLACEHOLDERS = 3;
 
-// the airport code without an `iata-code` row: the passes service's code for passes, which
-// aren't tied to an airport
-const PASS_IATA_CODE = 'PASS';
-
 /**
  * The authored settings, rows of name | value (names ignore capitals and spaces):
- * - `codes`: the property and airport codes (`propertycode`, `iata-code`, both optional; see
- *   readApiRow);
  * - `productCodes`: the `Products` row's codes, comma-separated (or one per line), once each;
  * - `texts`: the authored texts by their TEXTS key ('' when not authored);
  * - `notes`: what couldn't be used (rows not found or not known, codes that don't look like
  *   product codes), for preview pages.
  * @param {HTMLElement} block
- * @returns {{codes: Object<string, string>, productCodes: string[],
- *   texts: Object<string, string>, notes: string[]}}
+ * @returns {{productCodes: string[], texts: Object<string, string>, notes: string[]}}
  */
 function readSettings(block) {
-  const rows = [...block.children];
-  const codes = {};
-  rows.forEach((row) => {
-    const api = readApiRow(row);
-    if (api) codes[api.name] = api.value;
-  });
-  const cells = rows.filter((row) => !readApiRow(row)).map((row) => [...row.children]);
+  // (a row the block doesn't read, e.g. a `propertycode` or `iata-code` left from before, is one
+  // of the rows not known)
+  const cells = [...block.children].map((row) => [...row.children]);
   const cell = (name) => cells.find((c) => c.length >= 2
     && toKey(c[0].textContent) === toKey(name))?.[1];
   const notes = [];
@@ -81,9 +70,7 @@ function readSettings(block) {
   if (missing.length || unknown.length) {
     notes.push(`rows not found: ${missing.join(', ') || 'none'}; rows not known: ${unknown.join(', ') || 'none'}`);
   }
-  return {
-    codes, productCodes, texts, notes,
-  };
+  return { productCodes, texts, notes };
 }
 
 /**
@@ -167,27 +154,29 @@ function showMessage(at, text, retry, notes = []) {
 
 /**
  * Decorates the Product Passes block from its table (see readSettings). The passes load in the
- * background: the page doesn't wait for them. Without a property code, the request goes without
- * it; without an airport code, it's PASS_IATA_CODE. A code that isn't valid hides the block (on
- * preview pages it says why).
+ * background: the page doesn't wait for them. The request is the Products row's codes (left out
+ * when the row is empty) and the currency. Only the pass page's block (Property Detail sets
+ * `data-property-code` and `data-iata-code` on it, in code: nothing authored) asks for its
+ * property's passes instead; codes there that aren't valid hide the block (on preview pages it
+ * says why).
  * @param {HTMLElement} block
  */
 export default function decorate(block) {
   const settings = readSettings(block);
-  // the property code may be left out (the request then goes without it); without an airport
-  // code, the passes' own
-  const api = getApiContext({
-    ...settings.codes, iataCode: settings.codes.iataCode || PASS_IATA_CODE,
-  }, { optional: ['propertyCode'] });
-  // Global pass (PRPRTY1234)
-  const context = { ...api, productCodes: settings.productCodes, isGlobal: true };
-  const notes = [...settings.notes, ...api.problems];
+  const { propertyCode, iataCode } = block.dataset;
+  const property = propertyCode ? getApiContext({ propertyCode, iataCode }) : null;
+  const context = property
+    // Global pass (PRPRTY1234)
+    ? { propertyCode: property.propertyCode, iataCode: property.iataCode, isGlobal: true }
+    : { productCodes: settings.productCodes };
+  const problems = property?.problems || [];
+  const notes = [...settings.notes, ...problems];
   block.replaceChildren();
   if (isPreview()) {
     // eslint-disable-next-line no-console
     notes.forEach((note) => console.warn(`product-passes: ${note}`));
   }
-  if (api.problems.length) {
+  if (problems.length) {
     if (isPreview()) showMessage(block, '', null, notes);
     else block.hidden = true;
     return;

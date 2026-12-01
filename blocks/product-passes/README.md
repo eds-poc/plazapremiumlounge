@@ -5,25 +5,19 @@ offer, `/en-uk/offers/ppl-pass-canada`). The page lists the passes' product code
 everything on them (the image, name, location, price, points and locations) come from the passes
 service, so they're always current.
 
-## Table: the service's codes and the product codes, 2 columns
+## Table: the product codes, 2 columns
 
 | Product Passes | |
 | --- | --- |
-| propertycode | PRPRTY1235 |
-| iata-code | HKG |
-| Products | PRD2766, PRD3065, PRD2541, PRD2884, PRD2542 |
+| Products | PRD3696, PRD3654 |
 | Empty message | No passes are available right now. |
 
-- **`propertycode` (optional):** the property code the passes service is asked with, e.g.
-  `PRPRTY1235`. Without the row, the request goes without a property code.
-- **`iata-code` (optional):** the airport (IATA) code the passes service is asked with, e.g.
-  `HKG`. Without the row, `PASS` (the service's code for passes, which aren't tied to an airport).
-- Codes are letters and digits only; the key's case, spaces and dashes don't matter
-  (`Property Code` works too).
-- **Products** (optional): the passes' product codes (e.g. `PRD2766`), separated by commas (or one
-  per line). They're sent to the service as its `productCode` list, and it answers those passes;
-  the passes shown are the ones it answers, in its order. Without the row, every pass it has for
-  the property and airport.
+- **Products:** the passes' product codes (e.g. `PRD3696`), separated by commas (or one per line).
+  The passes service is asked for those products only (its `productCode` list, in the visitor's
+  currency); the passes shown are the ones it answers, in its order. Keep the row; left empty,
+  the request has no product codes, and the block shows every pass the service answers.
+- No property or airport code: the block doesn't ask with them. A `propertycode` or `iata-code`
+  row left from before is ignored (a row not known, see Messages).
 - **Empty message** (optional): shown when the service answers no passes. Without it, nothing is
   shown then.
 - Row names ignore capitals and spaces.
@@ -56,7 +50,7 @@ service, so they're always current.
 
 | What | From |
 | --- | --- |
-| The service | `scripts/endpoints.js` (`productPasses`, a POST with a JSON body of the property code, airport code, currency and the product codes) |
+| The service | `scripts/endpoints.js` (`productPasses`, a POST with a JSON body of the product codes and the currency) |
 | Currency | The visitor's currency, as on the rest of the site (the address's `currencyCode` or `currency`, e.g. `?currencyCode=HKD`, then the one applied this session, then the one for their location; else USD) |
 | Names, locations, descriptions | The service's, in English |
 | Learn more, Add to Cart, the pop-up | `scripts/passes.js` and `styles/passes.css` |
@@ -65,7 +59,6 @@ service, so they're always current.
 
 | Situation | Visitors see | On the preview site, authors also see |
 | --- | --- | --- |
-| The `propertycode` or `iata-code` value is not valid | Nothing (the block is hidden) | Which value is wrong |
 | A row the block doesn't know, a missing `Products` or `Empty message` row, or a code that isn't a product code | The passes | A note in the browser console |
 | The service answers no passes | The Empty message, if authored | |
 | The service doesn't answer | "We couldn't load the passes." with Try again | |
