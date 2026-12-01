@@ -182,7 +182,8 @@ export default function decorate(block) {
   const api = getApiContext({
     ...settings.codes, iataCode: settings.codes.iataCode || PASS_IATA_CODE,
   }, { optional: ['propertyCode'] });
-  const context = { ...api, productCodes: settings.productCodes, isGlobal: settings.isGlobal };
+  // Global pass (PRPRTY1234)
+  const context = { ...api, productCodes: settings.productCodes, isGlobal: true };
   const notes = [...settings.notes, ...api.problems];
   block.replaceChildren();
   if (isPreview()) {
