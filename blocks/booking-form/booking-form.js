@@ -1,5 +1,5 @@
 import {
-  buildForm, datePickerOf, fieldElement, setFieldError, setFieldRequired,
+  buildForm, datePickerOf, fieldElement, getCountries, setFieldError, setFieldRequired,
 } from '../../scripts/forms.js';
 import buildDatePicker from '../../scripts/date-picker.js';
 import { formatDate } from '../../scripts/booking.js';
@@ -25,7 +25,8 @@ const PERSON = {
   contactNumber: {
     type: 'tel', key: 'contactNumber', required: true, settings: { rule: 'digits', 'max length': 12 },
   },
-  // the countries from the country sheet (below), sent as the Country Code; the authored
+  // the countries from the countries service (scripts/forms.js getCountries), sent as their
+  // countryCode; the authored
   // Placeholder cell is only the empty choice ("Select")
   locationOfService: { type: 'select', key: 'locationOfService', required: true },
   // the chosen country's areas from the area sheet (below), sent as their Value; a choice is
@@ -56,33 +57,35 @@ const timeAt = (key, minutes, extra = {}) => ({
   },
 });
 
-// the Location of Service countries and their areas of service: two of the site's sheets, one row
-// per country (Country Code, then its name in each language: en-uk, zh-cn, …) and one per area
-// (Country Code, Value as sent, then its name in each language); each read once per page
-const SHEETS = { countries: '/data/country.json', areas: '/data/area-of-service.json' };
-const sheets = {};
+// the Location of Service countries come from the countries service (getCountries: countryCode,
+// countryName, in the page's language), their areas of service from the site's area sheet: one
+// row per area (Country Code, Value as sent, then its name in each language), read once per page
+const AREAS_SHEET = '/data/area-of-service.json';
+let areaSheet;
 
 /**
- * A sheet's rows; after a failure the next call tries again.
- * @param {'countries'|'areas'} name
+ * The area sheet's rows; after a failure the next call tries again.
  * @returns {Promise<object[]>}
  */
-function readSheet(name) {
-  if (!sheets[name]) {
-    sheets[name] = fetch(SHEETS[name])
+function readAreas() {
+  if (!areaSheet) {
+    areaSheet = fetch(AREAS_SHEET)
       .then((res) => {
-        if (!res.ok) throw new Error(`${SHEETS[name]}: HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`${AREAS_SHEET}: HTTP ${res.status}`);
         return res.json();
       })
       .then((sheet) => (Array.isArray(sheet?.data) ? sheet.data : []));
-    sheets[name].catch(() => { delete sheets[name]; });
+    areaSheet.catch(() => { areaSheet = null; });
   }
-  return sheets[name];
+  return areaSheet;
 }
 
-// a row's country code, and its name in the page's language (else in English)
+// an area row's country code, and its name in the page's language (else in English)
 const codeOf = (row) => String(row['Country Code'] ?? '').trim().toUpperCase();
 const nameOf = (row) => String(row[getSiteFolder()] || row[DEFAULT_SITE] || '').trim();
+// a country's code and name, as the countries service gives them
+const countryCodeOf = (country) => String(country?.countryCode ?? '').trim().toUpperCase();
+const countryNameOf = (country) => String(country?.countryName ?? '').trim();
 const option = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
 
 const FORMS = {
@@ -141,8 +144,8 @@ const FORMS = {
  * Error), and the rows submit / success / error / captcha, as the Contact Form; the row `people`
  * (its Error cell) is the group booking's message when there are fewer than 10 people. Two columns
  * from 768px (No. of Adults starts the second); the group booking's captcha and button under them.
- * The countries and their areas of service come from the data/country and data/area-of-service
- * sheets, in the page's language.
+ * The countries come from the countries service and their areas of service from the
+ * data/area-of-service sheet, in the page's language.
  * @param {Element} block The Booking Form block element
  */
 export default function decorate(block) {
@@ -179,16 +182,18 @@ export default function decorate(block) {
   }
 
   // the countries, in the page's language (the lounge booking request: only those with areas);
-  // the field keeps its empty choice, and its authored list if the sheets can't be read
+  // the field keeps its empty choice, and its authored list if the countries or (for the booking
+  // request) the area sheet can't be read
   const location = fieldElement(form, 'locationOfService')?.querySelector('select');
   if (location) {
-    Promise.all([readSheet('countries'), readSheet('areas')]).then(([countries, areaRows]) => {
-      const withAreas = new Set(areaRows.map(codeOf));
-      const list = countries.filter((row) => codeOf(row) && nameOf(row)
-        && (!config.areasOnly || withAreas.has(codeOf(row))));
+    const areaRows = config.areasOnly ? readAreas() : [];
+    Promise.all([getCountries(), areaRows]).then(([countries, rows]) => {
+      const withAreas = new Set(rows.map(codeOf));
+      const list = countries.filter((country) => countryCodeOf(country) && countryNameOf(country)
+        && (!config.areasOnly || withAreas.has(countryCodeOf(country))));
       if (!list.length) return;
       [...location.options].slice(1).forEach((old) => old.remove());
-      location.append(...list.map((row) => option(codeOf(row), nameOf(row))));
+      location.append(...list.map((c) => option(countryCodeOf(c), countryNameOf(c))));
     }).catch(() => { /* the authored list, if any, stays */ });
   }
 
@@ -207,7 +212,7 @@ export default function decorate(block) {
     [...area.options].slice(1).forEach((old) => old.remove());
     setFieldRequired(areaField, null);
     if (!location.value) return;
-    readSheet('areas').then((rows) => {
+    readAreas().then((rows) => {
       if (current !== choice) return;
       const list = rows.filter((row) => codeOf(row) === location.value && row.Value);
       area.append(...list.map((row) => {

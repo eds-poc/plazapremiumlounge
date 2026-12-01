@@ -24,7 +24,7 @@ then this block.
 - **Placeholder**: the hint in an empty field. For the dropdowns: the empty choice on the first
   line (`Select`), then one option per line; `Hong Kong SAR = HKG` shows the first and sends the
   second (`locationOfService`: only the empty choice, `Select`; its countries come from the
-  country sheet). For `servicesRequired`: one service per line (`Lounge Use = LoungeUse`). For
+  countries service). For `servicesRequired`: one service per line (`Lounge Use = LoungeUse`). For
   `lengthOfStay`: the unit after the number (`hours`).
 - **Required**: `yes`, or empty; ✱ fields are always required.
 - **Error**: line 1, the message when empty; line 2 (optional), the message when the format is wrong.
@@ -40,7 +40,7 @@ second column, side by side when it has room (as the source).
 
 | Field | What it is |
 | --- | --- |
-| `locationOfService` ✱ | The countries of the `data/country` sheet that have areas, in the page's language (below); sent as the Country Code (`HK`) |
+| `locationOfService` ✱ | The countries of the countries service that have areas in the `data/area-of-service` sheet, in the page's language (below); sent as the country code (`HK`) |
 | `areaOfService` ✱ | The areas of the chosen country, from the `data/area-of-service` sheet, in the page's language (below). A choice is asked for once the list has areas; its Error cell is the message. Sent as `locationOfServiceCity` |
 | `emailAddress` ✱ | Email address, at most 200 |
 | `contactNumber` ✱ | Numbers only (the number keypad on phones; anything else typed or pasted is left out), at most 12 |
@@ -63,7 +63,7 @@ second column, side by side when it has room (as the source).
 | Field | What it is |
 | --- | --- |
 | `emailAddress` ✱, `title` ✱, `firstName` ✱, `lastName` ✱, `contactNumber` ✱ | As above |
-| `locationOfService` ✱ | Every country of the `data/country` sheet, in the page's language; sent as the Country Code |
+| `locationOfService` ✱ | Every country of the countries service, in the page's language; sent as the country code |
 | `areaOfService` ✱ | As above |
 | `servicesRequired` ✱ | As above |
 | `noOfAdults` ✱ (**starts the second column**), `noOfChildren` | Dropdowns, side by side; together at least 10 (the `people` message) |
@@ -79,18 +79,17 @@ second column, side by side when it has room (as the source).
 - **bookingRequest**, **groupBooking** (POST, JSON): the fields above by key, and
   `h-captcha-response`.
 
-## The countries and the areas of service: two sheets
+## The countries and the areas of service
 
-Two sheets in Document Authoring for both forms and every language, joined by the country's ISO
-code. Each language column holds the name shown on that language's pages (`en-uk`, `zh-cn`,
-`zh-hk`, `ja-jp`, `pt-br`); an empty cell shows the `en-uk` name. The rows' order is the
-dropdowns' order.
+**The countries** come from the countries service (`GetCountries`, `scripts/endpoints.js`), as for the
+other forms' country fields (`getCountries` in `scripts/forms.js`): its `countryCode` is what's sent as
+`locationOfService`, its `countryName` is shown, sorted by name. The service is asked in the page's
+language (`languageCode`: `en-uk`, `zh-cn`, `zh-hk`, `ja-jp`, `pt-br`); it answers in English for now.
+New or renamed countries come from the service, not from Document Authoring.
 
-**`data/country`** (`/data/country.json`): one row per country.
-
-| Country Code | en-uk | zh-cn | zh-hk | ja-jp | pt-br |
-| --- | --- | --- | --- | --- | --- |
-| HK | Hong Kong SAR | 中国香港特别行政区 | 中國香港特別行政區 | 香港特別行政区 | Hong Kong (RAE) |
+**The areas of service** come from a sheet in Document Authoring, for both forms and every language,
+joined to the countries by the country's ISO code. Each language column holds the name shown on that
+language's pages; an empty cell shows the `en-uk` name. The rows' order is the dropdown's order.
 
 **`data/area-of-service`** (`/data/area-of-service.json`): one row per area.
 
@@ -98,12 +97,13 @@ dropdowns' order.
 | --- | --- | --- | --- | --- | --- | --- |
 | HK | HongKong(HKG) | Hong Kong (HKG) | 香港 (HKG) | 香港 (HKG) | 香港 (HKG) | Hong Kong (HKG) |
 
-- **Country Code** is what's sent as `locationOfService`; **Value** is what's sent as
-  `locationOfServiceCity`, the same in every language.
+- **Value** is what's sent as `locationOfServiceCity`, the same in every language.
 - The lounge booking request lists only the countries that have areas; the group booking lists every
-  country. A country without areas leaves Area of Service empty and optional.
-- A new country or area is a new row; it shows once the sheet is previewed (and on the live site once
-  it's published). If the sheets can't be read, the dropdown keeps any list authored in its row.
+  country of the service. A country without areas leaves Area of Service empty and optional.
+- A new area is a new row; it shows once the sheet is previewed (and on the live site once it's
+  published). If the countries (or, for the lounge booking request, the area sheet) can't be read,
+  the dropdown keeps any list authored in its row.
+- The `data/country` sheet is no longer read.
 
 ## The dates
 

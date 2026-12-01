@@ -37,13 +37,16 @@ const BOOKING_ENDPOINTS = {
   // ?orderId=; Authorization: Bearer <jwt>; the answer: see
   // blocks/cancel-booking-confirmation/README.md)
   cancellationSummary: '/api/v1/web/ppg-app/cancellation-summary',
+  // the countries with their phone codes (GET ?languageCode=, the site folder: en-uk, zh-cn …;
+  // the names are in English for now): [{ countryCode, countryId, countryName, phoneCode,
+  // phoneCodeCountryCode, pplSubregionId, subRegionId }], for the forms' country and phone
+  // fields and the Booking Form's Location of Service (scripts/forms.js getCountries)
+  countries: '/api/v1/web/ppg-app/GetCountries',
 };
 
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
   properties: '/api/v1/web/app_demo/GetAllProperties',
-  // countries with their phone codes, for the forms' country and phone fields
-  countries: '/api/v1/web/app_demo/GetCountries',
   // the Signup Form submit (account registration)
   signUp: '/api/v1/web/app_demo/Register',
   // the Newsletter submit: a placeholder path until the newsletter API exists

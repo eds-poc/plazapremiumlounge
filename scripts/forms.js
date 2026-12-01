@@ -57,25 +57,32 @@ const RULES = {
 
 const fields = new WeakMap();
 let count = 0;
-let countries;
+// the countries, by language
+const countries = new Map();
 
 /**
- * The countries with their phone codes (endpoint `countries`), sorted by name. One request per
- * page, shared by every field that needs it; after a failure the next call tries again.
+ * The countries with their phone codes and codes (endpoint `countries`), in the page's language
+ * (`languageCode`: its site folder, en-uk outside one; the service answers in English for now),
+ * sorted by name. One request per page, shared by every field that needs it; after a failure the
+ * next call tries again.
  * @returns {Promise<object[]>}
  */
 export function getCountries() {
-  if (!countries) {
-    countries = fetch(apiUrl('countries'))
+  const language = getSiteFolder() || DEFAULT_SITE;
+  if (!countries.has(language)) {
+    const url = apiUrl('countries');
+    url.searchParams.set('languageCode', language);
+    const list = fetch(url)
       .then((res) => {
         if (!res.ok) throw new Error(`countries: HTTP ${res.status}`);
         return res.json();
       })
-      .then((list) => (Array.isArray(list) ? list : [])
+      .then((items) => (Array.isArray(items) ? items : [])
         .sort((a, b) => String(a.countryName).localeCompare(String(b.countryName))));
-    countries.catch(() => { countries = null; });
+    list.catch(() => { countries.delete(language); });
+    countries.set(language, list);
   }
-  return countries;
+  return countries.get(language);
 }
 
 // a country's name where GetProfile spells it differently from GetCountries
