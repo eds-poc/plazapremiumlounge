@@ -1375,8 +1375,8 @@ function buildBar(lounge, booking, settings) {
 
 /**
  * A pass property's page, as the source's: the name in the band, the breadcrumb, the description,
- * then the property's passes (a Product Passes block, raised, asked for with the property's code,
- * its airport and isGlobal); no photos, booking form or panels.
+ * then the property's passes (a Product Passes block, raised, asked for with the property's code
+ * and its airport); no photos, booking form or panels.
  * @param {HTMLElement} block
  * @param {Object} lounge See readDetail
  */
@@ -1388,7 +1388,6 @@ async function renderPasses(block, lounge) {
   const passes = buildBlock('product-passes', [
     ['propertycode', lounge.code],
     ['iata-code', lounge.iata],
-    ['isGlobal', 'true'],
   ]);
   passes.classList.add('raised');
   const wrapper = el('div', 'product-passes-wrapper');

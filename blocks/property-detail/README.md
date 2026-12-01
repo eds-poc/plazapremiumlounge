@@ -43,7 +43,7 @@ pages (e.g. Plaza Premium Lounge Pass, Hong Kong):
 - The description, full width.
 - The property's passes: a [Product Passes](../product-passes/README.md) block with the `raised`
   option (3 cards per row on desktop, 2 from 576px, 1 on phones), asked for with the property's
-  code, its airport code and `isGlobal`, in the visitor's currency. Learn more and Add to Cart as
+  code and its airport code, in the visitor's currency. Learn more and Add to Cart as
   on any pass card.
 - No photos, booking form, Book your visit bar or panels, and no services or price requests; the
   address keeps no date or time.

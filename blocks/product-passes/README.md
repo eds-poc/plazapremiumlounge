@@ -24,8 +24,6 @@ service, so they're always current.
   per line). They're sent to the service as its `productCode` list, and it answers those passes;
   the passes shown are the ones it answers, in its order. Without the row, every pass it has for
   the property and airport.
-- **isGlobal** (optional): `true` for a pass property's passes (a property of passes, e.g.
-  `PRPRTY1312`): the service needs `isGlobal` for them. Leave it out otherwise.
 - **Empty message** (optional): shown when the service answers no passes. Without it, nothing is
   shown then.
 - Row names ignore capitals and spaces.
