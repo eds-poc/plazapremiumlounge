@@ -7,8 +7,9 @@
  *   stored, the member's details for analytics are kept (scripts/member.js), the data layers get
  *   the login (Adobe's "login success", GA4's `login`: trackLogin), and the page
  *   reloads, its header then logged in (or the visitor goes to the page in the
- *   address's `redirectUrl`, the members' page they came from). A refusal answers `{ errorCode,
- *   message }` or `{ error }`.
+ *   address's `redirectUrl`, the members' page they came from). A refusal answers `{ error: {
+ *   code, message, details: { downstreamCode, downstreamMessage } } }` (the ppg-app Login; the
+ *   older `{ errorCode, message }` and `{ error }` are read too: refusalOf).
  * - `action: forgot-password`: `{ lastName, email }` to the ForgotPassword API. A refusal answers
  *   `{ resetCode: 'E…', resetMsg }` (with HTTP 200) or `{ error, fields }`; otherwise the email is
  *   sent: the fields give way to the success message (the row's `success:`, else the default).
@@ -77,6 +78,27 @@ function send(form, endpoint, body, done) {
 }
 
 /**
+ * A refusal's message and code, in either of the services' answers: `{ errorCode, message }` or
+ * `{ error: 'text' }` (app_demo), or `{ error: { code, message, details: { downstreamCode,
+ * downstreamMessage } } }` (ppg-app, e.g. Login: the member service's own message and code first).
+ * @param {*} data The answer
+ * @returns {{message: string, code: string}}
+ */
+function refusalOf(data) {
+  const { error } = data || {};
+  if (error && typeof error === 'object') {
+    return {
+      message: String(error.details?.downstreamMessage || error.message || ''),
+      code: String(error.details?.downstreamCode || error.code || ''),
+    };
+  }
+  return {
+    message: String(data?.message || (typeof error === 'string' ? error : '') || ''),
+    code: String(data?.errorCode || ''),
+  };
+}
+
+/**
  * The value of the form's field of a type (by type, so whatever its label in each language).
  * @param {HTMLFormElement} form
  * @param {string} type
@@ -117,7 +139,8 @@ function login(form) {
       });
     }
     // a refusal (its message), or an answer whose token is missing, broken or expired
-    show((!token && (data?.message || data?.error)) || translate('loginError'), false, data?.errorCode);
+    const refusal = refusalOf(data);
+    show((!token && refusal.message) || translate('loginError'), false, refusal.code);
     return Promise.resolve();
   });
 }

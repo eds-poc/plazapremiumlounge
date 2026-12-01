@@ -42,6 +42,8 @@ const BOOKING_ENDPOINTS = {
   currencies: '/api/v1/web/ppg-app/currencies',
   // the countries with their phone codes (GET ?languageCode=en-uk, zh-cn …)
   countries: '/api/v1/web/ppg-app/GetCountries',
+  // the login modal's submit (POST, JSON: username, password); the JWT in the answer's headers
+  login: '/api/v1/web/ppg-app/Login',
 };
 
 // endpoint paths, joined to the API domain
@@ -57,8 +59,6 @@ const ENDPOINTS = {
   groupBooking: '/api/v1/web/app_demo/GroupBooking',
   // the lounge booking request (the Booking Form): a placeholder path until its API exists
   bookingRequest: '/api/v1/web/app_demo/BookingRequest',
-  // the login modal's submit (POST, JSON: username, password); answers with a JWT
-  login: '/api/v1/web/app_demo/Login',
   // the forgot password modal's submit (POST, JSON: lastName, email)
   forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
