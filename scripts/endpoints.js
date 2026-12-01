@@ -40,7 +40,8 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
-  // the login modal's submit (POST, JSON: username, password); answers with a JWT, or a refusal
+  // the login modal's submit (POST, JSON: username, password); answers with the JWT in its
+  // `Authorization: Bearer` header (to be listed in Access-Control-Expose-Headers), or a refusal
   // { error: { code, message, details: { downstreamCode, downstreamMessage } } }
   // (scripts/account-forms.js)
   login: '/api/v1/web/ppg-app/Login',
