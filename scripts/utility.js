@@ -105,21 +105,23 @@ export function toKey(value) {
  * `status` (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't
  * JSON, or a 200 with the service's error object (`{ errorCode, message }`, or nested as
  * `{ error: { errorCode, message, details } }`, kept as the Error's `service`), is a failure too.
+ * `headers` are sent too (e.g. `{ Authorization: 'Bearer <jwt>' }`).
  * @param {string} url
  * @param {number} timeout
- * @param {{body?: Object, signal?: AbortSignal}} [options]
+ * @param {{body?: Object, signal?: AbortSignal, headers?: Object<string, string>}} [options]
  * @returns {Promise<Object>}
  */
-export async function fetchJson(url, timeout, { body, signal } = {}) {
+export async function fetchJson(url, timeout, { body, signal, headers } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   signal?.addEventListener('abort', () => controller.abort(), { once: true });
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
+      ...(headers && { headers }),
       ...(body && {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify(body),
       }),
     });
