@@ -1387,6 +1387,10 @@ async function renderPasses(block, lounge) {
   const description = el('div', 'property-detail-description');
   description.append(safeHtml(lounge.description, { blocks: true }));
   const passes = buildBlock('product-passes', []);
+  // a pass page has no product codes to list, only its property: Product Passes asks for that
+  // property's passes by its code and airport (IATA) code instead. They're set here as data
+  // attributes, not as rows, so an author can't set them: an authored Product Passes always asks
+  // by its Products row
   passes.dataset.propertyCode = lounge.code;
   passes.dataset.iataCode = lounge.iata;
   passes.classList.add('raised');
