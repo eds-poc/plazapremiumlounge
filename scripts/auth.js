@@ -12,6 +12,7 @@
  */
 import { getMetadata } from './aem.js';
 import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
+// eslint-disable-next-line import/no-cycle
 import { forgetMember } from './member.js';
 
 const TOKEN_KEY = 'token';

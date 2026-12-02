@@ -2,6 +2,9 @@
  * Utilities: small general helpers shared by blocks and scripts (no page state), e.g. date and
  * time conversions, reading authored cells, and fetching JSON with a timeout.
  */
+// (auth.js imports from this file, through member.js: getToken is only called in fetchJson)
+// eslint-disable-next-line import/no-cycle
+import { getToken } from './auth.js';
 
 /**
  * Text, trimmed, its runs of spaces made one.
@@ -105,16 +108,21 @@ export function toKey(value) {
  * `status` (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't
  * JSON, or a 200 with the service's error object (`{ errorCode, message }`, or nested as
  * `{ error: { errorCode, message, details } }`, kept as the Error's `service`), is a failure too.
- * `headers` are sent too (e.g. `{ Authorization: 'Bearer <jwt>' }`).
+ * An API call (another site's address) carries the login token (see getToken in auth.js) as
+ * `Authorization: Bearer <jwt>`, when there's one: a guest's goes without it, as do this site's
+ * own files (e.g. the offers index).
  * @param {string} url
  * @param {number} timeout
- * @param {{body?: Object, signal?: AbortSignal, headers?: Object<string, string>}} [options]
+ * @param {{body?: Object, signal?: AbortSignal}} [options]
  * @returns {Promise<Object>}
  */
-export async function fetchJson(url, timeout, { body, signal, headers } = {}) {
+export async function fetchJson(url, timeout, { body, signal } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   signal?.addEventListener('abort', () => controller.abort(), { once: true });
+  const api = new URL(url, window.location.href).origin !== window.location.origin;
+  const token = api ? getToken() : '';
+  const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
   try {
     const resp = await fetch(url, {
       signal: controller.signal,

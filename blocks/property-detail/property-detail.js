@@ -2,7 +2,6 @@ import {
   buildBlock, decorateBlock, getMetadata, loadBlock,
 } from '../../scripts/aem.js';
 import { applyButtonAction } from '../../scripts/button-actions.js';
-import { getToken } from '../../scripts/auth.js';
 // eslint-disable-next-line import/no-cycle
 import { PAGE_VIEW, pushEvent, setPageDetails } from '../../scripts/adobe-datalayer.js';
 import {
@@ -1576,13 +1575,8 @@ export default async function decorate(block) {
       // kind of error) is marked `unavailable`
       requestPrice: async (body, signal) => {
         let json;
-        // the login token (localStorage `token`) as `Authorization: Bearer <jwt>`, when there's one
-        const token = getToken();
-        const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
         try {
-          json = await fetchJson(apiUrl('propertyPrice').href, PRICE_TIMEOUT_MS, {
-            body, signal, headers,
-          });
+          json = await fetchJson(apiUrl('propertyPrice').href, PRICE_TIMEOUT_MS, { body, signal });
         } catch (error) {
           if (error.service && error.service.errorCode !== '500') error.unavailable = true;
           throw error;

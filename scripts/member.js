@@ -8,6 +8,7 @@
  * checkout's prefill), which keeps nothing.
  */
 import apiUrl from './endpoints.js';
+// eslint-disable-next-line import/no-cycle
 import { sha256 } from './utility.js';
 
 const MEMBER_KEY = 'ppl-member';
