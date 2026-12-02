@@ -1449,8 +1449,9 @@ function buildBar(lounge, booking, settings) {
 
 /**
  * A pass property's page, as the source's: the name in the band, the breadcrumb, the description,
- * then the property's passes (a Product Passes block, raised, asked for with the property's code,
- * its airport and isGlobal); no photos, booking form or panels.
+ * then the property's passes (a Product Passes block, raised, given the property's code and
+ * airport as data attributes, in code: it asks for that property's passes); no photos, booking
+ * form or panels.
  * @param {HTMLElement} block
  * @param {Object} lounge See readDetail
  */
@@ -1459,11 +1460,13 @@ async function renderPasses(block, lounge) {
   band.append(buildHero(lounge));
   const description = el('div', 'property-detail-description');
   description.append(safeHtml(lounge.description, { blocks: true }));
-  const passes = buildBlock('product-passes', [
-    ['propertycode', lounge.code],
-    ['iata-code', lounge.iata],
-    ['isGlobal', 'true'],
-  ]);
+  const passes = buildBlock('product-passes', []);
+  // a pass page has no product codes to list, only its property: Product Passes asks for that
+  // property's passes by its code and airport (IATA) code instead. They're set here as data
+  // attributes, not as rows, so an author can't set them: an authored Product Passes always asks
+  // by its Products row
+  passes.dataset.propertyCode = lounge.code;
+  passes.dataset.iataCode = lounge.iata;
   passes.classList.add('raised');
   const wrapper = el('div', 'product-passes-wrapper');
   wrapper.append(passes);

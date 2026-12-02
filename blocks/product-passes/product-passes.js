@@ -1,11 +1,11 @@
 /**
  * The Product Passes block: a grid of lounge passes to buy, as the source offer pages' passes
- * (`.offer-place-wrapper`, e.g. /en-uk/offers/ppl-pass-canada). The authored table: the property
- * and airport codes the passes service asks with (`propertycode`, `iata-code`, as Quick Buy and
- * Pass Finder author them), the passes' product codes (`Products`, sent as the request's
- * `productCode` list) and the block's texts (TEXTS). The passes and everything on them come from
- * the service, in its order: the image, name, location, price, points, location tags, Learn more
- * (the shared pass pop-up) and Add to Cart (scripts/passes.js).
+ * (`.offer-place-wrapper`, e.g. /en-uk/offers/ppl-pass-canada). The authored table: the passes'
+ * product codes (`Products`, the request's `productCode` list) and the block's texts (TEXTS); the
+ * passes service is asked for those products only. The pass page (Property Detail) asks for its
+ * property's passes instead (see decorate). The passes and everything on them come from the
+ * service, in its order: the image, name, location, price, points, location tags, Learn more (the
+ * shared pass pop-up) and Add to Cart (scripts/passes.js).
  */
 import { translate } from '../../scripts/i18n.js';
 import {
@@ -13,16 +13,15 @@ import {
   readPass, takeSelectedPass,
 } from '../../scripts/passes.js';
 import {
-  el, fetchPassList, getApiContext, isPreview, readApiRow, readPassList, toKey,
+  el, fetchPassList, getApiContext, isPreview, readPassList, toKey,
 } from '../../scripts/properties.js';
 import { cellText, clean } from '../../scripts/utility.js';
 
 // the cart takes a pass announced under this name (scripts/scripts.js CART_EVENTS)
 const ADD_TO_CART = 'product-passes:add-to-cart';
 
-// the settings rows (not texts; names ignore capitals and spaces): the passes' product codes, and
-// isGlobal (`true` for a pass property's passes: the service needs it for them)
-const SETTINGS = { products: 'Products', global: 'isGlobal' };
+// the settings rows (not texts; names ignore capitals and spaces): the passes' product codes
+const SETTINGS = { products: 'Products' };
 
 // the authored texts: the block's name for each, and its row's name; a text left out isn't shown
 const TEXTS = {
@@ -37,24 +36,17 @@ const PLACEHOLDERS = 3;
 
 /**
  * The authored settings, rows of name | value (names ignore capitals and spaces):
- * - `codes`: the property and airport codes (`propertycode`, `iata-code`; see readApiRow);
  * - `productCodes`: the `Products` row's codes, comma-separated (or one per line), once each;
- * - `isGlobal`: whether the `isGlobal` row is `true`;
  * - `texts`: the authored texts by their TEXTS key ('' when not authored);
  * - `notes`: what couldn't be used (rows not found or not known, codes that don't look like
  *   product codes), for preview pages.
  * @param {HTMLElement} block
- * @returns {{codes: Object<string, string>, productCodes: string[], isGlobal: boolean,
- *   texts: Object<string, string>, notes: string[]}}
+ * @returns {{productCodes: string[], texts: Object<string, string>, notes: string[]}}
  */
 function readSettings(block) {
-  const rows = [...block.children];
-  const codes = {};
-  rows.forEach((row) => {
-    const api = readApiRow(row);
-    if (api) codes[api.name] = api.value;
-  });
-  const cells = rows.filter((row) => !readApiRow(row)).map((row) => [...row.children]);
+  // (a row the block doesn't read, e.g. a `propertycode` or `iata-code` left from before, is one
+  // of the rows not known)
+  const cells = [...block.children].map((row) => [...row.children]);
   const cell = (name) => cells.find((c) => c.length >= 2
     && toKey(c[0].textContent) === toKey(name))?.[1];
   const notes = [];
@@ -66,7 +58,6 @@ function readSettings(block) {
   const wrong = listed.filter((code) => !PRODUCT_CODE.test(code));
   if (wrong.length) notes.push(`${SETTINGS.products}: "${wrong.join('", "')}" left out (not a product code)`);
   const productCodes = [...new Set(listed.filter((code) => PRODUCT_CODE.test(code)))];
-  const isGlobal = clean(cell(SETTINGS.global)?.textContent).toLowerCase() === 'true';
 
   const texts = Object.fromEntries(Object.entries(TEXTS)
     .map(([key, name]) => [key, clean(cell(name)?.textContent)]));
@@ -79,9 +70,7 @@ function readSettings(block) {
   if (missing.length || unknown.length) {
     notes.push(`rows not found: ${missing.join(', ') || 'none'}; rows not known: ${unknown.join(', ') || 'none'}`);
   }
-  return {
-    codes, productCodes, isGlobal, texts, notes,
-  };
+  return { productCodes, texts, notes };
 }
 
 /**
@@ -165,21 +154,29 @@ function showMessage(at, text, retry, notes = []) {
 
 /**
  * Decorates the Product Passes block from its table (see readSettings). The passes load in the
- * background: the page doesn't wait for them. Without valid property and airport codes the block
- * is hidden (on preview pages it says why).
+ * background: the page doesn't wait for them. The request is the Products row's codes (left out
+ * when the row is empty) and the currency. Only the pass page's block (Property Detail sets
+ * `data-property-code` and `data-iata-code` on it, in code: nothing authored) asks for its
+ * property's passes instead; codes there that aren't valid hide the block (on preview pages it
+ * says why).
  * @param {HTMLElement} block
  */
 export default function decorate(block) {
   const settings = readSettings(block);
-  const api = getApiContext(settings.codes);
-  const context = { ...api, productCodes: settings.productCodes, isGlobal: settings.isGlobal };
-  const notes = [...settings.notes, ...api.problems];
+  const { propertyCode, iataCode } = block.dataset;
+  const property = propertyCode ? getApiContext({ propertyCode, iataCode }) : null;
+  const context = property
+    // Global pass (PRPRTY1234)
+    ? { propertyCode: property.propertyCode, iataCode: property.iataCode, isGlobal: true }
+    : { productCodes: settings.productCodes };
+  const problems = property?.problems || [];
+  const notes = [...settings.notes, ...problems];
   block.replaceChildren();
   if (isPreview()) {
     // eslint-disable-next-line no-console
     notes.forEach((note) => console.warn(`product-passes: ${note}`));
   }
-  if (api.problems.length) {
+  if (problems.length) {
     if (isPreview()) showMessage(block, '', null, notes);
     else block.hidden = true;
     return;
