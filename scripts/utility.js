@@ -108,9 +108,8 @@ export function toKey(value) {
  * `status` (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't
  * JSON, or a 200 with the service's error object (`{ errorCode, message }`, or nested as
  * `{ error: { errorCode, message, details } }`, kept as the Error's `service`), is a failure too.
- * A POST to an API (another site's address) carries the login token (see getToken in auth.js) as
- * `Authorization: Bearer <jwt>`, when there's one: a guest's goes without it, as do this site's
- * own files (e.g. the offers index).
+ * A POST carries the login token (see getToken in auth.js) as `Authorization: Bearer <jwt>`, when
+ * there's one (a guest's goes without it).
  * @param {string} url
  * @param {number} timeout
  * @param {{body?: Object, signal?: AbortSignal}} [options]
@@ -120,10 +119,6 @@ export async function fetchJson(url, timeout, { body, signal } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   signal?.addEventListener('abort', () => controller.abort(), { once: true });
-  // the token goes to the APIs only, not this site's own files (e.g. the offers index): the CDN
-  // doesn't cache a request with an Authorization header
-  const api = new URL(url, window.location.href).origin !== window.location.origin;
-  const token = api ? getToken() : '';
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
@@ -132,7 +127,7 @@ export async function fetchJson(url, timeout, { body, signal } = {}) {
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
+          ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
         },
         body: JSON.stringify(body),
       }),
