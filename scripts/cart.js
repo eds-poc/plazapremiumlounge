@@ -187,6 +187,7 @@ const ADAPTERS = {
         children: 0,
         quantity: 1,
         total: Number(item.price),
+        loginRequired: item.loginRequired === true,
       };
     },
   },
@@ -727,6 +728,30 @@ export function removeFromCart(catalogueCode) {
     return rest.length ? keepLines(cart, rest) : deleteCart(cart.cartId);
   })().finally(() => { removing = null; });
   return removing;
+}
+
+/**
+ * Takes the passes only for a logged-in member (`loginRequired`, the service's
+ * isStLoginMandatory) out of the cart, as the visitor logs out: the cart is read from the booking
+ * system first (its lines carry the flag), then its other lines are kept in one change, or the cart
+ * is deleted when nothing else is in it. After an add, a removal or a conversion under way.
+ * @returns {Promise<{status: 'removed'|'unchanged'|'failed', error?: Error}>} unchanged: no cart,
+ *   or none of its lines needs a login
+ */
+export async function removeLoginOnlyPasses() {
+  if (!getCartId()) return { status: 'unchanged' };
+  await Promise.allSettled([pending, removing, converting].filter(Boolean));
+  let cart;
+  try {
+    cart = await refreshCart();
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('cart: the cart could not be read before the logout', error);
+    return { status: 'failed', error };
+  }
+  const rest = cart?.lines.filter((line) => !line.loginRequired) || [];
+  if (!cart || rest.length === cart.lines.length) return { status: 'unchanged' };
+  return rest.length ? keepLines(cart, rest) : deleteCart(cart.cartId);
 }
 
 /**

@@ -111,6 +111,9 @@ export function readPass(item) {
     isGlobal: locations.length === 1 && locations[0].toLowerCase() === GLOBAL,
     sequence: Number.isFinite(Number(item.productSeq)) ? Number(item.productSeq) : Infinity,
     catalogueCode: price.catalogueCode || '',
+    // only for a logged-in member (a Smart Traveller login): a guest's Add to Cart opens the login
+    // modal first (scripts/mini-cart.js addAndShow)
+    loginRequired: item.isStLoginMandatory === true,
     // for analytics (scripts/gtag-datalayer.js), as the service gives them: the display name, the
     // service's name and the first category code ("All" is Global)
     displayName: item.productDisplayName ?? '',
@@ -212,6 +215,7 @@ export function addToCart(from, pass, eventName) {
       name: pass.name,
       price: pass.total,
       currency: pass.currency,
+      loginRequired: pass.loginRequired,
     },
   }));
 }

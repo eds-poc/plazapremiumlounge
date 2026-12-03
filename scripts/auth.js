@@ -11,10 +11,14 @@
  * Only this site's own pages are followed (safeRedirect), so it can't send anyone elsewhere.
  */
 import { getMetadata } from './aem.js';
+import { getCartId } from './cart-state.js';
 import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 import { forgetMember } from './member.js';
 import { TOKEN_KEY, getToken } from './utility.js';
 
+// how long the end of a session waits, at most, for the cart to drop its passes only for members
+// (the booking system answers in a second or two)
+const CART_CLEANUP_MS = 10000;
 // the address parameter with the members' page to go back to after logging in
 const REDIRECT_PARAM = 'redirectUrl';
 // a JWT part: base64url characters only (letters, digits, - and _; no +, / or = padding)
@@ -175,6 +179,18 @@ export function redirectTarget() {
 }
 
 /**
+ * Opens the login modal of the page's language (e.g. /en-uk/modals/login).
+ * @param {HTMLElement} [trigger] What asked for it (focus goes back to it on close)
+ * @returns {Promise<*>}
+ */
+export function openLoginModal(trigger) {
+  // (loaded only here: modal.js reaches this script through the page's own scripts)
+  // eslint-disable-next-line import/no-cycle
+  return import('./modal.js')
+    .then(({ openPageModal }) => openPageModal(new URL(`${homePath()}modals/login`, window.location.origin), trigger));
+}
+
+/**
  * Opens the login modal of the page's language once the page has loaded (so it doesn't hold up the
  * page); closed without logging in, `redirectUrl` leaves the address, so a refresh doesn't open it
  * again (another modal opened from it, e.g. Forgot password, keeps it).
@@ -195,17 +211,50 @@ function openLogin() {
 }
 
 /**
- * Logs out and goes to the home page. Already there, it reloads when the header is built (so it
- * shows Log In again); on page load it doesn't need to, so it can't loop.
+ * Takes the passes only for a logged-in member out of the cart (scripts/cart.js
+ * removeLoginOnlyPasses) as the session ends, behind the site's loader. At once without a cart; a
+ * failure, or the booking system taking longer than CART_CLEANUP_MS, doesn't hold the logout up.
+ * @returns {Promise<boolean>} whether the loader was shown (and is still up)
+ */
+async function dropLoginOnlyPasses() {
+  if (!getCartId()) return false;
+  try {
+    // (loaded only here: they reach this script through the page's own scripts)
+    // eslint-disable-next-line import/no-cycle
+    const { showLoader } = await import('./scripts.js');
+    showLoader();
+    // eslint-disable-next-line import/no-cycle
+    const { removeLoginOnlyPasses } = await import('./cart.js');
+    await Promise.race([
+      removeLoginOnlyPasses(),
+      new Promise((resolve) => { setTimeout(resolve, CART_CLEANUP_MS); }),
+    ]);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('auth: the cart could not drop its members\' passes', error);
+  }
+  return true;
+}
+
+/**
+ * Logs out and goes to the home page, once the cart has dropped its passes only for members (see
+ * dropLoginOnlyPasses). Already there, it reloads when the header is built (so it shows Log In
+ * again); on page load it doesn't need to, so it can't loop.
  * @param {{reload?: boolean, replace?: boolean}} [options] reload: when already home; replace:
  *   the history entry (an expiry) rather than a new one (a logout)
  */
-function endSession({ reload = false, replace = false } = {}) {
+async function endSession({ reload = false, replace = false } = {}) {
+  const loading = await dropLoginOnlyPasses();
   clearToken();
   const home = homePath();
   const path = window.location.pathname.replace(/\/index(\.html)?$/, '/');
   if (path === home || path === home.slice(0, -1) || path === '/') {
     if (reload) window.location.reload();
+    else if (loading) {
+      // (staying on the page: the loader goes)
+      // eslint-disable-next-line import/no-cycle
+      import('./scripts.js').then(({ hideLoader }) => hideLoader());
+    }
   } else if (replace) {
     window.location.replace(home);
   } else {
@@ -214,7 +263,8 @@ function endSession({ reload = false, replace = false } = {}) {
 }
 
 /**
- * Logout (the header's account menu): removes the token and goes to the home page.
+ * Logout (the header's account menu, and a login the API refuses): drops the cart's passes only for
+ * members, removes the token and goes to the home page.
  */
 export function logout() {
   endSession({ reload: true });
