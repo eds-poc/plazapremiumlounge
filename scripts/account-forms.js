@@ -3,7 +3,7 @@
  * submit (blocks/form/form.js loads this script on the first send). The button is busy until the
  * answer is in; a refusal's message shows under the button.
  * - `action: login`: `{ username, password }` to the Login API. A success answers the token in its
- *   `Authorization: Bearer <jwt>` header (the older API: `{ jwt, … }` in the body): a
+ *   `Authorization: Bearer <jwt>` response header (read from response.headers): a
  *   `jwt` that is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
  *   stored, the member's details for analytics are kept (scripts/member.js), the data layers get
  *   the login (Adobe's "login success", GA4's `login`: trackLogin), and the page
@@ -100,17 +100,21 @@ function refusalOf(data) {
 }
 
 /**
- * A login answer's token: the `Authorization: Bearer <jwt>` header (the ppg-app Login; the browser
- * can only read it when the answer lists it in `Access-Control-Expose-Headers`), else the body's
- * `jwt` (the app_demo Login).
+ * A login answer's token, from its headers (response.headers): `Authorization: Bearer <jwt>` (the
+ * ppg-app Login), the `Bearer ` prefix optional. The browser can only read the header when the
+ * answer lists it in `Access-Control-Expose-Headers`; a successful answer without a readable one
+ * says so in the console.
  * @param {Response} res
- * @param {*} data The answer's body
  * @returns {string}
  */
-function loginTokenOf(res, data) {
-  const header = res.headers.get('authorization') || '';
-  const bearer = header.match(/^\s*Bearer\s+(\S+)\s*$/i)?.[1] || '';
-  return bearer || (typeof data?.jwt === 'string' ? data.jwt : '');
+function loginTokenOf(res) {
+  const header = (res.headers.get('authorization') || '').trim();
+  const token = header.replace(/^Bearer\s+/i, '').trim();
+  if (res.ok && !token) {
+    // eslint-disable-next-line no-console
+    console.warn('Login: no readable Authorization header in the answer (it must be listed in Access-Control-Expose-Headers)');
+  }
+  return token;
 }
 
 /**
@@ -133,7 +137,7 @@ function login(form) {
   const password = form.querySelector('input[type="password"]');
   if (!password) return Promise.resolve();
   return send(form, 'login', { username: valueOf(form, 'email'), password: password.value }, ({ res, data }, show) => {
-    const token = loginTokenOf(res, data);
+    const token = loginTokenOf(res);
     if (res.ok && token && isTokenValid(token)) {
       setToken(token);
       password.value = '';
