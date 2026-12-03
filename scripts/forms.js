@@ -57,25 +57,30 @@ const RULES = {
 
 const fields = new WeakMap();
 let count = 0;
-let countries;
+const countries = new Map();
 
 /**
- * The countries with their phone codes (endpoint `countries`), sorted by name. One request per
- * page, shared by every field that needs it; after a failure the next call tries again.
+ * The countries with their phone codes (endpoint `countries`) in the page's language (its site
+ * folder, en-uk by default), sorted by name. One request per page and language; a failure is
+ * retried on the next call.
  * @returns {Promise<object[]>}
  */
 export function getCountries() {
-  if (!countries) {
-    countries = fetch(apiUrl('countries'))
+  const language = getSiteFolder() || DEFAULT_SITE;
+  if (!countries.has(language)) {
+    const url = apiUrl('countries');
+    url.searchParams.set('languageCode', language);
+    const list = fetch(url)
       .then((res) => {
         if (!res.ok) throw new Error(`countries: HTTP ${res.status}`);
         return res.json();
       })
-      .then((list) => (Array.isArray(list) ? list : [])
+      .then((items) => (Array.isArray(items) ? items : [])
         .sort((a, b) => String(a.countryName).localeCompare(String(b.countryName))));
-    countries.catch(() => { countries = null; });
+    list.catch(() => { countries.delete(language); });
+    countries.set(language, list);
   }
-  return countries;
+  return countries.get(language);
 }
 
 // a country's name where GetProfile spells it differently from GetCountries
@@ -784,6 +789,23 @@ export function setFieldError(wrap, text) {
   state.error.hidden = !text;
   wrap.classList.toggle('has-error', !!text);
   describe(state, !!text);
+}
+
+/**
+ * Makes a field required or optional while the form is in use, e.g. a list that only sometimes has
+ * choices: checked with the other fields from then on (on submit and as the visitor goes). An
+ * optional field's error goes.
+ * @param {HTMLElement} wrap The field
+ * @param {string|null} emptyMessage Its message when empty ('' for the default); null: optional
+ */
+export function setFieldRequired(wrap, emptyMessage) {
+  const state = fields.get(wrap);
+  if (!state) return;
+  const required = emptyMessage !== null;
+  if (required) state.def.settings.set('required', emptyMessage);
+  else state.def.settings.delete('required');
+  state.controls.forEach((control) => { control.required = required; });
+  if (!required) setFieldError(wrap, '');
 }
 
 /**
