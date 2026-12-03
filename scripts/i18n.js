@@ -567,6 +567,14 @@ const TEXTS = {
   quickBuyAddMore: {
     en: 'Add More', zh: '新增更多', 'zh-HK': '新增更多', ja: 'さらに追加', pt: 'Adicionar Mais',
   },
+  // (a pass only for Smart Traveller members: its Learn more pop-up's Add to Cart)
+  passExclusiveSt: {
+    en: 'Exclusive To Smart Traveller Only',
+    zh: '仅限 Smart Traveller 会员',
+    'zh-HK': '僅限 Smart Traveller 會員',
+    ja: 'Smart Traveller 会員限定',
+    pt: 'Exclusivo para Smart Traveller',
+  },
   quickBuyLocation: {
     en: '{location} Plaza Premium Lounge', zh: '{location} 环亚机场贵宾室', 'zh-HK': '{location} 環亞機場貴賓室', ja: '{location} プラザプレミアムラウンジ', pt: '{location} Plaza Premium Lounge',
   },

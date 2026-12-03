@@ -182,6 +182,14 @@ const cartCodes = (api) => [...api.carts.values()].map((c) => c.products.map((p)
   const { [LOGIN_ONLY]: B } = await codes(page);
   await page.locator(`.pass-finder button[data-catalogue-code="${B}"]`).locator('xpath=preceding-sibling::button[contains(@class, "pass-finder-learn")]').click();
   await page.waitForSelector('dialog.pass-modal[open]', { timeout: 10000 });
+  const look = await page.evaluate(() => {
+    const d = document.querySelector('dialog.pass-modal[open]');
+    const b = d.querySelector('.pass-modal-add');
+    return {
+      exclusive: d.classList.contains('pass-modal-exclusive'), label: b.textContent, panel: getComputedStyle(d.querySelector('.modal-content')).backgroundColor, rule: !!d.querySelector('.pass-modal-rule'),
+    };
+  });
+  check('Learn more of a login-only pass: the dark pop-up (navy), no dashed line, "Exclusive To Smart Traveller Only"', look.exclusive && look.panel === 'rgb(0, 38, 57)' && !look.rule && look.label === 'Exclusive To Smart Traveller Only', JSON.stringify(look));
   await page.locator('dialog.pass-modal[open] .pass-modal-add').click();
   const modal = await loginModal(page);
   const s = await state(page);
