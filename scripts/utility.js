@@ -120,18 +120,17 @@ export async function fetchJson(url, timeout, { body, signal } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   signal?.addEventListener('abort', () => controller.abort(), { once: true });
+  // the token goes to the APIs only, not this site's own files (e.g. the offers index): the CDN
+  // doesn't cache a request with an Authorization header
   const api = new URL(url, window.location.href).origin !== window.location.origin;
   const token = api ? getToken() : '';
   const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
-      ...(headers && { headers }),
-      ...(body && {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...headers },
-        body: JSON.stringify(body),
-      }),
+      // (for a GET and a POST)
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...headers },
+      ...(body && { method: 'POST', body: JSON.stringify(body) }),
     });
     if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
     const json = await resp.json();
