@@ -72,6 +72,20 @@ the page after ⊗ → Yes, and that reload adds the promotional address's pass 
     Add to Cart. Clicking adds the pass again (Quantity +1).
   - The labels follow the cart: an add, a removal, emptying, expiry, another tab, and the stored
     cart when the page loads (no request).
+- **A pass only for members** (the passes service's `isStLoginMandatory`, kept as the pass's and the
+  cart line's `loginRequired`), from any pass's Add to Cart (Quick Buy, Pass Finder, Product
+  Passes, Learn more, `?selectedPassID=`):
+  - **Logged in:** added as any pass.
+  - **A guest:** the **login modal** opens instead, and nothing is added. The pass waits in this
+    tab (sessionStorage `ppl-cart-after-login`, for 15 minutes); closing the modal without logging
+    in forgets it.
+  - **Once logged in** (the login reloads the page, or goes to its `redirectUrl`): the pass goes in
+    as any Add to Cart, the loader then the mini cart.
+  - **Logging out** (the account menu, a login the booking pages' services refuse, or an expired
+    login found on page load): first, behind the loader, the cart is read and its passes only for
+    members are taken out (a PUT with the other lines, or the cart deleted when nothing else is
+    left); then the logout goes on as before. A failure, or no answer within 10 seconds, doesn't
+    hold the logout up.
 - **The currency:** the passes are priced in the visitor's currency, as on the rest of the site
   (the address's `currencyCode` or `currency`, then the one applied this session, then the one for
   their location; else USD). A pass added in that currency puts the cart's passes in it (PUT

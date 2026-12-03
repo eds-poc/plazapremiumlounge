@@ -17,8 +17,12 @@ import { installModalLinks, registerModalSections } from './modal.js';
 import { decorateIcons } from './icons.js';
 import { getLanguage } from './i18n.js';
 import { installVideoLinks } from './video.js';
-import { checkPartnerAccess, checkSession, logout } from './auth.js';
-import { STALE_EVENT, needsRead } from './cart-state.js';
+// (auth.js loads this script back only when a session ends, for the loader)
+// eslint-disable-next-line import/no-cycle
+import {
+  checkPartnerAccess, checkSession, getToken, isTokenValid, logout,
+} from './auth.js';
+import { STALE_EVENT, needsRead, takeAfterLogin } from './cart-state.js';
 import apiUrl from './endpoints.js';
 import { fetchJson } from './utility.js';
 
@@ -335,14 +339,33 @@ function readCartIfNeeded() {
 }
 
 /**
+ * Adds the product kept for a login (a pass only for members a guest asked for:
+ * scripts/mini-cart.js askLogin) once the visitor has logged in (the login reloads the page, or
+ * goes to its redirectUrl), as any Add to Cart: the loader, then the mini cart (or Checkout Cart,
+ * or the failure message). Still a guest, it waits (until its time is up).
+ */
+function addAfterLogin() {
+  if (!isTokenValid(getToken())) return;
+  const item = takeAfterLogin();
+  if (!item) return;
+  showLoader();
+  // eslint-disable-next-line import/no-cycle
+  import('./mini-cart.js')
+    .then(({ addAndShow }) => addAndShow(item))
+    .finally(hideLoader);
+}
+
+/**
  * Puts announced products into the cart (`CART_EVENTS`; a campaign page's AddToCart() call too),
  * and takes them out on `cart:remove`
  * (`detail.catalogueCode`, e.g. the lounge card's Remove From Cart). A cart this tab hasn't read is
- * read once the page has loaded, when the tab is shown again, and when another tab changed it.
+ * read once the page has loaded, when the tab is shown again, and when another tab changed it. A
+ * product kept for a login goes in once the page has loaded (see addAfterLogin).
  */
 function installCart() {
   installEmbedAddToCart();
   window.addEventListener('load', () => setTimeout(readCartIfNeeded, 0), { once: true });
+  window.addEventListener('load', () => setTimeout(addAfterLogin, 0), { once: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') readCartIfNeeded();
   });

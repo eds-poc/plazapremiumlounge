@@ -10,9 +10,13 @@
  * the source's after a removal).
  */
 import { getMetadata, loadCSS } from './aem.js';
+// eslint-disable-next-line import/no-cycle
+import { getToken, isTokenValid, openLoginModal } from './auth.js';
 import { DEFAULT_SITE, getSiteFolder, translate } from './i18n.js';
 import { formatAmount, loungeDetails } from './cart-summary.js';
-import { getCart, getCartId, onCartChange } from './cart-state.js';
+import {
+  forgetForLogin, getCart, getCartId, keepForLogin, onCartChange,
+} from './cart-state.js';
 import {
   PROMO_DROPPED_EVENT, addToCart, applyPromo, checkAdd, convertCart, refreshCart, removeFromCart,
   removePromo,
@@ -1070,6 +1074,26 @@ function trackAddToCart(item, cart) {
 }
 
 /**
+ * Asks a guest to log in for a product only for members: it's kept (keepForLogin) and the login
+ * modal opens. Closed without logging in (no other modal open, e.g. Forgot password, and still no
+ * login), it's forgotten.
+ * @param {Object} item The product, as its type's adapter in cart.js takes it
+ * @param {HTMLElement|null} from The button that asked
+ */
+async function askLogin(item, from) {
+  keepForLogin(item);
+  await openLoginModal(from);
+  // (from now on: opening the login modal closes a dialog it replaces, e.g. Learn more). A dialog's
+  // close doesn't bubble: caught on the way down
+  const forget = (e) => {
+    if (!e.target.matches?.('dialog.modal') || document.querySelector('dialog.modal[open]')) return;
+    document.removeEventListener('close', forget, true);
+    if (!isTokenValid(getToken())) forgetForLogin();
+  };
+  document.addEventListener('close', forget, true);
+}
+
+/**
  * Adds a product and shows the answer, as the source: the site's loader while the booking system
  * answers (the button that asked off), then the mini cart (or, with `next`, that cart page, e.g.
  * the lounge page's Reserve Now: Book Your Visit), "Checkout Cart" (its View Cart opens the mini
@@ -1084,6 +1108,13 @@ function trackAddToCart(item, cart) {
 export async function addAndShow(item, trigger, { next = '' } = {}) {
   // (the event may come from anything: only an element is a trigger)
   const from = trigger instanceof Element ? trigger.closest('button, a') || trigger : null;
+  // a pass only for a logged-in member (its loginRequired, the service's isStLoginMandatory), from
+  // a guest: the login modal instead; the pass waits and goes in once they've logged in (the login
+  // reloads the page: see scripts.js addAfterLogin)
+  if (item.loginRequired && !isTokenValid(getToken())) {
+    await askLogin(item, from);
+    return;
+  }
   const stack = !!from?.closest('dialog[open]');
   setBusy(from, true);
   showLoader();
