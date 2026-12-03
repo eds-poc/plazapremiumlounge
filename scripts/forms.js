@@ -57,14 +57,12 @@ const RULES = {
 
 const fields = new WeakMap();
 let count = 0;
-// the countries, by language
 const countries = new Map();
 
 /**
- * The countries with their phone codes and codes (endpoint `countries`), in the page's language
- * (`languageCode`: its site folder, en-uk outside one; the service answers in English for now),
- * sorted by name. One request per page, shared by every field that needs it; after a failure the
- * next call tries again.
+ * The countries with their phone codes (endpoint `countries`) in the page's language (its site
+ * folder, en-uk by default), sorted by name. One request per page and language; a failure is
+ * retried on the next call.
  * @returns {Promise<object[]>}
  */
 export function getCountries() {

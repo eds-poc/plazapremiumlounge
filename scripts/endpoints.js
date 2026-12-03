@@ -40,10 +40,7 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
-  // the countries with their phone codes (GET ?languageCode=, the site folder: en-uk, zh-cn …;
-  // the names are in English for now): [{ countryCode, countryId, countryName, phoneCode,
-  // phoneCodeCountryCode, pplSubregionId, subRegionId }], for the forms' country and phone
-  // fields and the Booking Form's Location of Service (scripts/forms.js getCountries)
+  // the countries with their phone codes (GET ?languageCode=en-uk, zh-cn …)
   countries: '/api/v1/web/ppg-app/GetCountries',
 };
 
@@ -57,7 +54,6 @@ const ENDPOINTS = {
   // the Contact Form submit: a placeholder path until the contact API exists
   contact: '/api/v1/web/app_demo/Contact',
   // the Booking Form (group-form) submit: a placeholder path until the group booking API exists
-  // (the areas of service come from the data/area-of-service sheet)
   groupBooking: '/api/v1/web/app_demo/GroupBooking',
   // the lounge booking request (the Booking Form): a placeholder path until its API exists
   bookingRequest: '/api/v1/web/app_demo/BookingRequest',
