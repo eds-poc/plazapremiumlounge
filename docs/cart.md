@@ -75,6 +75,9 @@ the page after ⊗ → Yes, and that reload adds the promotional address's pass 
 - **A pass only for members** (the passes service's `isStLoginMandatory`, kept as the pass's and the
   cart line's `loginRequired`), from any pass's Add to Cart (Quick Buy, Pass Finder, Product
   Passes, Learn more, `?selectedPassID=`):
+  - **Its Learn more pop-up** (everyone's): the source's dark one (navy #002639, white text, no
+    dashed line, the points without their icon), its Add to Cart reading **Exclusive To Smart
+    Traveller Only** (teal #005270, `passExclusiveSt` in scripts/i18n.js); it adds as Add to Cart.
   - **Logged in:** added as any pass.
   - **A guest:** the **login modal** opens instead, and nothing is added. The pass waits in this
     tab (sessionStorage `ppl-cart-after-login`, for 15 minutes); closing the modal without logging

@@ -25,10 +25,11 @@ line, DELETE. It covers:
 - `?selectedPassID=`, the currency (the session's, a cart of passes converted, a lounge's not), the
   other languages (live's Add to Cart and Add More), axe
 
-`node login-only-pass.test.mjs` — passes only for members (10 checks), on the passes page with
+`node login-only-pass.test.mjs` — passes only for members (11 checks), on the passes page with
 `fixtures/passes.json`'s Global 5-Visit Pass marked `isStLoginMandatory` and the cart API emulated
 as in passes.test.mjs (its lines carry the flag). A login is a stand-in token, stored as the login
 form stores it before its reload.
+- Learn more of a login-only pass: the dark pop-up, "Exclusive To Smart Traveller Only".
 - A guest: the login modal (from a card, and from Learn more), nothing added; closed, the pass
   forgotten; logged in after it, the pass in and the mini cart open.
 - Logged in: added at once. Another pass (no flag): no login asked.

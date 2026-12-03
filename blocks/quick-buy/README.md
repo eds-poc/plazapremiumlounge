@@ -53,7 +53,9 @@ so it's always current.
   (adding one more).
 - **A pass only for members** (the passes service's `isStLoginMandatory`): a guest's Add to Cart
   opens the login modal instead; once they've logged in, the pass goes in. Logging out takes it
-  out of the cart (see [docs/cart.md](../../docs/cart.md)).
+  out of the cart (see [docs/cart.md](../../docs/cart.md)). Its Learn more pop-up is the source's
+  dark one: navy, white text, no dashed line, and a teal **Exclusive To Smart Traveller Only**
+  button (it adds as Add to Cart does).
 - **`?selectedPassID=<product code>`** in the page address puts that pass into the cart once the
   passes are in (see docs/cart.md).
 
