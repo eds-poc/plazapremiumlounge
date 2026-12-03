@@ -108,7 +108,7 @@ export function toKey(value) {
  * `status` (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't
  * JSON, or a 200 with the service's error object (`{ errorCode, message }`, or nested as
  * `{ error: { errorCode, message, details } }`, kept as the Error's `service`), is a failure too.
- * An API call (another site's address) carries the login token (see getToken in auth.js) as
+ * A POST to an API (another site's address) carries the login token (see getToken in auth.js) as
  * `Authorization: Bearer <jwt>`, when there's one: a guest's goes without it, as do this site's
  * own files (e.g. the offers index).
  * @param {string} url
@@ -127,13 +127,15 @@ export async function fetchJson(url, timeout, { body, signal } = {}) {
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
-      // (for a GET and a POST; the login token's when there's one)
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
-      ...(body && { method: 'POST', body: JSON.stringify(body) }),
+      ...(body && {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify(body),
+      }),
     });
     if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
     const json = await resp.json();
