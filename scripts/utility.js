@@ -124,12 +124,15 @@ export async function fetchJson(url, timeout, { body, signal } = {}) {
   // doesn't cache a request with an Authorization header
   const api = new URL(url, window.location.href).origin !== window.location.origin;
   const token = api ? getToken() : '';
-  const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
-      // (for a GET and a POST)
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...headers },
+      // (for a GET and a POST; the login token's when there's one)
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
       ...(body && { method: 'POST', body: JSON.stringify(body) }),
     });
     if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
