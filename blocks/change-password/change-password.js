@@ -14,7 +14,10 @@ function showSent(trigger) {
       title.textContent = translate('changePasswordTitle');
       const text = document.createElement('p');
       text.textContent = translate('forgotPasswordSent');
-      return [title, text];
+      const nodes = [title, text];
+      // (centred in the window: see change-password.css)
+      nodes.styles = ['change-password-modal'];
+      return nodes;
     },
   });
 }
