@@ -3,8 +3,11 @@
 The Update Password page's **Change Password** button, beside the account pages' Side Nav, as on
 the source's `/en-uk/membership/update-password`.
 
-The button has **no action yet**: the change-password API doesn't exist, so a click does nothing.
-It will be connected to the API once that's ready.
+A click shows the **Update Password Request** pop-up: "Email sent. Please check your mailbox."
+Its title and message are the site's, in the page's language: nothing to author.
+
+**The change password API isn't called yet**: it's still being built. Once it's ready, the click
+will ask it to email the member a link to change their password before showing the pop-up.
 
 ## Table: one cell, the button's label
 

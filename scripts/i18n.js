@@ -367,6 +367,10 @@ const TEXTS = {
   formError: {
     en: 'Something went wrong. Please try again.', zh: '出现问题，请重试。', 'zh-HK': '出現問題，請重試。', ja: '問題が発生しました。もう一度お試しください。', pt: 'Algo deu errado. Tente novamente.',
   },
+  // the Update Password page's Change Password pop-up (blocks/change-password)
+  changePasswordTitle: {
+    en: 'Update Password Request', zh: '更新密码请求', 'zh-HK': '更新密碼請求', ja: 'パスワード更新のリクエスト', pt: 'Solicitação de atualização de senha',
+  },
   forgotPasswordSent: {
     en: 'Email sent. Please check your mailbox.', zh: '邮件已发送，请查收您的邮箱。', 'zh-HK': '郵件已發送，請查閱您的郵箱。', ja: 'メールを送信しました。受信トレイをご確認ください。', pt: 'E-mail enviado. Verifique sua caixa de entrada.',
   },
