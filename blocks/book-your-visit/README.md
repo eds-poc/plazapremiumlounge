@@ -56,6 +56,11 @@ A missing row shows the English text above (the note shows nothing). The labels 
   calendar or the times, then Confirm), Guests, Services and the add-ons; the promo code; a bar fixed
   at the bottom with the subtotal (the price before discounts struck) and **Confirm & Proceed**.
 - **Check Out / Confirm & Proceed:** a bookable time is checked again (else the `leadtime` text).
+  - **Add-ons not offered at the new time:** when the date or time changed and an add-on in the cart
+    isn't offered then (not listed, or sold out, by the Add-ons block's answer for that time),
+    Check Out stops with "Not available at the chosen time: {names}. Please remove it or choose
+    another time." (`bookingAddOnsUnavailable`, or the `addonsunavailable` row) and saves nothing.
+    When the answer for the new time isn't in yet, the booking system decides.
   - **When the date or time changed:** the cart's lounge is saved with the new start (the booking
     system's cart; the promo code put back), behind the site's loader.
   - **Then:** the checkout (`/{lang}/guest-checkout`, or the page metadata `cart-checkout-url`).

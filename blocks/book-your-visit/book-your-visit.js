@@ -78,14 +78,15 @@ function el(tag, className, text) {
  * @returns {{texts: Object<string, string>, note: Element|null}}
  */
 function readTexts(block) {
-  const texts = { ...TEXTS };
+  // (Check Out stopping on add-ons not offered at the new time: the site's translation)
+  const texts = { ...TEXTS, addonsunavailable: translate('bookingAddOnsUnavailable') };
   let note = null;
   [...block.children].forEach((row) => {
     const [keyCell, valueCell] = row.children;
     const key = keyCell?.textContent.trim().toLowerCase().replace(/[\s&-]+/g, '');
     if (!key || !valueCell) return;
     if (key === 'note') note = valueCell;
-    else if (key in TEXTS && valueCell.textContent.trim()) {
+    else if (key in texts && valueCell.textContent.trim()) {
       texts[key] = valueCell.textContent.trim();
     }
   });
@@ -439,6 +440,17 @@ export default function decorate(block) {
     }
     const start = toStartDateTime(date, time);
     if (start !== line.start) {
+      // the cart's add-ons go with the visit to the new start: one not offered then (the Add-ons
+      // block's answer for it) stops Check Out, named, for the visitor to remove it or choose
+      // another time (unknown, e.g. the answer not in yet: the booking system decides)
+      if (line.addons?.length) {
+        const ask = { start, answered: false, unavailable: [] };
+        document.dispatchEvent(new CustomEvent('book-your-visit:check-add-ons', { detail: ask }));
+        if (ask.unavailable.length) {
+          showError(texts.addonsunavailable.replace('{names}', ask.unavailable.join(', ')));
+          return;
+        }
+      }
       button.disabled = true;
       showLoader();
       const result = await updateLounge({ start });

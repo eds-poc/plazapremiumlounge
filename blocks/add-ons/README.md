@@ -21,6 +21,7 @@ upgrades come from the booking system's add-ons API; authors write only the text
 | upgrade | Upgrade |
 | learnmore | Learn more |
 | soldout | Sold Out |
+| unavailable | Not available at this time |
 | error | We couldn’t load the additional services. |
 | nowsoldout | Sorry, this service has just sold out. |
 | onlyleft | Only {n} left for this time. |
@@ -30,7 +31,7 @@ upgrades come from the booking system's add-ons API; authors write only the text
 | upgradeproceed | Please confirm to proceed. |
 | upgradefailed | An error occurred. Please try again. |
 
-A missing row shows the English text above; `upgrade`, `learnmore`, `soldout`, `error`, `nowsoldout`, `onlyleft` and `pricechanged` show the site's own
+A missing row shows the English text above; `upgrade`, `learnmore`, `soldout`, `unavailable`, `error`, `nowsoldout`, `onlyleft` and `pricechanged` show the site's own
 translation instead (the source's: 升级 / 升級 / アップグレード / Upgrade; 了解更多 / 詳しくはこちら / Saiba mais). The
 title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the product in bold
 ("Plaza Premium First - Lounge Use - 3 Hours"); the text around it carries its own punctuation
@@ -57,6 +58,11 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
   - **In the cart:** its row shows "2x {name}" and **Remove**. Remove asks "Would you like to remove
     this order from the shopping cart?" (Cancel / Yes), as the source's. To change the quantity,
     remove it and add it again (as the source's).
+  - **In the cart, then another date or time:** an added add-on is recognised by its product (its
+    price plan can be another lounge's at the new time), so it stays "2x …" with Remove, and Remove
+    takes out the cart's own one. One the service doesn't offer at the new time keeps its row, with
+    "Not available at this time" (`addOnsUnavailable`, or the `unavailable` row) and Remove; Book
+    Your Visit's Check Out then stops and names it until it's removed (or the time changed back).
   - **Sold out** (not available, or none in stock for the visit's date and time): its row stays,
     with a greyed **Sold Out** in place of Add (PPL2 staging's sold-out button: filled, black at
     30%, white), which can't be pressed (no pop-up). One already in the cart keeps its Remove.

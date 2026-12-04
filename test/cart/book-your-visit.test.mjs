@@ -363,6 +363,76 @@ const state = (page) => page.evaluate(() => {
   await page.close();
 }
 
+// 4c3. an add-on in the cart, then another time: not offered then (its row kept, "Not available
+// at this time", Remove; Check Out stops, naming it, until it's removed), or offered under another
+// lounge's price plan (still shown as added, Remove takes the cart's own one out), or sold out then
+// (Check Out stops)
+{
+  const addSakura = async (page) => {
+    await page.locator('.add-ons-item-button').first().click();
+    await page.waitForSelector('dialog.add-ons-modal[open]');
+    await page.locator('dialog.add-ons-modal[open] .add-ons-plus').click();
+    await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
+    await page.waitForTimeout(1500);
+  };
+  const at17 = (change) => (n, body) => {
+    if (!body.startDateTime.endsWith('17:00:00')) return undefined;
+    const answer = addonsList();
+    change(answer);
+    return json(answer);
+  };
+  const toTime = async (page, t) => {
+    await page.locator('.book-your-visit-time-select').selectOption(t);
+    await page.waitForTimeout(1500);
+  };
+  const checkOut = async (page) => {
+    await page.locator('.book-your-visit-summary .checkout-payment').click();
+    await page.waitForTimeout(1200);
+  };
+  // not offered at 17:00
+  let page = await open({ addonsAnswer: at17((a) => { a.addons = a.addons.filter((x) => x.productCode !== 'PRD3876'); }) });
+  await addSakura(page);
+  await toTime(page, '1700');
+  let s = await state(page);
+  check('in the cart, not offered at the new time: its row kept, "2x …", "Not available at this time", Remove', s.addons.length === 2 && /2x Plaza Premium Lounge Sakura Shrimp Spice \(50g\) Not available at this time Remove$/.test(s.addons[1] || s.addons[0]) && /Sakura/.test(s.summary), JSON.stringify(s.addons));
+  let puts = page.api.puts.length;
+  await checkOut(page);
+  s = await state(page);
+  check('…Check Out: stops, "Not available at the chosen time: Plaza Premium Lounge Sakura Shrimp Spice (50g). Please remove it or choose another time.", nothing saved', s.error === 'Not available at the chosen time: Plaza Premium Lounge Sakura Shrimp Spice (50g). Please remove it or choose another time.' && page.api.puts.length === puts && /book-your-visit/.test(s.url), JSON.stringify([s.error, page.api.puts.length - puts]));
+  await page.locator('.add-ons-item.is-unavailable .add-ons-item-button').click();
+  await page.waitForSelector('dialog.add-ons-confirm-modal[open]');
+  await page.locator('dialog.add-ons-confirm-modal[open] .add-ons-yes').click();
+  await page.waitForTimeout(1500);
+  s = await state(page);
+  check('…Remove: a PUT without it, its row gone', page.api.puts.at(-1).products.length === 1 && s.addons.length === 1 && !/Sakura/.test(s.addons.join()), JSON.stringify([page.api.puts.at(-1).products, s.addons]));
+  puts = page.api.puts.length;
+  await page.locator('.book-your-visit-summary .checkout-payment').click();
+  await page.waitForURL(/guest-checkout/, { timeout: 15000 }).catch(() => {});
+  check('…Check Out then: the new start saved, the checkout', page.api.puts.length === puts + 1 && page.api.puts.at(-1).products[0].startDate === `${hkDate(7)} 17:00:00` && /guest-checkout$/.test(page.url()), JSON.stringify([page.api.puts.at(-1)?.products, page.url()]));
+  await page.close();
+  // offered at 17:00 under another lounge's price plan (the booked lounge's out of stock)
+  page = await open({ addonsAnswer: at17((a) => { a.addons[0].prices.find((x) => x.catalogueCode === SAKURA).isInventoryAvailable = false; }) });
+  await addSakura(page);
+  await toTime(page, '1700');
+  s = await state(page);
+  check('in the cart, another price plan at the new time: still shown as added ("2x …", Remove), not Add again', /2x Plaza Premium Lounge Sakura Shrimp Spice \(50g\) Remove$/.test(s.addons[0]) && !/Not available/.test(s.addons[0]), JSON.stringify(s.addons));
+  await page.locator('.add-ons-item.is-added .add-ons-item-button').first().click();
+  await page.waitForSelector('dialog.add-ons-confirm-modal[open]');
+  await page.locator('dialog.add-ons-confirm-modal[open] .add-ons-yes').click();
+  await page.waitForTimeout(1500);
+  check('…Remove: the cart\'s own one taken out (a PUT with the lounge alone)', page.api.puts.at(-1).products.length === 1, JSON.stringify(page.api.puts.at(-1).products));
+  await page.close();
+  // sold out at 17:00
+  page = await open({ addonsAnswer: at17((a) => { a.addons[0].prices.forEach((x) => { x.isInventoryAvailable = false; }); }) });
+  await addSakura(page);
+  await toTime(page, '1700');
+  puts = page.api.puts.length;
+  await checkOut(page);
+  s = await state(page);
+  check('in the cart, sold out at the new time: its Remove kept; Check Out stops, naming it', /Remove$/.test(s.addons[0]) && /^Not available at the chosen time: Plaza Premium Lounge Sakura Shrimp Spice \(50g\)\./.test(s.error) && page.api.puts.length === puts, JSON.stringify([s.addons, s.error]));
+  await page.close();
+}
+
 // 4d. the service: nothing to offer, its refusal (one call), a passing error (asked once more),
 // down (the block takes no space; the page works); a time change waits (busy, buttons off)
 {

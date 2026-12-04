@@ -331,6 +331,13 @@ dialog.modal:is(.add-ons-modal, .add-ons-confirm-modal) {
   font-weight: var(--font-weight-light);
 }
 
+/* an add-on in the cart not offered at the chosen time: its note under the name */
+.add-ons .add-ons-item-note {
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+}
+
 .add-ons .add-ons-item-button {
   flex: none;
   box-sizing: border-box;

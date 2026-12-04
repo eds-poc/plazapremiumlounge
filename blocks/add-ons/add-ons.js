@@ -41,6 +41,7 @@ function defaultTexts() {
     upgradeintro: 'Get a relaxing ambiance, personalised service, exquisite dining at Plaza Premium First',
     upgrade: translate('addOnsUpgrade'),
     soldout: translate('addOnsSoldOut'),
+    unavailable: translate('addOnsUnavailable'),
     error: translate('addOnsError'),
     nowsoldout: translate('addOnsNowSoldOut'),
     onlyleft: translate('addOnsOnlyLeft'),
@@ -143,7 +144,14 @@ export default function decorate(block) {
   let fromPage = null;
   const lounge = () => (library ? fromPage?.line
     : getCart()?.lines.find((l) => l.kind !== 'pass')) || null;
-  const inCart = (code) => lounge()?.addons?.find((a) => a.catalogueCode === code);
+  // a cart's add-on and a listed one: the same product (its price plan can be another one at
+  // another time, e.g. another lounge's in stock), else the same catalogue code
+  const same = (addon, item) => (addon.productCode && addon.productCode === item.productCode)
+    || addon.catalogueCode === item.catalogueCode;
+  const inCart = (item) => (lounge()?.addons || []).find((a) => same(a, item));
+  // the cart's add-ons the service's answer doesn't list (not offered at the chosen time)
+  const unlisted = () => (lounge()?.addons || [])
+    .filter((a) => !items.some((item) => same(a, item)));
 
   /**
    * Saves an add-on's quantity (0 takes it out), behind the site's loader.
@@ -497,8 +505,8 @@ export default function decorate(block) {
       wrapper.hidden = false;
       return;
     }
-    list.replaceChildren(...items.map((item) => {
-      const added = inCart(item.catalogueCode);
+    const rows = items.map((item) => {
+      const added = inCart(item);
       const li = el('li', `add-ons-item${added ? ' is-added' : ''}`);
       const text = el('div', 'add-ons-item-text');
       text.append(el('span', 'add-ons-item-name', item.name));
@@ -516,14 +524,34 @@ export default function decorate(block) {
       const b = button(added ? texts.remove : texts.add, 'add-ons-item-button');
       b.setAttribute('aria-label', `${added ? texts.remove : texts.add}: ${item.name}`);
       if (!added) b.setAttribute('aria-haspopup', 'dialog');
-      b.addEventListener('click', () => (added ? openRemove(item, b) : openAdd(item, b)));
+      // (Remove: the cart's own add-on, its catalogue code as the cart has it)
+      b.addEventListener('click', () => (added
+        ? openRemove({ ...item, catalogueCode: added.catalogueCode }, b) : openAdd(item, b)));
       li.append(text, b);
       return li;
-    }));
+    });
+    // the cart's add-ons not offered at the chosen time: still listed, "Not available at this
+    // time", with Remove (Check Out stops on them, see Book Your Visit)
+    const away = phase === 'ready' ? unlisted() : [];
+    away.forEach((addon) => {
+      const li = el('li', 'add-ons-item is-added is-unavailable');
+      const text = el('div', 'add-ons-item-text');
+      text.append(
+        el('span', 'add-ons-item-name', addon.name),
+        el('span', 'add-ons-item-detail', `${addon.quantity}x ${addon.name}`),
+        el('span', 'add-ons-item-note', texts.unavailable),
+      );
+      const b = button(texts.remove, 'add-ons-item-button');
+      b.setAttribute('aria-label', `${texts.remove}: ${addon.name}`);
+      b.addEventListener('click', () => openRemove({ catalogueCode: addon.catalogueCode, name: addon.name }, b));
+      li.append(text, b);
+      rows.push(li);
+    });
+    list.replaceChildren(...rows);
     upgradesList.replaceChildren(...upgrades.map(upgradeCard));
-    services.hidden = !items.length;
+    services.hidden = !rows.length;
     upgradesBox.hidden = !upgrades.length;
-    wrapper.hidden = !items.length && !upgrades.length;
+    wrapper.hidden = !rows.length && !upgrades.length;
     // (a cart change while the service is asked again: the buttons stay off)
     if (block.getAttribute('aria-busy')) block.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   };
@@ -574,6 +602,16 @@ export default function decorate(block) {
     block.removeAttribute('aria-busy');
     render();
   };
+
+  // Book Your Visit's Check Out to another start: the cart's add-ons not offered then (not listed,
+  // or sold out), when this block's answer is that start's (`answered`); else it can't tell
+  document.addEventListener('book-your-visit:check-add-ons', (e) => {
+    if (library || phase !== 'ready' || asking?.startDateTime !== e.detail?.start) return;
+    e.detail.answered = true;
+    const soldOut = (lounge()?.addons || [])
+      .filter((a) => items.some((item) => item.soldOut && same(a, item)));
+    e.detail.unavailable = [...unlisted(), ...soldOut].map((a) => a.name);
+  });
 
   document.addEventListener('book-your-visit:change', (e) => {
     if (e.detail?.line) fromPage = e.detail;

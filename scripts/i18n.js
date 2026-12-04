@@ -720,6 +720,18 @@ const TEXTS = {
   addOnsPriceChanged: {
     en: 'The price has changed. Please check it and add again.', zh: '价格已变更，请确认后再次添加。', 'zh-HK': '價格已變更，請確認後再次新增。', ja: '料金が変更されました。ご確認のうえ、もう一度追加してください。', pt: 'O preço mudou. Verifique e adicione novamente.',
   },
+  // an add-on in the cart the service doesn't offer at the chosen time (its row's note), and Book
+  // Your Visit's Check Out stopping on it (written here)
+  addOnsUnavailable: {
+    en: 'Not available at this time', zh: '此时段不提供', 'zh-HK': '此時段不提供', ja: 'この時間帯はご利用いただけません', pt: 'Indisponível neste horário',
+  },
+  bookingAddOnsUnavailable: {
+    en: 'Not available at the chosen time: {names}. Please remove it or choose another time.',
+    zh: '所选时间不提供：{names}。请移除或选择其他时间。',
+    'zh-HK': '所選時間不提供：{names}。請移除或選擇其他時間。',
+    ja: '選択した時間にはご利用いただけません：{names}。削除するか、別の時間を選択してください。',
+    pt: 'Indisponível no horário escolhido: {names}. Remova ou escolha outro horário.',
+  },
   addOnsLearnMore: {
     en: 'Learn more', zh: '了解更多', 'zh-HK': '了解更多', ja: '詳しくはこちら', pt: 'Saiba mais',
   },
