@@ -40,6 +40,8 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
+  // the price of a service's product for a start time and guests (POST, JSON body)
+  propertyPrice: '/api/v1/web/ppg-app/GetPrice',
 };
 
 // endpoint paths, joined to the API domain
@@ -79,8 +81,6 @@ const ENDPOINTS = {
   propertyDetail: '/api/v1/web/app_demo/GetPropertyDetail',
   // a lounge's bookable services and their products for a start time (POST, JSON body)
   propertyServices: '/api/v1/web/app_demo/GetServices',
-  // the price of a service's product for a start time and guests (POST, JSON body)
-  propertyPrice: '/api/v1/web/app_demo/GetPrice',
   // the logged-in member's bookings (POST, JSON: languageCode, propertyTypeCode, status; the
   // login token as a Bearer token)
   bookingList: '/api/v1/web/app_demo/GetBookingList',

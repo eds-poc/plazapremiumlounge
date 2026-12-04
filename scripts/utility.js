@@ -2,6 +2,9 @@
  * Utilities: small general helpers shared by blocks and scripts (no page state), e.g. date and
  * time conversions, reading authored cells, and fetching JSON with a timeout.
  */
+// (auth.js imports from this file, through member.js: getToken is only called in fetchJson)
+// eslint-disable-next-line import/no-cycle
+import { getToken } from './auth.js';
 
 /**
  * Text, trimmed, its runs of spaces made one.
@@ -105,6 +108,8 @@ export function toKey(value) {
  * `status` (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't
  * JSON, or a 200 with the service's error object (`{ errorCode, message }`, or nested as
  * `{ error: { errorCode, message, details } }`, kept as the Error's `service`), is a failure too.
+ * A POST carries the login token (see getToken in auth.js) as `Authorization: Bearer <jwt>`, when
+ * there's one (a guest's goes without it).
  * @param {string} url
  * @param {number} timeout
  * @param {{body?: Object, signal?: AbortSignal}} [options]
@@ -119,7 +124,11 @@ export async function fetchJson(url, timeout, { body, signal } = {}) {
       signal: controller.signal,
       ...(body && {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
+        },
         body: JSON.stringify(body),
       }),
     });
