@@ -111,6 +111,8 @@ export function readPass(item) {
     isGlobal: locations.length === 1 && locations[0].toLowerCase() === GLOBAL,
     sequence: Number.isFinite(Number(item.productSeq)) ? Number(item.productSeq) : Infinity,
     catalogueCode: price.catalogueCode || '',
+    // members only: a guest logs in first (mini-cart.js addAndShow)
+    loginRequired: item.isStLoginMandatory === true,
     // for analytics (scripts/gtag-datalayer.js), as the service gives them: the display name, the
     // service's name and the first category code ("All" is Global)
     displayName: item.productDisplayName ?? '',
@@ -212,6 +214,7 @@ export function addToCart(from, pass, eventName) {
       name: pass.name,
       price: pass.total,
       currency: pass.currency,
+      loginRequired: pass.loginRequired,
     },
   }));
 }
@@ -222,7 +225,10 @@ export function addToCart(from, pass, eventName) {
  * @param {HTMLButtonElement} button
  */
 function labelAdd(button) {
-  const label = translate(isInCart(button.dataset.catalogueCode) ? 'quickBuyAddMore' : 'quickBuyAddToCart');
+  // (a fixed label, e.g. a members-only pass's pop-up)
+  const key = button.dataset.label
+    || (isInCart(button.dataset.catalogueCode) ? 'quickBuyAddMore' : 'quickBuyAddToCart');
+  const label = translate(key);
   button.textContent = label;
   if (button.dataset.passName) button.setAttribute('aria-label', `${label}: ${button.dataset.passName}`);
 }
@@ -236,15 +242,18 @@ let following = false;
  * @param {string} className
  * @param {string} eventName
  * @param {boolean} [named] With the pass's name for screen readers (on a card)
+ * @param {string} [label] A text key for a label that doesn't follow the cart (else Add to Cart,
+ *   or Add More while the pass is in the cart)
  * @returns {HTMLButtonElement}
  */
-export function buildAddButton(pass, className, eventName, named = true) {
+export function buildAddButton(pass, className, eventName, named = true, label = '') {
   const add = el('button', className);
   add.type = 'button';
   // (the lounge card's Book Now has a catalogue code too: this marks a pass's)
   add.dataset.passAdd = '';
   add.dataset.catalogueCode = pass.catalogueCode;
   if (named) add.dataset.passName = pass.name;
+  if (label) add.dataset.label = label;
   labelAdd(add);
   add.addEventListener('click', () => addToCart(add, pass, eventName));
   if (!following) {
@@ -309,7 +318,7 @@ export function takeSelectedPass(list, block, eventName) {
 /**
  * The Learn more pop-up, as the source's pass pop-up: the image, the name and where it's valid,
  * the price and points, the location tag, the description and Add to Cart (announced as
- * `eventName`).
+ * `eventName`). A members-only pass gets the source's dark pop-up (pass-modal-exclusive).
  * @param {Object} pass
  * @param {HTMLElement} trigger
  * @param {string} eventName
@@ -338,20 +347,25 @@ export async function openPassDetails(pass, trigger, eventName) {
       if (location) naming.append(el('p', 'pass-modal-location', location));
       const pricing = el('div', 'pass-modal-pricing');
       pricing.append(el('p', 'pass-modal-price', formatPrice(pass.total, pass.currency)));
-      // (the pop-up shows the icon before the whole text, as the source's)
+      const exclusive = pass.loginRequired;
+      // (the pop-up shows the icon before the whole text, as the source's; not for members-only)
       if (pass.points) {
         const points = el('p', 'pass-modal-points');
-        points.append(icon('st-points', '', 'pass-modal-points-icon'), ` ${pass.points}`);
+        if (!exclusive) points.append(icon('st-points', '', 'pass-modal-points-icon'), ' ');
+        points.append(pass.points);
         pricing.append(points);
       }
       head.append(naming, pricing);
-      info.append(head, el('hr', 'pass-modal-rule'));
+      info.append(head);
+      if (!exclusive) info.append(el('hr', 'pass-modal-rule'));
       if (location) info.append(el('p', 'pass-modal-tag', location));
       const description = el('div', 'pass-modal-description');
       description.append(buildDescription(pass.description));
-      info.append(description, buildAddButton(pass, 'button primary pass-modal-add', eventName, false));
+      const label = exclusive ? 'passExclusiveSt' : '';
+      const add = buildAddButton(pass, 'button primary pass-modal-add', eventName, false, label);
+      info.append(description, add);
       const nodes = [title, media, info];
-      nodes.styles = ['pass-modal'];
+      nodes.styles = exclusive ? ['pass-modal', 'pass-modal-exclusive'] : ['pass-modal'];
       return nodes;
     },
   });

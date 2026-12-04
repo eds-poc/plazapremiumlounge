@@ -8,6 +8,8 @@
  * cart-state.js.
  */
 import { getMetadata } from './aem.js';
+// eslint-disable-next-line import/no-cycle
+import { getToken, isLoggedIn } from './auth.js';
 import apiUrl from './endpoints.js';
 import {
   DAY_MINUTES, chooseSlot, nextDay, nowAt, readTimeZone, toStartDateTime, toTime,
@@ -48,8 +50,17 @@ function apiLanguage() {
 }
 
 /**
+ * The visitor's login for cart calls (the cart API keeps members-only passes only with it); none
+ * for a guest.
+ * @returns {Object<string, string>}
+ */
+function loginHeader() {
+  return isLoggedIn() ? { Authorization: `Bearer ${getToken()}` } : {};
+}
+
+/**
  * Fetches the cart service's JSON (a POST with `body`, or `method` with it: PUT; or `method`
- * alone, e.g. DELETE), giving up after
+ * alone, e.g. DELETE), with the visitor's login, giving up after
  * the timeout. A failure (HTTP, network, not JSON, or the service's error object: `{ errorCode,
  * message }`, or nested as `{ error: { … } }`) rejects with an Error carrying `status` and the
  * service's error as `service`.
@@ -61,15 +72,16 @@ function apiLanguage() {
 async function fetchJson(url, body, method) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CART_TIMEOUT_MS);
+  const headers = {
+    ...loginHeader(),
+    ...(body && { Accept: 'application/json', 'Content-Type': 'application/json' }),
+  };
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
       ...(method && { method }),
-      ...(body && {
-        method: method || 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      ...(body && { method: method || 'POST', body: JSON.stringify(body) }),
+      ...(Object.keys(headers).length && { headers }),
     });
     if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
     const json = await resp.json();
