@@ -1239,6 +1239,11 @@ dialog.modal.property-detail-modal {
   font-weight: var(--font-weight-medium);
 }
 
+/* the Smart Traveller line (booking panel pill, phone bar) isn't shown: it's still built */
+.property-detail .property-detail-loyalty {
+  display: none;
+}
+
 /* leave room for the bar at the end of the page: its height, measured (see the block script) */
 .property-detail.is-mobile {
   padding-bottom: var(--property-detail-bar-space, 0);
