@@ -5,9 +5,12 @@
  * booking system's cart API makes a cart with the products (POST), reads it back (GET), replaces
  * its products (PUT: how a pass joins a cart, one more of it is counted, or a line goes) and
  * deletes it (DELETE: taking out its last line). The cart's id and a summary are kept by
- * cart-state.js.
+ * cart-state.js. Every call carries the visitor's login while there's one (the cart API takes the
+ * passes only for members out of a cart a guest reads: see fetchJson).
  */
 import { getMetadata } from './aem.js';
+// eslint-disable-next-line import/no-cycle
+import { getToken, isTokenValid } from './auth.js';
 import apiUrl from './endpoints.js';
 import {
   DAY_MINUTES, chooseSlot, nextDay, nowAt, readTimeZone, toStartDateTime, toTime,
@@ -48,11 +51,23 @@ function apiLanguage() {
 }
 
 /**
+ * The visitor's login for a cart call (`Authorization: Bearer <jwt>`), or none for a guest (no
+ * token, or one that isn't valid any more). The cart API keeps a cart's passes only for members
+ * (isStLoginMandatory) for a call with a login, and takes them out of a guest's: so a member's
+ * cart keeps them, and the cart read on logout (scripts/auth.js) comes back without them.
+ * @returns {Object<string, string>}
+ */
+function loginHeader() {
+  const token = getToken();
+  return token && isTokenValid(token) ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/**
  * Fetches the cart service's JSON (a POST with `body`, or `method` with it: PUT; or `method`
- * alone, e.g. DELETE), giving up after
- * the timeout. A failure (HTTP, network, not JSON, or the service's error object: `{ errorCode,
- * message }`, or nested as `{ error: { … } }`) rejects with an Error carrying `status` and the
- * service's error as `service`.
+ * alone, e.g. DELETE), with the visitor's login (loginHeader), giving up after the timeout. A
+ * failure (HTTP, network, not JSON, or the service's error object: `{ errorCode, message }`, or
+ * nested as `{ error: { … } }`) rejects with an Error carrying `status` and the service's error as
+ * `service`.
  * @param {URL} url
  * @param {Object} [body]
  * @param {string} [method]
@@ -61,15 +76,16 @@ function apiLanguage() {
 async function fetchJson(url, body, method) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CART_TIMEOUT_MS);
+  const headers = {
+    ...loginHeader(),
+    ...(body && { Accept: 'application/json', 'Content-Type': 'application/json' }),
+  };
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
       ...(method && { method }),
-      ...(body && {
-        method: method || 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      ...(body && { method: method || 'POST', body: JSON.stringify(body) }),
+      ...(Object.keys(headers).length && { headers }),
     });
     if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
     const json = await resp.json();
@@ -186,7 +202,6 @@ const ADAPTERS = {
         children: 0,
         quantity: 1,
         total: Number(item.price),
-        loginRequired: item.loginRequired === true,
       };
     },
   },
@@ -727,30 +742,6 @@ export function removeFromCart(catalogueCode) {
     return rest.length ? keepLines(cart, rest) : deleteCart(cart.cartId);
   })().finally(() => { removing = null; });
   return removing;
-}
-
-/**
- * Takes the passes only for a logged-in member (`loginRequired`, the service's
- * isStLoginMandatory) out of the cart, as the visitor logs out: the cart is read from the booking
- * system first (its lines carry the flag), then its other lines are kept in one change, or the cart
- * is deleted when nothing else is in it. After an add, a removal or a conversion under way.
- * @returns {Promise<{status: 'removed'|'unchanged'|'failed', error?: Error}>} unchanged: no cart,
- *   or none of its lines needs a login
- */
-export async function removeLoginOnlyPasses() {
-  if (!getCartId()) return { status: 'unchanged' };
-  await Promise.allSettled([pending, removing, converting].filter(Boolean));
-  let cart;
-  try {
-    cart = await refreshCart();
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error('cart: the cart could not be read before the logout', error);
-    return { status: 'failed', error };
-  }
-  const rest = cart?.lines.filter((line) => !line.loginRequired) || [];
-  if (!cart || rest.length === cart.lines.length) return { status: 'unchanged' };
-  return rest.length ? keepLines(cart, rest) : deleteCart(cart.cartId);
 }
 
 /**

@@ -16,9 +16,9 @@ import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 import { forgetMember } from './member.js';
 
 const TOKEN_KEY = 'token';
-// how long the end of a session waits, at most, for the cart to drop its passes only for members
-// (the booking system answers in a second or two)
-const CART_CLEANUP_MS = 10000;
+// how long the end of a session waits, at most, for the cart's read (the booking system answers in
+// a second or two)
+const CART_READ_MS = 10000;
 // the address parameter with the members' page to go back to after logging in
 const REDIRECT_PARAM = 'redirectUrl';
 // a JWT part: base64url characters only (letters, digits, - and _; no +, / or = padding)
@@ -221,12 +221,14 @@ function openLogin() {
 }
 
 /**
- * Takes the passes only for a logged-in member out of the cart (scripts/cart.js
- * removeLoginOnlyPasses) as the session ends, behind the site's loader. At once without a cart; a
- * failure, or the booking system taking longer than CART_CLEANUP_MS, doesn't hold the logout up.
+ * Reads the cart again as a guest once the login is gone (scripts/cart.js refreshCart, without the
+ * login): the cart API takes the passes only for members (isStLoginMandatory) out of a guest's
+ * cart, so the answer, kept as the cart from then on, is without them. Behind the site's loader;
+ * at once without a cart. A failure, or the booking system taking longer than CART_READ_MS,
+ * doesn't hold the logout up (the next read does it).
  * @returns {Promise<boolean>} whether the loader was shown (and is still up)
  */
-async function dropLoginOnlyPasses() {
+async function readCartAsGuest() {
   if (!getCartId()) return false;
   try {
     // (loaded only here: they reach this script through the page's own scripts)
@@ -234,28 +236,29 @@ async function dropLoginOnlyPasses() {
     const { showLoader } = await import('./scripts.js');
     showLoader();
     // eslint-disable-next-line import/no-cycle
-    const { removeLoginOnlyPasses } = await import('./cart.js');
+    const { refreshCart } = await import('./cart.js');
     await Promise.race([
-      removeLoginOnlyPasses(),
-      new Promise((resolve) => { setTimeout(resolve, CART_CLEANUP_MS); }),
+      refreshCart(),
+      new Promise((resolve) => { setTimeout(resolve, CART_READ_MS); }),
     ]);
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.error('auth: the cart could not drop its members\' passes', error);
+    console.error('auth: the cart could not be read after the logout', error);
   }
   return true;
 }
 
 /**
- * Logs out and goes to the home page, once the cart has dropped its passes only for members (see
- * dropLoginOnlyPasses). Already there, it reloads when the header is built (so it shows Log In
+ * Logs out and goes to the home page, once the cart has been read again as a guest (see
+ * readCartAsGuest). Already there, it reloads when the header is built (so it shows Log In
  * again); on page load it doesn't need to, so it can't loop.
  * @param {{reload?: boolean, replace?: boolean}} [options] reload: when already home; replace:
  *   the history entry (an expiry) rather than a new one (a logout)
  */
 async function endSession({ reload = false, replace = false } = {}) {
-  const loading = await dropLoginOnlyPasses();
+  // (the login first: the read goes without it)
   clearToken();
+  const loading = await readCartAsGuest();
   const home = homePath();
   const path = window.location.pathname.replace(/\/index(\.html)?$/, '/');
   if (path === home || path === home.slice(0, -1) || path === '/') {
@@ -273,8 +276,9 @@ async function endSession({ reload = false, replace = false } = {}) {
 }
 
 /**
- * Logout (the header's account menu, and a login the API refuses): drops the cart's passes only for
- * members, removes the token and goes to the home page.
+ * Logout (the header's account menu, and a login the API refuses): removes the token, reads the
+ * cart again as a guest (the cart API takes its passes only for members out) and goes to the home
+ * page.
  */
 export function logout() {
   endSession({ reload: true });

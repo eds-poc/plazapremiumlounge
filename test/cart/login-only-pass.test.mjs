@@ -1,13 +1,14 @@
 // Passes only for a logged-in member (the passes service's isStLoginMandatory) on the passes page,
 // with routed answers: the passes from fixtures/passes.json with Global 5-Visit Pass marked as
-// login-only, the cart API as passes.test.mjs emulates it (its lines carry each pass's flag), and
-// the profile read refused quietly. A login is a stand-in token, stored as the login form stores it
-// before its page reload. Checks: a guest's Add to Cart (a card, and a Learn more pop-up) opens the
-// login modal and adds nothing; closed, the pass is forgotten; logged in after it, the pass goes in
-// and the mini cart opens; a logged-in member adds at once; a logout takes only the login-only
-// passes out (a PUT with the others, or a DELETE when nothing else is left); other passes don't
-// ask for a login; an expired login found on page load takes them out too. Usage:
-// node login-only-pass.test.mjs
+// login-only, the cart API as passes.test.mjs emulates it (its lines carry each pass's flag) with
+// the rule the cart API is to have (a call without a login takes the login-only passes out of the
+// cart), and the profile read refused quietly. A login is a stand-in token, stored as the login form
+// stores it before its page reload. Checks: a guest's Add to Cart (a card, and a Learn more pop-up)
+// opens the login modal and adds nothing; closed, the pass is forgotten; logged in after it, the
+// pass goes in and the mini cart opens; a member's cart calls carry the login; a logout (and an
+// expired login found on page load) reads the cart once without it, and the cart then is without
+// the login-only passes (the site makes no PUT or DELETE of its own); other passes don't ask for a
+// login. Usage: node login-only-pass.test.mjs
 import { readFileSync } from 'node:fs';
 import { open, PW } from '../booking-widget/harness.mjs';
 
@@ -33,12 +34,17 @@ const PRICES = new Map(PASSES.items.flatMap((item) => item.prices.map((p) => [p.
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const TOKEN = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ firstName: 'Test', lastName: 'Member', exp: Math.floor(Date.now() / 1000) + 3600 })}.c2ln`;
 
-/** The cart service (as passes.test.mjs's): each line carries its pass's isStLoginMandatory. */
+/**
+ * The cart service (as passes.test.mjs's): each line carries its pass's isStLoginMandatory, and a
+ * call without a login (no `Authorization: Bearer …`) takes the login-only passes out of the cart
+ * first, as the cart API is to do. `calls` logs each call's method and whether it had a login.
+ */
 function cartService() {
   const carts = new Map();
   const api = {
-    posts: [], puts: [], gets: [], deletes: [], carts,
+    posts: [], puts: [], gets: [], deletes: [], calls: [], carts,
   };
+  const loginOnly = (code) => PRICES.get(code)?.item.isStLoginMandatory === true;
   let made = 0;
   const read = (id) => {
     const cart = carts.get(id);
@@ -68,6 +74,13 @@ function cartService() {
     ({
       POST: api.posts, PUT: api.puts, GET: api.gets, DELETE: api.deletes,
     })[method].push(body || req.url());
+    const login = /^Bearer \S+/.test(req.headers().authorization || '');
+    api.calls.push({ method, login });
+    // (a guest's call: the cart without its login-only passes)
+    if (!login && carts.has(id)) {
+      const cart = carts.get(id);
+      carts.set(id, { ...cart, products: cart.products.filter((x) => !loginOnly(x.catalogueCode)) });
+    }
     await wait(method === 'GET' ? 150 : 300);
     if (method === 'POST') {
       made += 1;
@@ -137,6 +150,11 @@ const logIn = async (page) => {
   await page.reload({ waitUntil: 'load', timeout: 60000 });
 };
 const cartCodes = (api) => [...api.carts.values()].map((c) => c.products.map((p) => p.catalogueCode));
+// a logout as the account menu's (auth.js logout), then home
+const logOut = (page) => Promise.all([
+  page.waitForURL(/\/en-uk\/?$/, { timeout: 30000 }),
+  page.evaluate(() => import(new URL('/scripts/auth.js', window.location.href).href).then((m) => m.logout())),
+]);
 
 // 1. a guest: Add to Cart on the login-only pass opens the login modal; nothing goes in; closed,
 // the pass is forgotten; again, then logged in: the pass goes in and the mini cart opens
@@ -164,15 +182,17 @@ const cartCodes = (api) => [...api.carts.values()].map((c) => c.products.map((p)
   await page.waitForSelector('dialog.mini-cart-modal[open]', { timeout: 20000 });
   await page.waitForTimeout(400);
   check('…another pass (no flag): added at once (PUT with both)', page.api.puts.length >= 1 && JSON.stringify(cartCodes(page.api)) === JSON.stringify([[B, A]]), JSON.stringify(cartCodes(page.api)));
-  // logout (the account menu's): only the login-only pass leaves the cart, then home
-  const puts = page.api.puts.length;
-  await Promise.all([
-    page.waitForURL(/\/en-uk\/?$/, { timeout: 30000 }),
-    page.evaluate(() => import('../../../../../../scripts/auth.js').then((m) => m.logout())),
-  ]);
+  const member = page.api.calls.slice(page.api.calls.findIndex((c) => c.method === 'POST'));
+  check('…a member\'s cart calls carry the login (Authorization: Bearer)', member.length >= 2 && member.every((c) => c.login), JSON.stringify(member));
+  // logout (the account menu's): the cart read once without the login; the API's answer is without
+  // the login-only pass, kept as the cart; then home
+  const before = { calls: page.api.calls.length, puts: page.api.puts.length, deletes: page.api.deletes.length };
+  await logOut(page);
   await page.waitForTimeout(800);
   s = await state(page);
-  check('logout: the login-only pass taken out (one PUT with the other pass only), then home, logged out', page.api.puts.length === puts + 1 && JSON.stringify(cartCodes(page.api)) === JSON.stringify([[A]]) && !s.token && s.path.startsWith('/en-uk'), JSON.stringify({ carts: cartCodes(page.api), s }));
+  const after = page.api.calls.slice(before.calls);
+  check('logout: one GET without the login (no PUT or DELETE from the site), then home, logged out', after.length >= 1 && after[0].method === 'GET' && !after[0].login && page.api.puts.length === before.puts && page.api.deletes.length === before.deletes && !s.token && s.path.startsWith('/en-uk'), JSON.stringify({ after, s }));
+  check('…the cart then: only the other pass, here and in the API', JSON.stringify(s.stored) === JSON.stringify([A]) && JSON.stringify(cartCodes(page.api)) === JSON.stringify([[A]]), JSON.stringify({ stored: s.stored, api: cartCodes(page.api) }));
   await page.close();
 }
 
@@ -197,7 +217,8 @@ const cartCodes = (api) => [...api.carts.values()].map((c) => c.products.map((p)
   await page.close();
 }
 
-// 3. logged in already: the login-only pass goes in at once; logout with only it: the cart deleted
+// 3. logged in already: the login-only pass goes in at once; logout with only it: the cart comes
+// back empty, and the site forgets it
 {
   const page = await openPasses({ login: true });
   const { [LOGIN_ONLY]: B } = await codes(page);
@@ -205,17 +226,17 @@ const cartCodes = (api) => [...api.carts.values()].map((c) => c.products.map((p)
   await page.waitForSelector('dialog.mini-cart-modal[open]', { timeout: 20000 }).catch(() => {});
   let s = await state(page);
   check('logged in: the login-only pass added at once (no login modal), the mini cart open', page.api.posts.length === 1 && s.mini && !s.login, JSON.stringify(s));
-  await Promise.all([
-    page.waitForURL(/\/en-uk\/?$/, { timeout: 30000 }),
-    page.evaluate(() => import('../../../../../../scripts/auth.js').then((m) => m.logout())),
-  ]);
+  await logOut(page);
   await page.waitForTimeout(800);
   s = await state(page);
-  check('logout with only the login-only pass: the cart deleted (DELETE), logged out', page.api.deletes.length === 1 && !page.api.carts.size && !s.token, JSON.stringify({ deletes: page.api.deletes.length, carts: cartCodes(page.api), s }));
+  const id = await page.evaluate(() => localStorage.getItem('ppl-cart-id'));
+  check('logout with only the login-only pass: the cart read without the login comes back empty, the site forgets it (no DELETE of its own), logged out', !page.api.deletes.length && !s.stored.length && !id && !s.token, JSON.stringify({
+    deletes: page.api.deletes.length, api: cartCodes(page.api), id, s,
+  }));
   await page.close();
 }
 
-// 3b. an expired login, found on page load: the login-only pass taken out too, then home
+// 3b. an expired login, found on page load: the cart read without it too, then home
 {
   const page = await openPasses({ login: true });
   const { [LOGIN_ONLY]: B } = await codes(page);
@@ -230,7 +251,10 @@ const cartCodes = (api) => [...api.carts.values()].map((c) => c.products.map((p)
   ]);
   await page.waitForTimeout(800);
   const s = await state(page);
-  check('an expired login on page load: the login-only pass taken out (the cart deleted), then home, logged out', page.api.deletes.length === 1 && !page.api.carts.size && !s.token && s.path.startsWith('/en-uk'), JSON.stringify({ deletes: page.api.deletes.length, carts: cartCodes(page.api), s }));
+  const id = await page.evaluate(() => localStorage.getItem('ppl-cart-id'));
+  check('an expired login on page load: the cart read without it (empty: forgotten), then home, logged out', !page.api.deletes.length && !id && JSON.stringify(cartCodes(page.api)) === JSON.stringify([[]]) && !s.token && s.path.startsWith('/en-uk'), JSON.stringify({
+    deletes: page.api.deletes.length, api: cartCodes(page.api), id, s,
+  }));
   await page.close();
 }
 
