@@ -18,7 +18,7 @@ import { TOKEN_KEY, getToken } from './utility.js';
 
 // how long the end of a session waits, at most, for the cart to drop its passes only for members
 // (the booking system answers in a second or two)
-const CART_CLEANUP_MS = 10000;
+const CART_READ_MS = 10000;
 // the address parameter with the members' page to go back to after logging in
 const REDIRECT_PARAM = 'redirectUrl';
 // a JWT part: base64url characters only (letters, digits, - and _; no +, / or = padding)
@@ -184,10 +184,10 @@ export function redirectTarget() {
  * @returns {Promise<*>}
  */
 export function openLoginModal(trigger) {
+  const url = new URL(`${homePath()}modals/login`, window.location.origin);
   // (loaded only here: modal.js reaches this script through the page's own scripts)
   // eslint-disable-next-line import/no-cycle
-  return import('./modal.js')
-    .then(({ openPageModal }) => openPageModal(new URL(`${homePath()}modals/login`, window.location.origin), trigger));
+  return import('./modal.js').then(({ openPageModal }) => openPageModal(url, trigger));
 }
 
 /**
@@ -211,12 +211,8 @@ function openLogin() {
 }
 
 /**
- * Reads the cart again as a guest once the login is gone (scripts/cart.js refreshCart, without the
- * login): the cart API takes the passes only for members (isStLoginMandatory) out of a guest's
- * cart, so the answer, kept as the cart from then on, is without them. Behind the site's loader;
- * at once without a cart. A failure, or the booking system taking longer than CART_READ_MS,
- * doesn't hold the logout up (the next read does it).
- * @returns {Promise<boolean>} whether the loader was shown (and is still up)
+ * Re-reads the cart without the login (the cart API drops members-only passes), behind the loader.
+ * @returns {Promise<boolean>} whether the loader was shown
  */
 async function readCartAsGuest() {
   if (!getCartId()) return false;
@@ -239,9 +235,9 @@ async function readCartAsGuest() {
 }
 
 /**
- * Logs out and goes to the home page, once the cart has been read again as a guest (see
- * readCartAsGuest). Already there, it reloads when the header is built (so it shows Log In
- * again); on page load it doesn't need to, so it can't loop.
+ * Logs out, re-reads the cart (readCartAsGuest) and goes to the home page. Already there, it
+ * reloads when the header is built (so it shows Log In again); on page load it doesn't need to, so
+ * it can't loop.
  * @param {{reload?: boolean, replace?: boolean}} [options] reload: when already home; replace:
  *   the history entry (an expiry) rather than a new one (a logout)
  */
@@ -266,9 +262,7 @@ async function endSession({ reload = false, replace = false } = {}) {
 }
 
 /**
- * Logout (the header's account menu, and a login the API refuses): removes the token, reads the
- * cart again as a guest (the cart API takes its passes only for members out) and goes to the home
- * page.
+ * Logout (the account menu, or a refused login): see endSession.
  */
 export function logout() {
   endSession({ reload: true });

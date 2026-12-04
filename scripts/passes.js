@@ -111,8 +111,7 @@ export function readPass(item) {
     isGlobal: locations.length === 1 && locations[0].toLowerCase() === GLOBAL,
     sequence: Number.isFinite(Number(item.productSeq)) ? Number(item.productSeq) : Infinity,
     catalogueCode: price.catalogueCode || '',
-    // only for a logged-in member (a Smart Traveller login): a guest's Add to Cart opens the login
-    // modal first (scripts/mini-cart.js addAndShow)
+    // members only: a guest logs in first (mini-cart.js addAndShow)
     loginRequired: item.isStLoginMandatory === true,
     // for analytics (scripts/gtag-datalayer.js), as the service gives them: the display name, the
     // service's name and the first category code ("All" is Global)
@@ -226,7 +225,7 @@ export function addToCart(from, pass, eventName) {
  * @param {HTMLButtonElement} button
  */
 function labelAdd(button) {
-  // (a button with its own label keeps it, e.g. a pass only for members in its pop-up)
+  // (a fixed label, e.g. a members-only pass's pop-up)
   const key = button.dataset.label
     || (isInCart(button.dataset.catalogueCode) ? 'quickBuyAddMore' : 'quickBuyAddToCart');
   const label = translate(key);
@@ -319,10 +318,7 @@ export function takeSelectedPass(list, block, eventName) {
 /**
  * The Learn more pop-up, as the source's pass pop-up: the image, the name and where it's valid,
  * the price and points, the location tag, the description and Add to Cart (announced as
- * `eventName`). A pass only for Smart Traveller members (loginRequired) has the source's dark
- * pop-up (`pass-modal-exclusive`, styles/passes.css): no dashed line, the points without their
- * icon, and its Add to Cart reads "Exclusive To Smart Traveller Only" (it adds as any Add to Cart:
- * a guest logs in first).
+ * `eventName`). A members-only pass gets the source's dark pop-up (pass-modal-exclusive).
  * @param {Object} pass
  * @param {HTMLElement} trigger
  * @param {string} eventName
@@ -352,8 +348,7 @@ export async function openPassDetails(pass, trigger, eventName) {
       const pricing = el('div', 'pass-modal-pricing');
       pricing.append(el('p', 'pass-modal-price', formatPrice(pass.total, pass.currency)));
       const exclusive = pass.loginRequired;
-      // (the pop-up shows the icon before the whole text, as the source's; a members' pass, the
-      // text only)
+      // (the pop-up shows the icon before the whole text, as the source's; not for members-only)
       if (pass.points) {
         const points = el('p', 'pass-modal-points');
         if (!exclusive) points.append(icon('st-points', '', 'pass-modal-points-icon'), ' ');

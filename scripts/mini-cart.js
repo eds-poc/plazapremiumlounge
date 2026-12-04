@@ -11,7 +11,7 @@
  */
 import { getMetadata, loadCSS } from './aem.js';
 // eslint-disable-next-line import/no-cycle
-import { getToken, isTokenValid, openLoginModal } from './auth.js';
+import { isLoggedIn, openLoginModal } from './auth.js';
 import { DEFAULT_SITE, getSiteFolder, translate } from './i18n.js';
 import { formatAmount, loungeDetails } from './cart-summary.js';
 import {
@@ -1072,21 +1072,19 @@ function trackAddToCart(item, cart) {
 }
 
 /**
- * Asks a guest to log in for a product only for members: it's kept (keepForLogin) and the login
- * modal opens. Closed without logging in (no other modal open, e.g. Forgot password, and still no
- * login), it's forgotten.
+ * Keeps the pass and opens the login modal; forgotten if closed without a login.
  * @param {Object} item The product, as its type's adapter in cart.js takes it
  * @param {HTMLElement|null} from The button that asked
  */
 async function askLogin(item, from) {
   keepForLogin(item);
   await openLoginModal(from);
-  // (from now on: opening the login modal closes a dialog it replaces, e.g. Learn more). A dialog's
-  // close doesn't bubble: caught on the way down
+  // (listening only now: opening the modal closes the one it replaces, e.g. Learn more; close
+  // doesn't bubble, so it's caught on the way down)
   const forget = (e) => {
     if (!e.target.matches?.('dialog.modal') || document.querySelector('dialog.modal[open]')) return;
     document.removeEventListener('close', forget, true);
-    if (!isTokenValid(getToken())) forgetForLogin();
+    if (!isLoggedIn()) forgetForLogin();
   };
   document.addEventListener('close', forget, true);
 }
@@ -1106,10 +1104,8 @@ async function askLogin(item, from) {
 export async function addAndShow(item, trigger, { next = '' } = {}) {
   // (the event may come from anything: only an element is a trigger)
   const from = trigger instanceof Element ? trigger.closest('button, a') || trigger : null;
-  // a pass only for a logged-in member (its loginRequired, the service's isStLoginMandatory), from
-  // a guest: the login modal instead; the pass waits and goes in once they've logged in (the login
-  // reloads the page: see scripts.js addAfterLogin)
-  if (item.loginRequired && !isTokenValid(getToken())) {
+  // a members-only pass from a guest: log in first (added after: scripts.js addAfterLogin)
+  if (item.loginRequired && !isLoggedIn()) {
     await askLogin(item, from);
     return;
   }
