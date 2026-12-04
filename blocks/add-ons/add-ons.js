@@ -42,7 +42,7 @@ function defaultTexts() {
     upgrade: translate('addOnsUpgrade'),
     learnmore: translate('addOnsLearnMore'),
     upgradeconfirmtitle: 'Smart choice!',
-    upgradeconfirm: 'You have chosen to upgrade to {name}',
+    upgradeconfirm: 'You have chosen to upgrade to {name}.',
     upgradeproceed: 'Please confirm to proceed.',
     upgradefailed: 'An error occurred. Please try again.',
   };
@@ -276,7 +276,7 @@ export default function decorate(block) {
     const choice = [item.name, item.product].filter(Boolean).join(' - ');
     const [before, after = ''] = texts.upgradeconfirm.split('{name}');
     const message = el('p', 'add-ons-confirm-text');
-    message.append(before, el('strong', 'add-ons-confirm-choice', `${choice}.`), after);
+    message.append(before, el('strong', 'add-ons-confirm-choice', choice), after);
     const error = el('p', 'add-ons-popup-error');
     error.setAttribute('role', 'alert');
     box.append(el('h2', '', texts.upgradeconfirmtitle), message, el('p', 'add-ons-confirm-text', texts.upgradeproceed), error);

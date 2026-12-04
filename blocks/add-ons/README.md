@@ -21,14 +21,15 @@ upgrades come from the booking system's add-ons API; authors write only the text
 | upgrade | Upgrade |
 | learnmore | Learn more |
 | upgradeconfirmtitle | Smart choice! |
-| upgradeconfirm | You have chosen to upgrade to {name} |
+| upgradeconfirm | You have chosen to upgrade to {name}. |
 | upgradeproceed | Please confirm to proceed. |
 | upgradefailed | An error occurred. Please try again. |
 
 A missing row shows the English text above; `upgrade` and `learnmore` show the site's own
 translation instead (the source's: 升级 / 升級 / アップグレード / Upgrade; 了解更多 / 詳しくはこちら / Saiba mais). The
 title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the product in bold
-("Plaza Premium First - Lounge Use - 3 Hours.").
+("Plaza Premium First - Lounge Use - 3 Hours"); the text around it carries its own punctuation
+(e.g. "您已选择升级至{name}。", "{name}へのアップグレードを選択しました。").
 
 ## What visitors see
 
