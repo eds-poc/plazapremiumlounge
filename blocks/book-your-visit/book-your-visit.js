@@ -454,7 +454,8 @@ export default function decorate(block) {
   };
 
   // an upgrade confirmed in the Add-ons block (the source's upgradeproduct): a bookable time, then
-  // the visit saved as the upgrade (its date and time with it), then the checkout; the answer
+  // the visit saved as the upgrade (its date and time with it), then this page again behind the
+  // loader, showing the upgraded visit (as PPL2 staging's: it stays on Book Your Visit); the answer
   // ({ ok } or { ok: false, message }) goes back to the block's confirmation
   document.addEventListener('add-ons:upgrade', (e) => {
     if (inLibrary() || !line || !e.detail?.catalogueCode) return;
@@ -474,7 +475,8 @@ export default function decorate(block) {
         hideLoader();
         return { ok: false, message: texts.error };
       }
-      window.location.assign(checkoutUrl());
+      // (the loader stays while the page loads again)
+      window.location.reload();
       return { ok: true };
     })();
   });

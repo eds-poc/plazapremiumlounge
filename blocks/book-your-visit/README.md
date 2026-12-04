@@ -61,8 +61,10 @@ A missing row shows the English text above (the note shows nothing). The labels 
 - **The add-ons** follow the chosen date and time (the `book-your-visit:change` event).
 - **An upgrade** confirmed in the Add-ons block (`add-ons:upgrade`): a bookable time is checked
   (else the `notimeslot` or `leadtime` text in its confirmation), then the cart's lounge becomes
-  the upgrade with the chosen date and time (`upgradeLounge`, behind the loader), then the checkout,
-  as the source's. A failed save: the `error` text in the confirmation, and the page stays.
+  the upgrade with the chosen date and time (`upgradeLounge`, behind the loader), then the page
+  loads again and shows the upgraded visit (the lounge, the service, the summary, its own add-ons
+  and upgrades), as PPL2 staging's: it stays on Book Your Visit. A failed save: the `error` text
+  in the confirmation, and the page stays.
 - **No cart, or a cart without a lounge (passes):** the homepage, as the source's.
 - **The block library** (`/docs/library/blocks/book-your-visit`): a sample visit (a lounge at Hong Kong, `library-cart.json`), so authors see the block; nothing is read from or saved to a cart there, and the page doesn't leave.
 

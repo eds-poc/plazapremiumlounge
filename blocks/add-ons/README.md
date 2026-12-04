@@ -47,8 +47,9 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
   more" with the others); **Learn more**, underlined (the lounge's description, 10px); **Upgrade**.
   Each card is as tall as its content.
   - **Upgrade** asks "Smart choice!" (Cancel / Confirm). Confirm saves the visit as the upgrade (its
-    date and time as chosen on the page, the guests and the added add-ons kept) and goes to the
-    checkout, as the source's. A failure shows the `upgradefailed` text (or Book Your Visit's).
+    date and time as chosen on the page, the guests and the added add-ons kept), then Book Your
+    Visit loads again with the upgraded visit, as PPL2 staging's (it doesn't go to the checkout).
+    A failure shows the `upgradefailed` text (or Book Your Visit's).
   - **Phones:** the cards stacked, on a warm grey panel of their own, 16px under the add-ons' one.
     **From 576px:** three side by side, 14px apart. **From 768px:** no panel.
   - **The confirmation** (as staging's): 500px from 576px, the text left, Cancel (outlined) and

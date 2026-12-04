@@ -19,7 +19,7 @@ import { hideLoader, showLoader } from '../../scripts/scripts.js';
  * - Each upgrade: a card (the lounge's photo, name and location, the price for the visit's guests,
  *   the product, the lounge's features, Learn more, Upgrade); Upgrade asks the source's "Smart
  *   choice!" confirmation, then the cart's lounge becomes the upgrade (Book Your Visit's
- *   `add-ons:upgrade`: the visit's date and time saved with it, then the checkout).
+ *   `add-ons:upgrade`: the visit's date and time saved with it, then the page again, as staging's).
  * Both follow the visit's date and time chosen on the page (Book Your Visit's
  * `book-your-visit:change`); while the service is asked again, the shown ones wait (aria-busy).
  * Nothing to offer, no lounge in the cart, or the service failing: the block takes no space.
@@ -269,7 +269,7 @@ export default function decorate(block) {
   /**
    * The source's upgrade confirmation: "Smart choice!", "You have chosen to upgrade to {lounge -
    * product}. Please confirm to proceed.", Cancel and Confirm. Confirm: Book Your Visit saves the
-   * visit as the upgrade and goes to the checkout (`add-ons:upgrade`); without it on the page, the
+   * visit as the upgrade and loads the page again (`add-ons:upgrade`); without it on the page, the
    * cart's lounge alone becomes the upgrade. In the block library, nothing is saved.
    * @param {Object} item The upgrade
    * @param {HTMLElement} trigger
@@ -307,7 +307,7 @@ export default function decorate(block) {
         document.dispatchEvent(event);
         let result;
         if (event.defaultPrevented && event.detail.result) {
-          // Book Your Visit: { ok } (it then leaves for the checkout), or { ok: false, message }
+          // Book Your Visit: { ok } (it then loads the page again), or { ok: false, message }
           result = await event.detail.result;
         } else {
           showLoader();

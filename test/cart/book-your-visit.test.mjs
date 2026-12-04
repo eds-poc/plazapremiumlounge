@@ -46,6 +46,8 @@ function cartService({ start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'loung
     const a = structuredClone(LOUNGE);
     a.cartId = 'CRT_TEST';
     a.products[0].startDate = lounge.startDate;
+    // (an upgrade: the lounge line's product as put)
+    a.products[0].catalogueCode = lounge.catalogueCode;
     a.products[0].timeZone = '(GMT+8:00) Asia/Hong_Kong, China Standard Time';
     addons.forEach((p, i) => a.products.push({
       ...structuredClone(LOUNGE.products[0]),
@@ -308,7 +310,8 @@ const state = (page) => page.evaluate(() => {
 }
 
 // 4e. an upgrade: Learn more, Upgrade → "Smart choice!" → Confirm: one PUT (the upgrade's code, the
-// chosen time, the guests and an added add-on kept), then the checkout; Cancel: nothing; a failure
+// chosen time, the guests and an added add-on kept), then Book Your Visit again (as PPL2 staging's,
+// not the checkout), the cart read again; Cancel: nothing; a failure
 {
   let page = await open();
   await page.locator('.add-ons-upgrade-learn').click();
@@ -331,10 +334,16 @@ const state = (page) => page.evaluate(() => {
   check('Cancel: closed, nothing saved', page.api.puts.length === puts && !(await page.locator('dialog.add-ons-upgrade-modal[open]').count()), String(page.api.puts.length));
   await page.locator('.add-ons-upgrade-button').click();
   await page.waitForSelector('dialog.add-ons-upgrade-modal[open]');
+  const { gets } = page.api;
+  let reloaded = false;
+  page.once('load', () => { reloaded = true; });
   await page.locator('dialog.add-ons-upgrade-modal[open] .add-ons-yes').click();
-  await page.waitForURL(/guest-checkout/, { timeout: 15000 }).catch(() => {});
+  await page.waitForEvent('load', { timeout: 15000 }).catch(() => {});
+  await page.waitForSelector('.book-your-visit-name', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(2500);
   const put = page.api.puts.at(-1);
-  check('Confirm: one PUT — the upgrade\'s code, the chosen 18:00, the guests, the add-on kept — then the checkout', page.api.puts.length === puts + 1 && put.products[0].catalogueCode === UPGRADE && put.products[0].startDate === `${hkDate(7)} 18:00:00` && put.products[0].guestsCount.adult === '1' && put.products[1]?.catalogueCode === SAKURA && put.products[1].startDate === `${hkDate(7)} 18:00:00` && /\/en-uk\/guest-checkout$/.test(page.url()), JSON.stringify([put?.products, page.url()]));
+  const after = await state(page);
+  check('Confirm: one PUT — the upgrade\'s code, the chosen 18:00, the guests, the add-on kept — then Book Your Visit again (not the checkout), the cart read again', page.api.puts.length === puts + 1 && put.products[0].catalogueCode === UPGRADE && put.products[0].startDate === `${hkDate(7)} 18:00:00` && put.products[0].guestsCount.adult === '1' && put.products[1]?.catalogueCode === SAKURA && put.products[1].startDate === `${hkDate(7)} 18:00:00` && reloaded && /\/en-uk\/book-your-visit$/.test(new URL(page.url()).pathname) && page.api.gets > gets && !after.error && after.addonsShown, JSON.stringify([put?.products, page.url(), reloaded, gets, page.api.gets]));
   await page.close();
   page = await open({ service: cartService({ fail: { PUT: true } }) });
   await page.locator('.add-ons-upgrade-button').click();
