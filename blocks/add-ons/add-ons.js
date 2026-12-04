@@ -41,6 +41,7 @@ function defaultTexts() {
     upgradeintro: 'Get a relaxing ambiance, personalised service, exquisite dining at Plaza Premium First',
     upgrade: translate('addOnsUpgrade'),
     soldout: translate('addOnsSoldOut'),
+    error: translate('addOnsError'),
     learnmore: translate('addOnsLearnMore'),
     upgradeconfirmtitle: 'Smart choice!',
     upgradeconfirm: 'You have chosen to upgrade to {name}.',
@@ -114,12 +115,20 @@ export default function decorate(block) {
   upgradesBox.append(upgradesTitle, el('p', 'add-ons-upgrades-intro', texts.upgradeintro), upgradesList);
   // the add-ons (their own panel on phones, as the source's) and the upgrades
   const services = el('div', 'add-ons-services');
-  services.append(title, list);
+  // while the service is first asked (placeholder rows; "Loading…" for screen readers), or when it
+  // failed: its message and Try again
+  const status = el('div', 'add-ons-status');
+  status.setAttribute('role', 'status');
+  // (focus goes back to the title when Try again is pressed and the button goes)
+  title.tabIndex = -1;
+  services.append(title, list, status);
   block.replaceChildren(services, upgradesBox);
   wrapper.hidden = true;
 
   let items = [];
   let upgrades = [];
+  // ready (the answer shown), loading (the service asked), failed (it couldn't be read)
+  let phase = 'ready';
   let start = '';
   let asked = 0;
 
@@ -382,7 +391,44 @@ export default function decorate(block) {
     return li;
   };
 
+  /**
+   * A placeholder row while the add-ons are first asked for: the name's and the button's places,
+   * shimmering (the site's .skeleton), as the rows to come.
+   * @returns {HTMLLIElement}
+   */
+  const placeholder = () => {
+    const li = el('li', 'add-ons-item add-ons-placeholder');
+    li.setAttribute('aria-hidden', 'true');
+    li.append(el('span', 'skeleton add-ons-bone add-ons-bone-name'), el('span', 'skeleton add-ons-bone add-ons-bone-button'));
+    return li;
+  };
+
   const render = () => {
+    status.replaceChildren();
+    // the service failed: the add-ons' title, the message and Try again; no upgrades
+    if (phase === 'failed') {
+      list.replaceChildren();
+      const again = button(translate('propertyRetry'), 'button secondary add-ons-retry');
+      again.addEventListener('click', () => {
+        title.focus({ preventScroll: true });
+        // eslint-disable-next-line no-use-before-define
+        load();
+      });
+      status.append(el('p', 'add-ons-message', texts.error), again);
+      services.hidden = false;
+      upgradesBox.hidden = true;
+      wrapper.hidden = false;
+      return;
+    }
+    // first asked (nothing shown yet): placeholder rows under the title
+    if (phase === 'loading' && !items.length && !upgrades.length) {
+      list.replaceChildren(placeholder(), placeholder());
+      status.append(el('span', 'visually-hidden', translate('propertyLoading')));
+      services.hidden = false;
+      upgradesBox.hidden = true;
+      wrapper.hidden = false;
+      return;
+    }
     list.replaceChildren(...items.map((item) => {
       const added = inCart(item.catalogueCode);
       const li = el('li', `add-ons-item${added ? ' is-added' : ''}`);
@@ -421,6 +467,7 @@ export default function decorate(block) {
     if (!line) {
       items = [];
       upgrades = [];
+      phase = 'ready';
       render();
       return;
     }
@@ -429,6 +476,13 @@ export default function decorate(block) {
     const cart = library ? fromPage?.cart : getCart();
     const request = addOnsRequest({ ...line, start: start || line.start }, cart);
     block.setAttribute('aria-busy', 'true');
+    // (a failure's message, or nothing shown yet: the placeholder rows meanwhile)
+    if (phase === 'failed') {
+      items = [];
+      upgrades = [];
+    }
+    phase = 'loading';
+    render();
     block.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     try {
       const found = await fetchAddOns(request);
@@ -437,12 +491,16 @@ export default function decorate(block) {
       items = found.addons.filter((item) => !item.perPerson);
       ({ upgrades } = found);
       if (upgrades.length) await loadPropertyCardStyles();
+      phase = 'ready';
     } catch (error) {
       if (mine !== asked) return;
       // eslint-disable-next-line no-console
       console.error('add-ons: the add-ons could not be read', error);
       items = [];
       upgrades = [];
+      // the service refusing the request (e.g. a start already past): nothing to offer, as Try
+      // again can't help; any other failure: the message and Try again
+      phase = error.invalid ? 'ready' : 'failed';
     }
     block.removeAttribute('aria-busy');
     render();

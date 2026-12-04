@@ -358,6 +358,52 @@ dialog.modal:is(.add-ons-modal, .add-ons-confirm-modal) {
   color: var(--color-text-inverse);
 }
 
+/* while the add-ons are first asked for: placeholder rows (the site's shimmering .skeleton), the
+   name's place and the button's, as the rows to come */
+.add-ons .add-ons-bone {
+  display: block;
+  border-radius: var(--radius-xs);
+}
+
+.add-ons .add-ons-bone-name {
+  flex: 0 1 60%;
+  height: calc(var(--line-height-body) * 1em);
+}
+
+.add-ons .add-ons-bone-button {
+  flex: none;
+  width: var(--add-ons-button-width);
+  height: var(--add-ons-button-height);
+  border-radius: var(--radius-xl);
+}
+
+/* the service failed: its message, then Try again (the site's secondary button); the list, empty,
+   takes no space (from 992px its line under it would double the title's) */
+.add-ons .add-ons-list:empty {
+  display: none;
+}
+
+.add-ons .add-ons-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4) var(--spacing-6);
+  align-items: center;
+}
+
+.add-ons .add-ons-status:empty {
+  display: none;
+}
+
+.add-ons .add-ons-message {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.add-ons .add-ons-retry {
+  margin: 0;
+}
+
 /* sold out: PPL2 staging's sold-out button (filled, black at 30%, white), off at every width */
 .add-ons .add-ons-item-button.is-sold-out,
 .add-ons .add-ons-item-button.is-sold-out:hover {
@@ -664,6 +710,10 @@ dialog.modal.add-ons-upgrade-modal .modal-header .modal-title {
     color: var(--color-text);
   }
 
+  .add-ons .add-ons-bone-button {
+    width: var(--add-ons-button-width-tablet);
+  }
+
   .add-ons .add-ons-item-button {
     min-width: var(--add-ons-button-width-tablet);
     background-color: transparent;
@@ -714,6 +764,10 @@ dialog.modal.add-ons-upgrade-modal .modal-header .modal-title {
     font-weight: var(--font-weight-regular);
   }
 
+  .add-ons .add-ons-bone-button {
+    width: var(--add-ons-button-width-992);
+  }
+
   .add-ons .add-ons-item-button {
     min-width: var(--add-ons-button-width-992);
   }
@@ -722,6 +776,11 @@ dialog.modal.add-ons-upgrade-modal .modal-header .modal-title {
 @media (width >= 1200px) {
   .add-ons .add-ons-upgrades {
     padding: 0;
+  }
+
+  .add-ons .add-ons-bone-button {
+    width: var(--add-ons-button-width-desktop);
+    height: var(--add-ons-button-height-desktop);
   }
 
   .add-ons .add-ons-item-button {

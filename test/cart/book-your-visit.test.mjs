@@ -320,9 +320,39 @@ const state = (page) => page.evaluate(() => {
   s = await state(page);
   check('a passing error (400) → asked once more, the add-ons shown', page.addonCalls === 2 && s.addons.length === 2, JSON.stringify([page.addonCalls, s.addons.length]));
   await page.close();
-  page = await open({ addonsAnswer: json({ error: 'down' }, 500) });
+  // down: the message and Try again (the site's secondary button) under the add-ons' title; Try
+  // again asks again (twice, the passing-error retry) and shows the add-ons
+  let down = true;
+  page = await open({ addonsAnswer: () => (down ? json({ error: 'down' }, 500) : undefined) });
   s = await state(page);
-  check('the service down → two calls, no space taken, Check Out still there, no page errors', page.addonCalls === 2 && !s.addonsShown && s.checkOut === 'Check Out' && !ownErrors(page.errors).filter((e) => !/add-ons: the add-ons could not be read/.test(e)).length, JSON.stringify([page.addonCalls, s.addonsShown, ownErrors(page.errors)]));
+  const failedBox = await page.evaluate(() => {
+    const box = document.querySelector('.add-ons-status');
+    return {
+      text: box?.querySelector('.add-ons-message')?.textContent, retry: box?.querySelector('button.add-ons-retry.button.secondary')?.textContent, role: box?.getAttribute('role'), title: !!document.querySelector('.add-ons-services:not([hidden]) .add-ons-title'), upgrades: document.querySelector('.add-ons-upgrades')?.hidden,
+    };
+  });
+  check('the service down → two calls, then "We couldn’t load the additional services." + Try again under the title (status), no upgrades; Check Out still there', page.addonCalls === 2 && s.addonsShown && failedBox.text === 'We couldn’t load the additional services.' && failedBox.retry === 'Try again' && failedBox.role === 'status' && failedBox.title && failedBox.upgrades && s.checkOut === 'Check Out' && !ownErrors(page.errors).filter((e) => !/add-ons: the add-ons could not be read/.test(e)).length, JSON.stringify([page.addonCalls, failedBox, ownErrors(page.errors)]));
+  down = false;
+  await page.locator('.add-ons-retry').click();
+  await page.waitForTimeout(1200);
+  s = await state(page);
+  const focused = await page.evaluate(() => document.activeElement?.className);
+  check('Try again: asked again, the add-ons and upgrade shown, the message gone, focus on the title', page.addonCalls === 3 && s.addons.length === 2 && s.upgrades.length === 1 && !(await page.locator('.add-ons-message').count()) && focused === 'add-ons-title', JSON.stringify([page.addonCalls, s.addons, focused]));
+  await page.close();
+  // first asked: two placeholder rows (shimmering, hidden from screen readers) and "Loading…" for
+  // them under the title, then the add-ons; a lounge with none: the placeholders, then no space
+  page = await open({ addonsDelay: 4000 });
+  const loading = await page.evaluate(() => ({
+    shown: !document.querySelector('.add-ons-wrapper')?.hidden,
+    rows: [...document.querySelectorAll('.add-ons-list .add-ons-placeholder')].map((r) => `${r.getAttribute('aria-hidden')}:${r.querySelectorAll('.skeleton').length}`),
+    sr: document.querySelector('.add-ons-status .visually-hidden')?.textContent,
+    busy: document.querySelector('.add-ons')?.getAttribute('aria-busy'),
+    upgrades: document.querySelector('.add-ons-upgrades')?.hidden,
+  }));
+  check('first load (a slow answer): the title, two placeholder rows, "Loading…" for screen readers, busy, no upgrades yet', loading.shown && JSON.stringify(loading.rows) === JSON.stringify(['true:2', 'true:2']) && loading.sr === 'Loading…' && loading.busy === 'true' && loading.upgrades, JSON.stringify(loading));
+  await page.waitForTimeout(4000);
+  s = await state(page);
+  check('…then the add-ons in their place, no placeholders left', s.addons.length === 2 && !(await page.locator('.add-ons-placeholder').count()) && !(await page.locator('.add-ons-status .visually-hidden').count()), JSON.stringify(s.addons));
   await page.close();
   page = await open({ addonsDelay: (n) => (n === 1 ? 150 : 2500) });
   await page.locator('.book-your-visit-time-select').selectOption('1700');

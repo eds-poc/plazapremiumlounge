@@ -81,7 +81,7 @@ Set `AXE_CORE` for the axe check.
 - 375: over the Book Your Visit dialog, which stays open after ✕ (Checkout Cart, and a failed
   add). axe.
 
-`node book-your-visit.test.mjs` — the Book Your Visit page and its Add-ons (57 checks), on the
+`node book-your-visit.test.mjs` — the Book Your Visit page and its Add-ons (60 checks), on the
 local `/{lang}/book-your-visit` pages (`BW_HOST` with local content). The cart service is routed
 (the lounge fixture a week ahead, the add-on lines the PUTs give it); the add-ons API is routed with
 its real answer for a Hong Kong lounge (`fixtures/add-ons-list.json`, asked for PRPRTY813; read as
@@ -95,8 +95,10 @@ the booked PRPRTY816 unless a check needs it as asked). Set `AXE_CORE` for the a
 - The add-ons API: the request (the cart's codes, the start, the guests), the stock (the maximum
   under the product's; not available or out of stock: Sold Out, off, no pop-up; one in the cart
   keeps Remove), nothing to offer, its refusals
-  (DCPE002 as a 200, DCPE090 as a 400: one call), a passing 400 (asked once more), down (no space
-  taken), a time change (busy, then the new answer; a time chosen again not asked again).
+  (DCPE002 as a 200, DCPE090 as a 400: one call, no space taken), a passing 400 (asked once
+  more), the first load (two placeholder rows, "Loading…" for screen readers), down (the message
+  and Try again, which asks again and shows them; focus on the title), a time
+  change (busy, then the new answer; a time chosen again not asked again).
 - The upgrade card (the lowest price plan, the lounge, its features, Learn more), Upgrade → "Smart
   choice!" → Cancel (nothing) / Confirm (one PUT: the upgrade's code, the chosen time, the add-on
   kept; then the checkout); a failed upgrade.

@@ -706,6 +706,10 @@ const TEXTS = {
   addOnsSoldOut: {
     en: 'Sold Out', zh: '已售罄', 'zh-HK': '已售罄', ja: '売り切れ', pt: 'Esgotado',
   },
+  // the add-ons service couldn't be read (Book Your Visit's Additional Services; with Try again)
+  addOnsError: {
+    en: 'We couldn’t load the additional services.', zh: '无法加载额外服务。', 'zh-HK': '無法載入額外服務。', ja: '追加サービスを読み込めませんでした。', pt: 'Não foi possível carregar os serviços adicionais.',
+  },
   addOnsLearnMore: {
     en: 'Learn more', zh: '了解更多', 'zh-HK': '了解更多', ja: '詳しくはこちら', pt: 'Saiba mais',
   },

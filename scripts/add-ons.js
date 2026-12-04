@@ -92,7 +92,8 @@ async function postAddOns(request) {
 /**
  * The add-ons API's answer for a request, read once per page and request. The service sometimes
  * answers a request it takes with a passing error ("There was an error processing your request."):
- * asked once more then; its refusal of the request isn't. A failure isn't kept.
+ * asked once more then; its refusal of the request isn't. A failure isn't kept (Try again asks
+ * again); a refusal is, as the same request gets the same one.
  * @param {Object} request See addOnsRequest
  * @returns {Promise<Object>}
  */
@@ -105,7 +106,7 @@ function requestAddOns(request) {
         return postAddOns(request);
       })
       .catch((error) => {
-        answers.delete(key);
+        if (!error.invalid) answers.delete(key);
         throw error;
       });
     answers.set(key, asked);

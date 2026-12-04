@@ -21,12 +21,13 @@ upgrades come from the booking system's add-ons API; authors write only the text
 | upgrade | Upgrade |
 | learnmore | Learn more |
 | soldout | Sold Out |
+| error | We couldn’t load the additional services. |
 | upgradeconfirmtitle | Smart choice! |
 | upgradeconfirm | You have chosen to upgrade to {name}. |
 | upgradeproceed | Please confirm to proceed. |
 | upgradefailed | An error occurred. Please try again. |
 
-A missing row shows the English text above; `upgrade`, `learnmore` and `soldout` show the site's own
+A missing row shows the English text above; `upgrade`, `learnmore`, `soldout` and `error` show the site's own
 translation instead (the source's: 升级 / 升級 / アップグレード / Upgrade; 了解更多 / 詳しくはこちら / Saiba mais). The
 title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the product in bold
 ("Plaza Premium First - Lounge Use - 3 Hours"); the text around it carries its own punctuation
@@ -67,9 +68,16 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
 - **Phones:** a warm grey panel the screen's width, filled Add pills. **Tablets (768px):** no panel,
   outlined Add pills. **From 992px:** the title over a black line and a line under the list,
   outlined Add pills (180px from 1200px), an added add-on's row tinted.
-- **Nothing to offer, no lounge in the cart, or the service failing:** the block takes no space
-  (the page still works; the failure is in the browser console). Add-ons without upgrades, or
-  upgrades without add-ons: only that part shows.
+- **While the add-ons are first asked for** (3–5 seconds): "Additional Services" with two
+  shimmering placeholder rows (the site's skeleton), and "Loading…" for screen readers. Asked again
+  for another date or time, the ones shown wait (faded, their buttons off).
+- **The service failing** (down, or no answer in 20 seconds; a passing error is asked once more
+  first): under the title, "We couldn’t load the additional services." (the `error` row, or the
+  site's translation `addOnsError`) and **Try again** (the site's secondary button), which asks
+  again. No upgrades meanwhile; the rest of the page works.
+- **Nothing to offer, the service refusing the request** (e.g. a start already past: Try again
+  couldn't help), **or no lounge in the cart:** the block takes no space. Add-ons without upgrades,
+  or upgrades without add-ons: only that part shows.
 - **The block library** (`/docs/library/blocks/add-ons`): the add-ons and upgrades of Book Your
   Visit's sample visit (a Hong Kong lounge, tomorrow), from the add-ons API; Add and Confirm close
   their pop-ups, nothing is saved, and an author's own cart isn't shown or changed.
