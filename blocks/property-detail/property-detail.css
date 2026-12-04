@@ -845,6 +845,20 @@
 
 /* the service's promo code rejection, under the promo code field (as the design reference): a
    cream box with a yellow line, a filled brown "!" and brown text, 5px below the field */
+
+/* a room service's note under Rooms (the guests don't fill the rooms), as PPL2 staging's red
+   field message */
+.property-detail-rooms-notice {
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-body);
+}
+
+.property-detail-rooms-notice[hidden] {
+  display: none;
+}
+
 .property-detail-promo-notice {
   display: flex;
   gap: calc(var(--spacing-3) - var(--spacing-1));
