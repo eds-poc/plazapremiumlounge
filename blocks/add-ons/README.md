@@ -20,12 +20,13 @@ upgrades come from the booking system's add-ons API; authors write only the text
 | upgradeintro | Get a relaxing ambiance, personalised service, exquisite dining at Plaza Premium First |
 | upgrade | Upgrade |
 | learnmore | Learn more |
+| soldout | Sold Out |
 | upgradeconfirmtitle | Smart choice! |
 | upgradeconfirm | You have chosen to upgrade to {name}. |
 | upgradeproceed | Please confirm to proceed. |
 | upgradefailed | An error occurred. Please try again. |
 
-A missing row shows the English text above; `upgrade` and `learnmore` show the site's own
+A missing row shows the English text above; `upgrade`, `learnmore` and `soldout` show the site's own
 translation instead (the source's: 升级 / 升級 / アップグレード / Upgrade; 了解更多 / 詳しくはこちら / Saiba mais). The
 title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the product in bold
 ("Plaza Premium First - Lounge Use - 3 Hours"); the text around it carries its own punctuation
@@ -40,6 +41,11 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
   - **In the cart:** its row shows "2x {name}" and **Remove**. Remove asks "Would you like to remove
     this order from the shopping cart?" (Cancel / Yes), as the source's. To change the quantity,
     remove it and add it again (as the source's).
+  - **Sold out** (not available, or none in stock for the visit's date and time): its row stays,
+    with a greyed **Sold Out** in place of Add (PPL2 staging's sold-out button: filled, black at
+    30%, white), which can't be pressed (no pop-up). One already in the cart keeps its Remove.
+    The text is the site's translation (`addOnsSoldOut`: Sold Out, 已售罄, 売り切れ, Esgotado), or
+    the `soldout` row.
 - **Each upgrade** ("Upgrade Your Lounge Experience", with its line): a card, as PPL2 staging's
   Plaza Premium First cards. The upgrade's own photo; the lounge's name and location, with the
   price for the visit's guests ("HKD 1110.00", as staging's: no thousands separator); the product
@@ -47,7 +53,8 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
   more" with the others); **Learn more**, underlined (the lounge's description, 10px); **Upgrade**.
   Each card is as tall as its content.
   - **Upgrade** asks "Smart choice!" (Cancel / Confirm). Confirm saves the visit as the upgrade (its
-    date and time as chosen on the page, the guests and the added add-ons kept), then Book Your
+    date and time as chosen on the page, the guests kept; the original lounge's add-ons taken out
+    of the cart, as they're that lounge's), then Book Your
     Visit loads again with the upgraded visit, as PPL2 staging's (it doesn't go to the checkout).
     A failure shows the `upgradefailed` text (or Book Your Visit's).
   - **Phones:** the cards stacked, on a warm grey panel of their own, 16px under the add-ons' one.
@@ -91,9 +98,10 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
     stock, else the first in stock, as the source's page (`pickPrice`); its `totalPrice` (after the
     rate plan's discounts). **The maximum:** `masNoOfProductsAllowed`, or the price's
     `availableInventory` when that's less. **Shown:** `productDisplayName`,
-    `shortProductDescription`, the first image, in `serviceSequence` order. **Not shown:**
-    `availability` false, no price in stock (`isInventoryAvailable` false or no stock), per-person
-    add-ons (none in the API's answers yet).
+    `shortProductDescription`, the first image, in `serviceSequence` order. **Sold out:**
+    `availability` false, or no price in stock (`isInventoryAvailable` false or no
+    `availableInventory` left): shown with **Sold Out** (see below). **Not shown:** an add-on
+    without any price, per-person add-ons (none in the API's answers yet).
   - **An upgrade** (`upsell[]`, `productType` Regular: a longer stay or another lounge) can have
     several price plans, listed in no fixed order. **The plan shown and put in the cart** is the
     lowest `totalPrice` in stock (`pickUpgradePrice`). This is a stand-in until the booking team
@@ -110,4 +118,5 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
   - **Kept** for the page, by request (another time and back isn't asked again); not stored.
 - **The cart:** an add-on is a line of the booking system's cart (`productType` Add-On), sent with its
   lounge (`setAddon` in `scripts/cart.js`: the lounge's start, the quantity). An upgrade replaces
-  the lounge line's catalogue code (`upgradeLounge`: one PUT, the guests and add-ons kept).
+  the lounge line's catalogue code (`upgradeLounge`: one PUT, the guests kept, the original
+  lounge's add-ons taken out: the cart holds only the upgraded lounge).

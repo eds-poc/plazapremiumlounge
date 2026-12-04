@@ -903,9 +903,10 @@ export function updateLounge({ start }) {
 
 /**
  * Upgrades the cart's lounge visit (Book Your Visit's upgrades): its product becomes the upgrade's
- * catalogue code (another lounge or a longer stay), with the visit's guests and add-ons kept, and
- * its start the one given (else kept), as the booking system takes it (one PUT; it prices the
- * guests itself).
+ * catalogue code (another lounge or a longer stay), with the visit's guests kept and its start the
+ * one given (else kept), as the booking system takes it (one PUT; it prices the guests itself).
+ * The original lounge's add-ons go with it (they're the original lounge's, priced for it): the cart
+ * keeps only the upgraded lounge.
  * @param {{catalogueCode: string, start?: string}} upgrade
  * @returns {Promise<{status: 'updated'|'failed'|'absent', cart?: Object, error?: Error}>}
  */
@@ -913,7 +914,7 @@ export function upgradeLounge({ catalogueCode, start = '' }) {
   const code = text(catalogueCode);
   if (!code) return Promise.resolve({ status: 'failed', error: new Error('no catalogue code') });
   return updateLoungeLine((line) => ({
-    ...line, catalogueCode: code, start: text(start) || line.start,
+    ...line, catalogueCode: code, start: text(start) || line.start, addons: [],
   }), 'the upgrade');
 }
 

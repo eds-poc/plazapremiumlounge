@@ -245,7 +245,8 @@ const state = (page) => page.evaluate(() => {
 }
 
 // 4c. the stock: the maximum is what's in stock when less than the product's; an add-on not
-// available, or without a price in stock, isn't shown
+// available, or without a price in stock, shows Sold Out (greyed, off, no pop-up), as PPL2 staging's;
+// one in the cart keeps its Remove
 {
   const few = addonsList();
   few.addons[0].prices.find((x) => x.catalogueCode === SAKURA).availableInventory = 3;
@@ -259,13 +260,40 @@ const state = (page) => page.evaluate(() => {
   }
   const qty = await page.locator('dialog.add-ons-modal[open] .add-ons-qty').inputValue();
   let s = await state(page);
-  check('stock: + stops at 3 (3 in stock, under the 10 allowed); XO Sauce (availability false) not shown', qty === '3' && s.addons.length === 1, JSON.stringify([qty, s.addons]));
+  check('stock: + stops at 3 (3 in stock, under the 10 allowed)', qty === '3', qty);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  const sold = await page.evaluate(() => {
+    const row = document.querySelectorAll('.add-ons-item')[1];
+    const b = row?.querySelector('.add-ons-item-button');
+    const c = b && getComputedStyle(b);
+    return row && {
+      text: b.textContent, disabled: b.disabled, label: b.getAttribute('aria-label'), popup: b.getAttribute('aria-haspopup'), row: row.classList.contains('is-sold-out'), bg: c.backgroundColor, color: c.color, cursor: c.cursor,
+    };
+  });
+  check('availability false (XO Sauce): listed, "Sold Out" in place of Add, off, greyed (black 30%, white), no pop-up', s.addons.length === 2 && sold?.text === 'Sold Out' && sold.disabled && sold.row && sold.label === 'Sold Out: Plaza Premium Lounge XO Sauce (100g)' && !sold.popup && /^(rgba\(0, 0, 0, 0\.3\)|color\(srgb 0 0 0 \/ 0\.3\))$/.test(sold.bg) && sold.color === 'rgb(255, 255, 255)' && sold.cursor === 'not-allowed', JSON.stringify([s.addons, sold]));
+  await page.locator('.add-ons-item').nth(1).locator('.add-ons-item-button').click({ force: true });
+  await page.waitForTimeout(500);
+  check('a click on Sold Out: no pop-up, nothing saved', !(await page.locator('dialog.add-ons-modal[open]').count()) && !page.api.puts.length, String(page.api.puts.length));
   await page.close();
   const none = addonsList();
   none.addons.forEach((a) => a.prices.forEach((x) => { x.isInventoryAvailable = false; }));
   page = await open({ addonsAnswer: json(none) });
   s = await state(page);
-  check('stock: no price in stock → no add-ons; the upgrade still shown, without the add-ons\' title', !s.addons.length && s.upgrades.length === 1 && s.addonsShown && await page.locator('.add-ons-title').isHidden(), JSON.stringify([s.addons, s.upgrades.length]));
+  check('stock: no price in stock → every add-on Sold Out, the upgrade still shown', s.addons.length === 2 && s.addons.every((a) => /Sold Out$/.test(a)) && s.upgrades.length === 1 && s.addonsShown, JSON.stringify([s.addons, s.upgrades.length]));
+  await page.close();
+  // an add-on in the cart that's then sold out: its Remove stays (it can still be taken out)
+  const later = addonsList();
+  later.addons[0].prices.forEach((x) => { x.isInventoryAvailable = false; });
+  page = await open({ addonsAnswer: (n) => json(n === 1 ? addonsList() : later) });
+  await page.locator('.add-ons-item-button').first().click();
+  await page.waitForSelector('dialog.add-ons-modal[open]');
+  await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
+  await page.waitForTimeout(1500);
+  await page.locator('.book-your-visit-time-select').selectOption('1700');
+  await page.waitForTimeout(1500);
+  s = await state(page);
+  check('in the cart, then sold out at another time: its row keeps "2x"/Remove, not Sold Out', /Remove$/.test(s.addons[0]) && !/Sold Out/.test(s.addons[0]), JSON.stringify(s.addons));
   await page.close();
 }
 
@@ -314,7 +342,7 @@ const state = (page) => page.evaluate(() => {
 }
 
 // 4e. an upgrade: Learn more, Upgrade → "Smart choice!" → Confirm: one PUT (the upgrade's code, the
-// chosen time, the guests and an added add-on kept), then Book Your Visit again (as PPL2 staging's,
+// chosen time, the guests; an added add-on of the original lounge taken out), then Book Your Visit again (as PPL2 staging's,
 // not the checkout), the cart read again; Cancel: nothing; a failure
 {
   let page = await open();
@@ -347,7 +375,7 @@ const state = (page) => page.evaluate(() => {
   await page.waitForTimeout(2500);
   const put = page.api.puts.at(-1);
   const after = await state(page);
-  check('Confirm: one PUT — the upgrade\'s code, the chosen 18:00, the guests, the add-on kept — then Book Your Visit again (not the checkout), the cart read again', page.api.puts.length === puts + 1 && put.products[0].catalogueCode === UPGRADE && put.products[0].startDate === `${hkDate(7)} 18:00:00` && put.products[0].guestsCount.adult === '1' && put.products[1]?.catalogueCode === SAKURA && put.products[1].startDate === `${hkDate(7)} 18:00:00` && reloaded && /\/en-uk\/book-your-visit$/.test(new URL(page.url()).pathname) && page.api.gets > gets && !after.error && after.addonsShown, JSON.stringify([put?.products, page.url(), reloaded, gets, page.api.gets]));
+  check('Confirm: one PUT — the upgrade\'s code, the chosen 18:00, the guests, the original lounge\'s add-on taken out — then Book Your Visit again (not the checkout), the cart read again', page.api.puts.length === puts + 1 && put.products[0].catalogueCode === UPGRADE && put.products[0].startDate === `${hkDate(7)} 18:00:00` && put.products[0].guestsCount.adult === '1' && put.products.length === 1 && reloaded && /\/en-uk\/book-your-visit$/.test(new URL(page.url()).pathname) && page.api.gets > gets && !after.error && after.addonsShown, JSON.stringify([put?.products, page.url(), reloaded, gets, page.api.gets]));
   await page.close();
   page = await open({ service: cartService({ fail: { PUT: true } }) });
   await page.locator('.add-ons-upgrade-button').click();

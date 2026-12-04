@@ -40,6 +40,7 @@ function defaultTexts() {
     upgradetitle: 'Upgrade Your Lounge Experience',
     upgradeintro: 'Get a relaxing ambiance, personalised service, exquisite dining at Plaza Premium First',
     upgrade: translate('addOnsUpgrade'),
+    soldout: translate('addOnsSoldOut'),
     learnmore: translate('addOnsLearnMore'),
     upgradeconfirmtitle: 'Smart choice!',
     upgradeconfirm: 'You have chosen to upgrade to {name}.',
@@ -388,6 +389,16 @@ export default function decorate(block) {
       const text = el('div', 'add-ons-item-text');
       text.append(el('span', 'add-ons-item-name', item.name));
       if (added) text.append(el('span', 'add-ons-item-detail', `${added.quantity}x ${item.name}`));
+      // sold out (and not in the cart): Sold Out in place of Add, greyed and off, as PPL2 staging's
+      // sold-out button; one in the cart keeps its Remove
+      if (item.soldOut && !added) {
+        li.classList.add('is-sold-out');
+        const sold = button(texts.soldout, 'add-ons-item-button is-sold-out');
+        sold.disabled = true;
+        sold.setAttribute('aria-label', `${texts.soldout}: ${item.name}`);
+        li.append(text, sold);
+        return li;
+      }
       const b = button(added ? texts.remove : texts.add, 'add-ons-item-button');
       b.setAttribute('aria-label', `${added ? texts.remove : texts.add}: ${item.name}`);
       if (!added) b.setAttribute('aria-haspopup', 'dialog');

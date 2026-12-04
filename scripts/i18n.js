@@ -702,6 +702,10 @@ const TEXTS = {
   addOnsUpgrade: {
     en: 'Upgrade', zh: '升级', 'zh-HK': '升級', ja: 'アップグレード', pt: 'Upgrade',
   },
+  // an add-on out of stock (PPL2 staging's sold-out button; the other languages written here)
+  addOnsSoldOut: {
+    en: 'Sold Out', zh: '已售罄', 'zh-HK': '已售罄', ja: '売り切れ', pt: 'Esgotado',
+  },
   addOnsLearnMore: {
     en: 'Learn more', zh: '了解更多', 'zh-HK': '了解更多', ja: '詳しくはこちら', pt: 'Saiba mais',
   },

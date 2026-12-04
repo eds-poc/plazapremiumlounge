@@ -19,6 +19,7 @@
   --add-ons-button-height-desktop: 33px;
   --add-ons-button-width-desktop: 180px;
   --add-ons-detail: var(--color-text-subtle);
+  --add-ons-sold-out: color-mix(in srgb, var(--color-text-strong) 30%, transparent);
 
   /* the upgrade cards (PPL2 staging's: Plaza Premium First's green feature tags) */
   --add-ons-upgrade-photo-ratio: 5 / 3;
@@ -355,6 +356,15 @@ dialog.modal:is(.add-ons-modal, .add-ons-confirm-modal) {
 .add-ons .add-ons-item-button:hover {
   background-color: var(--color-brand-primary-action);
   color: var(--color-text-inverse);
+}
+
+/* sold out: PPL2 staging's sold-out button (filled, black at 30%, white), off at every width */
+.add-ons .add-ons-item-button.is-sold-out,
+.add-ons .add-ons-item-button.is-sold-out:hover {
+  border-color: transparent;
+  background-color: var(--add-ons-sold-out);
+  color: var(--color-text-inverse);
+  cursor: not-allowed;
 }
 
 .add-ons .add-ons-item-button:focus-visible {

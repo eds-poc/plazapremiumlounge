@@ -191,18 +191,35 @@ function currencyOf(price) {
 }
 
 /**
- * One add-on as the page shows it, or null without an available price.
+ * The price a sold-out add-on is shown with (no price in stock): the booked lounge's, else the
+ * first, whatever their stock (a catalogue code and a total).
+ * @param {Object[]} prices
+ * @param {string} propertyCode
+ * @returns {Object|undefined}
+ */
+function pickSoldOutPrice(prices, propertyCode) {
+  const priced = (prices || []).filter((p) => text(p?.catalogueCode)
+    && Number.isFinite(Number(p?.totalPrice)));
+  const own = propertyCode && priced.find((p) => text(p.catalogueCode).includes(`-${propertyCode}-`));
+  return own || priced[0];
+}
+
+/**
+ * One add-on as the page shows it, or null without a price at all. An add-on not available
+ * (`availability` false) or without a price in stock (`isInventoryAvailable` false, or no
+ * `availableInventory` left) is sold out (`soldOut`: shown, not selectable, its maximum 0).
  * @param {Object} item The service's add-on
  * @param {string} propertyCode The booked lounge's
  * @returns {Object|null}
  */
 export function readAddOn(item, propertyCode) {
-  if (item?.availability === false) return null;
-  const price = pickPrice(item?.prices, propertyCode);
+  const available = item?.availability !== false && pickPrice(item?.prices, propertyCode);
+  const price = available || pickSoldOutPrice(item?.prices, propertyCode);
   if (!price) return null;
+  const soldOut = !available;
   const amount = Number(price.totalPrice);
   const inventory = Number(price.availableInventory);
-  const max = Number(item.masNoOfProductsAllowed) || 1;
+  const max = soldOut ? 0 : Number(item.masNoOfProductsAllowed) || 1;
   return {
     productCode: text(item.productCode),
     name: text(item.productDisplayName) || text(item.productName),
@@ -215,7 +232,8 @@ export function readAddOn(item, propertyCode) {
     // "Per Unit" (a quantity) or "Per Person"
     perPerson: /person/i.test(text(item.basedOn) || text(item.serviceType)),
     quantityLabel: text(item.quantityLabel),
-    // (at most what the product allows and what's in stock)
+    soldOut,
+    // (at most what the product allows and what's in stock; 0 sold out)
     max: Number.isFinite(inventory) && inventory > 0 ? Math.min(max, inventory) : max,
     catalogueCode: text(price.catalogueCode),
     price: amount,

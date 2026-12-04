@@ -361,12 +361,14 @@ Observed on stage on 2026-11-12, with PASS10PW and test pass and lounge carts:
 - **Changing the cart's lounge** (Book Your Visit): `updateLounge({ start })` (the visit's start;
   its add-ons follow), `setAddon({ catalogueCode, name, quantity })` (0 takes it out) and
   `upgradeLounge({ catalogueCode, start })` (an upgrade: the lounge line's product becomes the
-  upgrade's, with the chosen start; the guests and add-ons kept). Each is a PUT with the lounge and
+  upgrade's, with the chosen start; the guests kept, the original lounge's add-ons taken out). Each
+  is a PUT with the lounge and
   its add-ons, then the promo code put back (`keepPromo`) and the cart read again; one at a time,
   after an add, a removal, a conversion or a promo code under way.
   - **Stage (2026-12-04):** a PUT with the upgrade's catalogue code in place of the lounge's is
     taken; the cart then charges the plan's `totalPrice` for the guests (adult × adults + child ×
-    children); an add-on priced for the old lounge stays in the cart.
+    children). An add-on priced for the old lounge would stay if sent again, so the upgrade's PUT
+    leaves the add-ons out: the cart holds only the upgraded lounge.
 - **The add-ons and upgrades to offer** come from the add-ons API (`add-ons-list`) through
   `scripts/add-ons.js` (`fetchAddOns`; see `blocks/add-ons/README.md`).
 - **The mini cart's View more options** isn't wired yet: `registerAddons({ available(line),
