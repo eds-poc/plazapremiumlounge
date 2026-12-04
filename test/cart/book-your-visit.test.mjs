@@ -37,7 +37,9 @@ const ownErrors = (errors) => errors.filter((e) => !/section-metadata|Failed to 
  * The cart service: the lounge (`start`), with the add-on lines the PUTs give; `fail` answers a
  * method with a 500 instead.
  */
-function cartService({ start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'lounge' } = {}) {
+function cartService({
+  start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'lounge', patch,
+} = {}) {
   const api = { gets: 0, puts: [] };
   let lounge = { catalogueCode: LOUNGE.products[0].catalogueCode, startDate: start };
   let addons = [];
@@ -48,6 +50,8 @@ function cartService({ start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'loung
     a.products[0].startDate = lounge.startDate;
     // (an upgrade: the lounge line's product as put)
     a.products[0].catalogueCode = lounge.catalogueCode;
+    // (a lounge of other words, e.g. the upgrade's)
+    if (patch) Object.assign(a.products[0], patch);
     a.products[0].timeZone = '(GMT+8:00) Asia/Hong_Kong, China Standard Time';
     addons.forEach((p, i) => a.products.push({
       ...structuredClone(LOUNGE.products[0]),
@@ -352,6 +356,30 @@ const state = (page) => page.evaluate(() => {
   await page.waitForTimeout(2000);
   const err = await page.locator('dialog.add-ons-upgrade-modal[open] .add-ons-popup-error').textContent().catch(() => '');
   check('a failed upgrade: "An error occurred. Please try again." in the confirmation, the page stays', err === 'An error occurred. Please try again.' && /book-your-visit/.test(page.url()), JSON.stringify([err, page.url()]));
+  await page.close();
+}
+
+// 4f. the Departures badge after an upgrade: a lounge whose location names no side (Plaza Premium
+// First, "Near Gate 1, East Hall") gets it from the booking system's note ("… the Departures Level …");
+// a note naming neither (or both): no badge
+{
+  const badges = (page) => page.evaluate(() => [...document.querySelectorAll('.book-your-visit-lounge .checkout-badge, .book-your-visit-summary .checkout-badge')].map((b) => b.className));
+  const upgraded = {
+    propertyDisplayName: 'Plaza Premium First ', propertyName: 'Plaza Premium First  (Near Gate 1, East Hall)', shortLocation: 'Near Gate 1, East Hall', disclaimer: 'This lounge is located in the restricted area of the Departures Level near Gate 1.',
+  };
+  let page = await open({ service: cartService({ patch: upgraded }) });
+  let s = await state(page);
+  let b = await badges(page);
+  check('after an upgrade (East Hall, no side in the location): the Departures badge from the note, at the lounge and in the summary', s.name === 'Plaza Premium First' && s.place === 'Near Gate 1, East Hall, Hong Kong International Airport' && b.length >= 2 && b.every((c) => /checkout-badge-departure/.test(c)) && /Departures Lounge/i.test(s.badge), JSON.stringify([s.name, s.place, b, s.badge]));
+  await page.close();
+  page = await open({ service: cartService({ patch: { ...upgraded, disclaimer: 'Open to departing and arriving passengers: departures and arrivals.' } }) });
+  b = await badges(page);
+  check('a note naming both sides (or neither): no badge', !b.length, JSON.stringify(b));
+  await page.close();
+  page = await open({ service: cartService({ patch: { ...upgraded, disclaimer: '' } }) });
+  b = await badges(page);
+  s = await state(page);
+  check('no note, no side in the location: no badge, the page otherwise as usual', !b.length && s.name === 'Plaza Premium First' && s.checkOut === 'Check Out', JSON.stringify([b, s.name]));
   await page.close();
 }
 

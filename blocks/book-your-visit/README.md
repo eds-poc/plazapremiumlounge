@@ -40,7 +40,9 @@ A missing row shows the English text above (the note shows nothing). The labels 
 ## What visitors see
 
 - **The lounge:** its Departures / Arrivals badge (with its tip), its name and location. The arrow
-  folds the details away.
+  folds the details away. The badge comes from the location's words, else from the booking
+  system's note on the lounge (so an upgraded Plaza Premium First, "Near Gate 1, East Hall", keeps
+  "Departures Lounge"; see the Checkout block's guide).
 - **Date and Time:** the only things that change here, as on the source.
   - **The calendar** starts at the lounge's today (its own time zone).
   - **The times** are every half hour. Today's first bookable one is the half hour after now, the

@@ -273,6 +273,9 @@ function readLine(p) {
     serviceCode: text(p?.serviceCode),
     locationCode: text(p?.locationCode),
     locationName: text(p?.locationName),
+    // the booking system's note on the lounge ("located in the restricted area of the Departures
+    // Level …"): the Departures / Arrivals badge when the location doesn't say (booking-summary.js)
+    note: text(p?.disclaimer),
     iataCode: text(p?.iataCode),
     timeZone: readTimeZone(text(p?.timeZone)) || '',
     category: text(p?.serviceDisplayName),

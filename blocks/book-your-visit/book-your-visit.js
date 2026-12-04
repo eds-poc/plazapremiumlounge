@@ -278,7 +278,7 @@ export default function decorate(block) {
 
   // the lounge: its badge, name and location; the arrow folds the fields away (open to start with)
   const renderHead = () => {
-    const side = loungeSide(line.place);
+    const side = loungeSide(line.place, line.note);
     const toggle = el('button', 'book-your-visit-toggle');
     toggle.type = 'button';
     toggle.setAttribute('aria-expanded', 'true');
