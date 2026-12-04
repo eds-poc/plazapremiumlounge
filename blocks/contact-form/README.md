@@ -25,7 +25,7 @@ where the form is sent (the `contact` endpoint, a placeholder until the contact 
 
 | Field | What it is |
 | --- | --- |
-| `location` ✱ | Which Plaza Premium Lounge: dropdown, authored list |
+| `location` ✱ | Which Plaza Premium Lounge: the countries of the countries service (GetCountries), sent as the country code (`HK`); the authored list's last line (`Others`) stays at the end, and the whole authored list stays if the countries can't be read |
 | `typeOfEnquiry` ✱ | Type of enquiry: dropdown, authored list |
 | `title` | Title dropdown |
 | `firstName` ✱, `lastName` ✱ | Names, at most 200 |

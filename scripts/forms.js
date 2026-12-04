@@ -61,8 +61,8 @@ const countries = new Map();
 
 /**
  * The countries with their phone codes (endpoint `countries`) in the page's language (its site
- * folder, en-uk by default), sorted by name. One request per page and language; a failure is
- * retried on the next call.
+ * folder, en-uk by default), sorted by name. One request per page and language; a failure (or an
+ * answer without countries) is retried on the next call.
  * @returns {Promise<object[]>}
  */
 export function getCountries() {
@@ -75,8 +75,17 @@ export function getCountries() {
         if (!res.ok) throw new Error(`countries: HTTP ${res.status}`);
         return res.json();
       })
-      .then((items) => (Array.isArray(items) ? items : [])
-        .sort((a, b) => String(a.countryName).localeCompare(String(b.countryName))));
+      .then((answer) => {
+        // a list, or a list wrapped in the answer (data, countries, items)
+        const items = [answer, answer?.data, answer?.countries, answer?.items].find(Array.isArray);
+        if (!items?.length) {
+          // eslint-disable-next-line no-console
+          console.warn('countries: no countries in the answer', answer);
+          throw new Error('countries: no countries');
+        }
+        const name = (country) => String(country.countryName);
+        return [...items].sort((a, b) => name(a).localeCompare(name(b)));
+      });
     list.catch(() => { countries.delete(language); });
     countries.set(language, list);
   }
@@ -216,12 +225,15 @@ function loadSource(state, select, map) {
   state.wrap.querySelector('.form-load-error')?.remove();
   source.load().then((list) => {
     loading.replaceWith(placeholder);
-    fillOptions(select, list.map((item) => ({
+    const options = list.map((item) => ({
       text: String(item[map.text] ?? ''), value: String(item[map.value] ?? ''), data: item,
-    })).filter((o) => o.text && o.value), state, map.preset);
+    })).filter((o) => o.text && o.value);
+    fillOptions(select, state.keep ? [...options, state.keep] : options, state, map.preset);
     select.disabled = false;
     state.loaded = true;
-  }).catch(() => {
+  }).catch((error) => {
+    // eslint-disable-next-line no-console
+    console.warn(`${state.def.key}: the list couldn't be loaded`, error);
     loading.textContent = translate('formLoadError');
     const retry = el('button', 'form-load-error');
     retry.type = 'button';
@@ -621,6 +633,8 @@ export function buildField({
     }
     state.controls = [control];
     if (type === 'select') fillOptions(control, readOptions(settings.get('options')), state);
+    // `keep last option`: the authored list's last option (e.g. "Others") stays after the source's
+    if (settings.has('keep last option')) state.keep = readOptions(settings.get('options')).at(-1);
     if (type === 'country' || (type === 'select' && settings.has('source'))) {
       loadSource(state, control, {
         value: settings.get('value') || 'countryId',

@@ -7,7 +7,13 @@ import { buildForm } from '../../scripts/forms.js';
  * field's label, placeholder (and the dropdowns' options), required and error texts (see README).
  */
 const FIELDS = {
-  location: { type: 'select', key: 'location', required: true },
+  // the countries (GetCountries), sent as their countryCode; the authored "Others" stays last
+  location: {
+    type: 'select',
+    key: 'location',
+    required: true,
+    settings: { source: 'countries', value: 'countryCode', 'keep last option': '' },
+  },
   typeOfEnquiry: { type: 'select', key: 'typeOfEnquiry', required: true },
   title: { type: 'select', key: 'title' },
   firstName: {
