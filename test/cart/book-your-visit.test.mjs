@@ -285,7 +285,7 @@ const state = (page) => page.evaluate(() => {
   // an add-on in the cart that's then sold out: its Remove stays (it can still be taken out)
   const later = addonsList();
   later.addons[0].prices.forEach((x) => { x.isInventoryAvailable = false; });
-  page = await open({ addonsAnswer: (n) => json(n === 1 ? addonsList() : later) });
+  page = await open({ addonsAnswer: (n, body) => json(body.startDateTime.endsWith('17:00:00') ? later : addonsList()) });
   await page.locator('.add-ons-item-button').first().click();
   await page.waitForSelector('dialog.add-ons-modal[open]');
   await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
@@ -294,6 +294,72 @@ const state = (page) => page.evaluate(() => {
   await page.waitForTimeout(1500);
   s = await state(page);
   check('in the cart, then sold out at another time: its row keeps "2x"/Remove, not Sold Out', /Remove$/.test(s.addons[0]) && !/Sold Out/.test(s.addons[0]), JSON.stringify(s.addons));
+  await page.close();
+}
+
+// 4c2. the pop-up's Add checks the stock again first (the service asked fresh): sold out meanwhile
+// (said, nothing saved, the row Sold Out once closed), fewer left (the quantity brought down, said,
+// Add again adds them), another price (shown, Add again adds at it), the check failing (added: the
+// cart decides)
+{
+  const addTwo = async (page) => {
+    await page.locator('.add-ons-item-button').first().click();
+    await page.waitForSelector('dialog.add-ons-modal[open]');
+    await page.locator('dialog.add-ons-modal[open] .add-ons-plus').click();
+    const calls = page.addonCalls;
+    await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
+    await page.waitForTimeout(1500);
+    return calls;
+  };
+  const popup = (page) => page.evaluate(() => {
+    const d = document.querySelector('dialog.add-ons-modal[open]');
+    return d && {
+      error: d.querySelector('.add-ons-popup-error').textContent, qty: d.querySelector('.add-ons-qty').value, total: d.querySelector('.add-ons-popup-amount').textContent, add: d.querySelector('.add-ons-popup-add').disabled, plus: d.querySelector('.add-ons-plus').disabled,
+    };
+  });
+  const changed = (change) => (n) => {
+    if (n === 1) return undefined;
+    const answer = addonsList();
+    change(answer.addons[0].prices.find((x) => x.catalogueCode === SAKURA), answer.addons[0]);
+    return json(answer);
+  };
+  // sold out meanwhile
+  let page = await open({ addonsAnswer: changed((price, addon) => { addon.prices.forEach((x) => { x.isInventoryAvailable = false; }); }) });
+  let calls = await addTwo(page);
+  let p = await popup(page);
+  check('Add, sold out meanwhile: the service asked again, "Sorry, this service has just sold out.", nothing saved, Add and + off', page.addonCalls === calls + 1 && p?.error === 'Sorry, this service has just sold out.' && p.add && p.plus && !page.api.puts.length, JSON.stringify([page.addonCalls - calls, p, page.api.puts.length]));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  const s = await state(page);
+  check('…closed: its row shows Sold Out', /Sold Out$/.test(s.addons[0]), JSON.stringify(s.addons));
+  await page.close();
+  // fewer left than chosen
+  page = await open({ addonsAnswer: changed((price) => { price.availableInventory = 1; }) });
+  calls = await addTwo(page);
+  p = await popup(page);
+  check('Add 2, 1 left meanwhile: "Only 1 left for this time.", the quantity 1 (+ off), nothing saved', p?.error === 'Only 1 left for this time.' && p.qty === '1' && p.plus && !p.add && !page.api.puts.length, JSON.stringify([p, page.api.puts.length]));
+  await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
+  await page.waitForTimeout(1500);
+  check('…Add again: one PUT with Sakura ×1', page.api.puts.length === 1 && page.api.puts[0].products[1]?.quantity === '1' && !(await page.locator('dialog.add-ons-modal[open]').count()), JSON.stringify(page.api.puts[0]?.products));
+  await page.close();
+  // another price meanwhile
+  page = await open({ addonsAnswer: changed((price) => { price.totalPrice = 120; }) });
+  calls = await addTwo(page);
+  p = await popup(page);
+  check('Add, another price meanwhile: "The price has changed…", the new total (2 × 120), nothing saved', p?.error === 'The price has changed. Please check it and add again.' && /^HKD 240\.00$/.test(p.total) && !page.api.puts.length, JSON.stringify([p, page.api.puts.length]));
+  await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
+  await page.waitForTimeout(1500);
+  check('…Add again: one PUT with Sakura ×2', page.api.puts.length === 1 && page.api.puts[0].products[1]?.quantity === '2', JSON.stringify(page.api.puts[0]?.products));
+  await page.close();
+  // the booked lounge's price gone, another lounge's in stock at the same price: added at it, no word
+  page = await open({ addonsAnswer: changed((price) => { price.isInventoryAvailable = false; }) });
+  calls = await addTwo(page);
+  check('Add, the booked lounge\'s price gone, another\'s in stock at the same price: added with that one\'s code, no message', page.api.puts.length === 1 && page.api.puts[0].products[1]?.catalogueCode === 'PRD3876-Add-On-PRPRTY817-LOUNGE-LCTN517-RTPLN3862' && page.api.puts[0].products[1].quantity === '2', JSON.stringify(page.api.puts[0]?.products));
+  await page.close();
+  // the check failing: added anyway (the cart decides)
+  page = await open({ addonsAnswer: (n) => (n === 1 ? undefined : json({ error: 'down' }, 500)) });
+  calls = await addTwo(page);
+  check('Add, the check failing (down): added anyway, one PUT (the cart decides)', page.api.puts.length === 1 && page.api.puts[0].products[1]?.catalogueCode === SAKURA && page.addonCalls > calls, JSON.stringify([page.addonCalls - calls, page.api.puts[0]?.products]));
   await page.close();
 }
 

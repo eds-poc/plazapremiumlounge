@@ -710,6 +710,16 @@ const TEXTS = {
   addOnsError: {
     en: 'We couldn’t load the additional services.', zh: '无法加载额外服务。', 'zh-HK': '無法載入額外服務。', ja: '追加サービスを読み込めませんでした。', pt: 'Não foi possível carregar os serviços adicionais.',
   },
+  // the add-on pop-up's Add: the stock checked again first (written here)
+  addOnsNowSoldOut: {
+    en: 'Sorry, this service has just sold out.', zh: '抱歉，此服务刚刚售罄。', 'zh-HK': '抱歉，此服務剛剛售罄。', ja: '申し訳ありません。このサービスは売り切れました。', pt: 'Desculpe, este serviço acabou de esgotar.',
+  },
+  addOnsOnlyLeft: {
+    en: 'Only {n} left for this time.', zh: '此时段仅剩 {n} 份。', 'zh-HK': '此時段僅剩 {n} 份。', ja: 'この時間帯の残りは {n} 点です。', pt: 'Restam apenas {n} para este horário.',
+  },
+  addOnsPriceChanged: {
+    en: 'The price has changed. Please check it and add again.', zh: '价格已变更，请确认后再次添加。', 'zh-HK': '價格已變更，請確認後再次新增。', ja: '料金が変更されました。ご確認のうえ、もう一度追加してください。', pt: 'O preço mudou. Verifique e adicione novamente.',
+  },
   addOnsLearnMore: {
     en: 'Learn more', zh: '了解更多', 'zh-HK': '了解更多', ja: '詳しくはこちら', pt: 'Saiba mais',
   },

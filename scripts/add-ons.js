@@ -93,12 +93,15 @@ async function postAddOns(request) {
  * The add-ons API's answer for a request, read once per page and request. The service sometimes
  * answers a request it takes with a passing error ("There was an error processing your request."):
  * asked once more then; its refusal of the request isn't. A failure isn't kept (Try again asks
- * again); a refusal is, as the same request gets the same one.
+ * again); a refusal is, as the same request gets the same one. `fresh`: asked again whatever was
+ * kept (the stock now, e.g. before an add), the new answer kept in its place.
  * @param {Object} request See addOnsRequest
+ * @param {boolean} [fresh]
  * @returns {Promise<Object>}
  */
-function requestAddOns(request) {
+function requestAddOns(request, fresh = false) {
   const key = JSON.stringify(request);
+  if (fresh) answers.delete(key);
   if (!answers.has(key)) {
     const asked = postAddOns(request)
       .catch((error) => {
@@ -282,10 +285,11 @@ export function readUpgrade(item) {
  * The add-ons and upgrades for the cart's lounge visit, ready to show (the add-ons in the service's
  * order of services, the upgrades as listed). Rejects when the service can't be read.
  * @param {Object} request See addOnsRequest
+ * @param {{fresh?: boolean}} [options] `fresh`: the service asked again (not the answer kept)
  * @returns {Promise<{addons: Object[], upgrades: Object[]}>}
  */
-export async function fetchAddOns(request) {
-  const answer = await requestAddOns(request);
+export async function fetchAddOns(request, { fresh = false } = {}) {
+  const answer = await requestAddOns(request, fresh);
   const items = Array.isArray(answer?.addons) ? answer.addons : [];
   const upsell = Array.isArray(answer?.upsell) ? answer.upsell : [];
   return {

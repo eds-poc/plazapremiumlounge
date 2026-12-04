@@ -42,6 +42,9 @@ function defaultTexts() {
     upgrade: translate('addOnsUpgrade'),
     soldout: translate('addOnsSoldOut'),
     error: translate('addOnsError'),
+    nowsoldout: translate('addOnsNowSoldOut'),
+    onlyleft: translate('addOnsOnlyLeft'),
+    pricechanged: translate('addOnsPriceChanged'),
     learnmore: translate('addOnsLearnMore'),
     upgradeconfirmtitle: 'Smart choice!',
     upgradeconfirm: 'You have chosen to upgrade to {name}.',
@@ -129,6 +132,8 @@ export default function decorate(block) {
   let upgrades = [];
   // ready (the answer shown), loading (the service asked), failed (it couldn't be read)
   let phase = 'ready';
+  // the add-ons service's last request (the visit's lounge, start and guests), for the re-check
+  let asking = null;
   let start = '';
   let asked = 0;
 
@@ -179,6 +184,31 @@ export default function decorate(block) {
    * @param {Object} item
    * @param {HTMLElement} trigger
    */
+  /**
+   * The add-on as the service has it now (asked fresh, not the answer kept: its stock may have
+   * gone since the list showed), with the list drawn again from that answer once the pop-up closes.
+   * When the service can't be read, the add-on as shown (`unchecked`: the cart then decides).
+   * @param {Object} item
+   * @param {HTMLDialogElement} dialog
+   * @returns {Promise<{item: Object|null, unchecked?: boolean}>} item null: no longer offered
+   */
+  const recheck = async (item, dialog) => {
+    if (library || !asking) return { item, unchecked: true };
+    try {
+      const found = await fetchAddOns(asking, { fresh: true });
+      items = found.addons.filter((x) => !x.perPerson);
+      ({ upgrades } = found);
+      // (redrawn after the pop-up: its trigger stays for the focus to go back to)
+      // eslint-disable-next-line no-use-before-define
+      dialog?.addEventListener('close', () => render(), { once: true });
+      return { item: items.find((x) => x.productCode === item.productCode) || null };
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn('add-ons: the stock could not be checked again; the cart decides', error);
+      return { item, unchecked: true };
+    }
+  };
+
   const openAdd = (item, trigger) => {
     let quantity = 1;
     const box = el('div', 'add-ons-popup');
@@ -241,6 +271,44 @@ export default function decorate(block) {
       add.addEventListener('click', async () => {
         error.textContent = '';
         add.disabled = true;
+        // the stock again first, as it may have gone since the list showed (behind the loader)
+        showLoader();
+        const { item: now, unchecked } = await recheck(item, dialog);
+        hideLoader();
+        if (!unchecked) {
+          // sold out (or no longer offered) meanwhile: said, nothing saved, Add and + off
+          if (!now || now.soldOut) {
+            error.textContent = texts.nowsoldout;
+            plus.disabled = true;
+            minus.disabled = true;
+            return;
+          }
+          // fewer left than chosen: the quantity brought down to them, said; Add again to add
+          if (quantity > now.max) {
+            item.max = now.max;
+            quantity = now.max;
+            update();
+            error.textContent = texts.onlyleft.replace('{n}', now.max);
+            add.disabled = false;
+            return;
+          }
+          // another price meanwhile: the new one shown; Add again to add at it (the same price
+          // under another price plan, e.g. another lounge's in stock: that one, without a word)
+          if (now.price !== item.price) {
+            Object.assign(item, {
+              price: now.price,
+              currency: now.currency,
+              catalogueCode: now.catalogueCode,
+              max: now.max,
+            });
+            update();
+            error.textContent = texts.pricechanged;
+            add.disabled = false;
+            return;
+          }
+          Object.assign(item, { catalogueCode: now.catalogueCode, max: now.max });
+          update();
+        }
         const ok = await save(item, quantity);
         add.disabled = false;
         if (ok) dialog?.close();
@@ -475,6 +543,7 @@ export default function decorate(block) {
     const mine = asked;
     const cart = library ? fromPage?.cart : getCart();
     const request = addOnsRequest({ ...line, start: start || line.start }, cart);
+    asking = request;
     block.setAttribute('aria-busy', 'true');
     // (a failure's message, or nothing shown yet: the placeholder rows meanwhile)
     if (phase === 'failed') {

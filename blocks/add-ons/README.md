@@ -22,12 +22,15 @@ upgrades come from the booking system's add-ons API; authors write only the text
 | learnmore | Learn more |
 | soldout | Sold Out |
 | error | We couldn’t load the additional services. |
+| nowsoldout | Sorry, this service has just sold out. |
+| onlyleft | Only {n} left for this time. |
+| pricechanged | The price has changed. Please check it and add again. |
 | upgradeconfirmtitle | Smart choice! |
 | upgradeconfirm | You have chosen to upgrade to {name}. |
 | upgradeproceed | Please confirm to proceed. |
 | upgradefailed | An error occurred. Please try again. |
 
-A missing row shows the English text above; `upgrade`, `learnmore`, `soldout` and `error` show the site's own
+A missing row shows the English text above; `upgrade`, `learnmore`, `soldout`, `error`, `nowsoldout`, `onlyleft` and `pricechanged` show the site's own
 translation instead (the source's: 升级 / 升級 / アップグレード / Upgrade; 了解更多 / 詳しくはこちら / Saiba mais). The
 title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the product in bold
 ("Plaza Premium First - Lounge Use - 3 Hours"); the text around it carries its own punctuation
@@ -39,6 +42,18 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
   - **Add opens its pop-up:** its description and image, the quantity (from 1 to its maximum: the
     product's, or what's in stock when that's less), the service total, and **Add**, which puts it
     in the cart (the site's loader meanwhile; a failure shows the `failed` text).
+  - **Add checks the stock again first** (the add-ons service asked fresh, as it may have changed
+    since the list showed):
+    - **sold out meanwhile:** "Sorry, this service has just sold out." in the pop-up, nothing
+      added, Add off; the row shows Sold Out once the pop-up closes;
+    - **fewer left than chosen:** the quantity comes down to them, "Only {n} left for this time.";
+      Add again adds them;
+    - **another price:** the new total shows, "The price has changed. Please check it and add
+      again."; Add again adds at it (the same price under another price plan: that one, without a
+      word);
+    - **the check failing:** the add-on goes in as chosen (the cart decides).
+    - Texts: the site's translations (`addOnsNowSoldOut`, `addOnsOnlyLeft`, `addOnsPriceChanged`),
+      or the `nowsoldout`, `onlyleft` (with `{n}`) and `pricechanged` rows.
   - **In the cart:** its row shows "2x {name}" and **Remove**. Remove asks "Would you like to remove
     this order from the shopping cart?" (Cancel / Yes), as the source's. To change the quantity,
     remove it and add it again (as the source's).
