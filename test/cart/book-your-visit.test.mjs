@@ -1,8 +1,10 @@
 // Book Your Visit (blocks/book-your-visit) and its Add-ons (blocks/add-ons) on the local
 // /en-uk/book-your-visit page, with the booking system's cart routed: GET answers the lounge cart
 // fixture (fixtures/cart.json: PRPRTY816, its start as the test sets it, Hong Kong's time zone)
-// with the add-on lines the PUTs gave it; PUT keeps the products it's sent. The add-ons are the
-// sample answer (blocks/add-ons/sample-add-ons.json). Usage: node book-your-visit.test.mjs
+// with the add-on lines the PUTs gave it; PUT keeps the products it's sent. The add-ons API
+// (ppg-app/add-ons-list) is routed: its real answer for a Hong Kong lounge (fixtures/
+// add-ons-list.json, asked for PRPRTY813), by default with PRPRTY813 read as the booked PRPRTY816.
+// Usage: node book-your-visit.test.mjs
 import { readFileSync } from 'node:fs';
 import { PW, UA } from '../booking-widget/harness.mjs';
 
@@ -10,6 +12,9 @@ const { chromium } = await import(PW);
 const HOST = process.env.BW_HOST || 'http://localhost:3000';
 const LOUNGE = JSON.parse(readFileSync(new URL('./fixtures/cart.json', import.meta.url), 'utf8'));
 const PASS = JSON.parse(readFileSync(new URL('./fixtures/cart-pass.json', import.meta.url), 'utf8'));
+const ADDONS_RAW = readFileSync(new URL('./fixtures/add-ons-list.json', import.meta.url), 'utf8');
+// the add-ons API's answer: as asked (for PRPRTY813), or for the booked lounge (PRPRTY816)
+const addonsList = (booked = true) => JSON.parse(booked ? ADDONS_RAW.replaceAll('PRPRTY813', 'PRPRTY816') : ADDONS_RAW);
 const THIRD = /googletagmanager|adobedtm|netcore|facebook|stackadapt|yimg|hansel|consentag\.eu|ctnsnet|bing|denomatic|affilired|lkh\.plaza|cookielaw|hcaptcha/;
 const TZ = 'Asia/Hong_Kong';
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
@@ -20,8 +25,10 @@ const json = (body, status = 200) => ({
 });
 // Hong Kong's today and its date in `days`
 const hkDate = (days = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() + days * 864e5));
-const SAKURA = 'PRD3772-Add-On-PRPRTY816-LOUNGE-LCTN517-RTPLN3773';
+const SAKURA = 'PRD3876-Add-On-PRPRTY816-LOUNGE-LCTN517-RTPLN3860';
 const XO = 'PRD3877-Add-On-PRPRTY817-LOUNGE-LCTN517-RTPLN3861';
+// the upgrade: Plaza Premium First Gate 35's 3 hours, its lowest price plan (of four)
+const UPGRADE = 'PRD3138-Regular-PRPRTY817-LOUNGE-LCTN517-RTPLN3464';
 // the site's own errors: not the local navigation and footer copies' (their section-metadata,
 // icons), the tags', nor the lounge detail service's answer (it falls back)
 const ownErrors = (errors) => errors.filter((e) => !/section-metadata|Failed to load resource|ERR_|net::|icons?\b/i.test(e));
@@ -30,7 +37,9 @@ const ownErrors = (errors) => errors.filter((e) => !/section-metadata|Failed to 
  * The cart service: the lounge (`start`), with the add-on lines the PUTs give; `fail` answers a
  * method with a 500 instead.
  */
-function cartService({ start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'lounge' } = {}) {
+function cartService({
+  start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'lounge', patch,
+} = {}) {
   const api = { gets: 0, puts: [] };
   let lounge = { catalogueCode: LOUNGE.products[0].catalogueCode, startDate: start };
   let addons = [];
@@ -39,6 +48,10 @@ function cartService({ start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'loung
     const a = structuredClone(LOUNGE);
     a.cartId = 'CRT_TEST';
     a.products[0].startDate = lounge.startDate;
+    // (an upgrade: the lounge line's product as put)
+    a.products[0].catalogueCode = lounge.catalogueCode;
+    // (a lounge of other words, e.g. the upgrade's)
+    if (patch) Object.assign(a.products[0], patch);
     a.products[0].timeZone = '(GMT+8:00) Asia/Hong_Kong, China Standard Time';
     addons.forEach((p, i) => a.products.push({
       ...structuredClone(LOUNGE.products[0]),
@@ -47,10 +60,10 @@ function cartService({ start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'loung
       serviceCode: 'SRVC1638',
       catalogueCode: p.catalogueCode,
       productCode: p.catalogueCode.split('-')[0],
-      productDisplayName: p.catalogueCode === SAKURA ? 'Plaza Premium Lounge Sakura Shrimp Spice (50g)' : 'Plaza Premium Lounge XO Sauce (100g)',
+      productDisplayName: p.catalogueCode.startsWith('PRD3876') ? 'Plaza Premium Lounge Sakura Shrimp Spice (50g)' : 'Plaza Premium Lounge XO Sauce (100g)',
       quantity: Number(p.quantity),
       startDate: p.startDate,
-      itemPriceDetails: { productTotalPrice: { totalPrice: 23.03 * Number(p.quantity), totalBasePrice: 23.03 * Number(p.quantity) }, discounts: [] },
+      itemPriceDetails: { productTotalPrice: { totalPrice: 108 * Number(p.quantity), totalBasePrice: 108 * Number(p.quantity) }, discounts: [] },
     }));
     return a;
   };
@@ -73,22 +86,33 @@ function cartService({ start = `${hkDate(7)} 15:00:00`, fail = {}, cart = 'loung
   return { api, route };
 }
 
-/** The page with the routed cart (`cart: null`: no cart kept). */
+/**
+ * The page with the routed cart (`cart: null`: no cart kept). `addonsAnswer`: the add-ons API's
+ * answer (a route fulfilment, or a function of the call's number and request giving one); by
+ * default the fixture for the booked lounge, after `addonsDelay` ms.
+ */
 async function open({
-  width = 1440, height = 900, path = '/en-uk/book-your-visit', service = cartService(), cart = true, addonsAnswer,
+  width = 1440, height = 900, path = '/en-uk/book-your-visit', service = cartService(), cart = true,
+  addonsAnswer, addonsDelay = 150,
 } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, userAgent: UA });
   page.setDefaultTimeout(15000);
   page.errors = [];
   page.addonCalls = 0;
+  page.addonRequests = [];
   page.on('pageerror', (e) => page.errors.push(`pageerror ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') page.errors.push(`console ${m.text().slice(0, 200)}`); });
   await page.route(THIRD, (r) => r.abort());
   await page.route(/ppg-app\/cart(\?|$)/, service.route);
-  await page.route(/sample-add-ons\.json/, async (r) => {
+  await page.route(/ppg-app\/add-ons-list/, async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     page.addonCalls += 1;
-    if (addonsAnswer) return r.fulfill(addonsAnswer);
-    return r.fallback();
+    const body = JSON.parse(r.request().postData() || 'null');
+    page.addonRequests.push(body);
+    const delay = typeof addonsDelay === 'function' ? addonsDelay(page.addonCalls) : addonsDelay;
+    await new Promise((res) => { setTimeout(res, delay); });
+    const answer = typeof addonsAnswer === 'function' ? addonsAnswer(page.addonCalls, body) : addonsAnswer;
+    return r.fulfill(answer || json(addonsList()));
   });
   // the checkout (where Check Out goes): a blank page
   await page.route(/\/guest-checkout$/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>checkout</body></html>' }));
@@ -119,8 +143,18 @@ const state = (page) => page.evaluate(() => {
     back: q('main .title.back a')?.getAttribute('href'),
     summary: t('.book-your-visit-summary'),
     checkOut: t('.book-your-visit-summary .checkout-payment'),
-    addons: [...document.querySelectorAll('.add-ons-item')].map((i) => i.innerText.replace(/\s+/g, ' ').trim()),
+    addons: [...document.querySelectorAll('.add-ons-list:not([hidden]) .add-ons-item')].map((i) => i.innerText.replace(/\s+/g, ' ').trim()),
     addonsUnderForm: !!q('.book-your-visit-main .add-ons-wrapper'),
+    addonsShown: !!q('.add-ons-wrapper') && !q('.add-ons-wrapper').hidden,
+    upgrades: [...document.querySelectorAll('.add-ons-upgrades:not([hidden]) .add-ons-upgrade')].map((i) => ({
+      name: i.querySelector('.add-ons-upgrade-name')?.innerText.replace(/\s+/g, ' ').trim(),
+      price: i.querySelector('.add-ons-upgrade-price')?.textContent,
+      product: i.querySelector('.add-ons-upgrade-product')?.innerText,
+      tags: [...i.querySelectorAll('.property-card-tag')].map((tag) => tag.textContent.trim()),
+      image: i.querySelector('.add-ons-upgrade-image')?.getAttribute('src') || '',
+      button: i.querySelector('.add-ons-upgrade-button')?.textContent,
+    })),
+    upgradesTitle: t('.add-ons-upgrades:not([hidden]) .add-ons-upgrades-title'),
     error: q('.book-your-visit-error')?.hidden ? '' : t('.book-your-visit-error'),
     count: JSON.parse(localStorage.getItem('ppl-cart-id') || 'null')?.count,
   };
@@ -138,7 +172,13 @@ const state = (page) => page.evaluate(() => {
   check('the labels (authored)', JSON.stringify(s.labels) === JSON.stringify(['Date', 'Time', 'Adult(s)', 'Child(ren) Complimentary for under 2 years old', 'Service Details']), JSON.stringify(s.labels));
   check('the back arrow: the lounge page with the visit', s.back === `/en-uk/find/lounge?propertycode=PRPRTY816&currency=HKD&date=${hkDate(7)}&time=1500`, s.back);
   check('the Booking Summary: the lounge, the totals, the promo code, Check Out', /Booking Summary/.test(s.summary) && /HKD 787\.50/.test(s.summary) && /PROMO CODE/i.test(s.summary) && s.checkOut === 'Check Out', s.summary.slice(0, 200));
-  check('the add-ons under the form: Sakura (PRPRTY816\'s price) and XO Sauce (the first in stock)', s.addonsUnderForm && JSON.stringify(s.addons) === JSON.stringify(['Plaza Premium Lounge Sakura Shrimp Spice (50g) Add', 'Plaza Premium Lounge XO Sauce (100g) Add']), JSON.stringify(s.addons));
+  const req = page.addonRequests[0];
+  check('the add-ons API asked once, with the cart\'s lounge: product, location, property, currency, service, airport, start, guests (no promo code)', page.addonCalls === 1 && JSON.stringify(req) === JSON.stringify({
+    productCode: 'PRD3341', locationCode: 'LCTN517', propertyCode: 'PRPRTY816', currencyCode: 'HKD', serviceCode: 'SRVC1619', iataCode: 'HKG', startDateTime: `${hkDate(7)} 15:00:00`, guests: { adult: 1, child: 0 },
+  }), JSON.stringify([page.addonCalls, req]));
+  check('the add-ons under the form: Sakura and XO Sauce (their display names)', s.addonsUnderForm && JSON.stringify(s.addons) === JSON.stringify(['Plaza Premium Lounge Sakura Shrimp Spice (50g) Add', 'Plaza Premium Lounge XO Sauce (100g) Add']), JSON.stringify(s.addons));
+  const [up] = s.upgrades;
+  check('the upgrade card: "Upgrade Your Lounge Experience", Plaza Premium First Near Gate 35, the lowest plan HKD 881.82, the product, 5 tags + "+3 more", the upgrade\'s own photo, Upgrade', s.upgrades.length === 1 && s.upgradesTitle === 'Upgrade Your Lounge Experience' && up.name === 'Plaza Premium First Near Gate 35, West Hall' && up.price === 'HKD 881.82' && /LOUNGE USE - 3 HOURS/i.test(up.product) && up.tags.length === 6 && up.tags[0] === 'Baggage Storage Service' && up.tags[5] === '+3 more' && /Screenshot%202026-07-14%20155449_product_3138\.png$/.test(up.image) && up.button === 'Upgrade', JSON.stringify(s.upgrades));
   check('no page errors from the site\'s code', !ownErrors(page.errors).length, ownErrors(page.errors).join(' | '));
 
   // 2. the add-on pop-up: its price, 1 to 10, Add → the cart's lounge with the add-on
@@ -151,13 +191,13 @@ const state = (page) => page.evaluate(() => {
     };
   });
   let p = await pop();
-  check('pop-up: the name, quantity 1 (− off), USD 22.96 (the booked lounge\'s price)', p.name === 'Plaza Premium Lounge Sakura Shrimp Spice (50g)' && p.title === p.name && p.qty === '1' && p.minus && p.total === 'USD 22.96', JSON.stringify(p));
+  check('pop-up: the name, quantity 1 (− off), HKD 108.00 (the booked lounge\'s price)', p.name === 'Plaza Premium Lounge Sakura Shrimp Spice (50g)' && p.title === p.name && p.qty === '1' && p.minus && p.total === 'HKD 108.00', JSON.stringify(p));
   for (let i = 0; i < 12; i += 1) {
     // eslint-disable-next-line no-await-in-loop
     await page.locator('dialog.add-ons-modal[open] .add-ons-plus').click({ force: true });
   }
   p = await pop();
-  check('pop-up: + stops at 10 (the product\'s maximum), the total 10 × 22.96', p.qty === '10' && p.plus && p.total === 'USD 229.60', JSON.stringify(p));
+  check('pop-up: + stops at 10 (the product\'s maximum, under its 15 in stock), the total 10 × 108', p.qty === '10' && p.plus && /^HKD 1,?080\.00$/.test(p.total), JSON.stringify(p));
   for (let i = 0; i < 8; i += 1) {
     // eslint-disable-next-line no-await-in-loop
     await page.locator('dialog.add-ons-modal[open] .add-ons-minus').click();
@@ -190,16 +230,156 @@ const state = (page) => page.evaluate(() => {
   await page.close();
 }
 
-// 4b. XO Sauce: no price of the booked lounge's, so the first in stock (PRPRTY817's, USD 13.78), as live
+// 4b. XO Sauce: no price of the booked lounge's (the answer as asked, for PRPRTY813), so the first
+// in stock (PRPRTY817's, HKD 108.00), as live
 {
-  const page = await open();
+  const page = await open({ addonsAnswer: json(addonsList(false)) });
   await page.locator('.add-ons-item-button').nth(1).click();
   await page.waitForSelector('dialog.add-ons-modal[open]');
   const total = await page.locator('dialog.add-ons-modal[open] .add-ons-popup-amount').textContent();
   await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
   await page.waitForTimeout(1500);
   const put = page.api.puts.at(-1);
-  check('XO Sauce: USD 13.78 (the first lounge in stock), its Add puts that lounge\'s code', total === 'USD 13.78' && put?.products[1]?.catalogueCode === XO && put.products[1].quantity === '1', JSON.stringify([total, put?.products[1]]));
+  check('XO Sauce: HKD 108.00 (the first lounge in stock), its Add puts that lounge\'s code', total === 'HKD 108.00' && put?.products[1]?.catalogueCode === XO && put.products[1].quantity === '1', JSON.stringify([total, put?.products[1]]));
+  await page.close();
+}
+
+// 4c. the stock: the maximum is what's in stock when less than the product's; an add-on not
+// available, or without a price in stock, isn't shown
+{
+  const few = addonsList();
+  few.addons[0].prices.find((x) => x.catalogueCode === SAKURA).availableInventory = 3;
+  few.addons[1].availability = false;
+  let page = await open({ addonsAnswer: json(few) });
+  await page.locator('.add-ons-item-button').first().click();
+  await page.waitForSelector('dialog.add-ons-modal[open]');
+  for (let i = 0; i < 5; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await page.locator('dialog.add-ons-modal[open] .add-ons-plus').click({ force: true });
+  }
+  const qty = await page.locator('dialog.add-ons-modal[open] .add-ons-qty').inputValue();
+  let s = await state(page);
+  check('stock: + stops at 3 (3 in stock, under the 10 allowed); XO Sauce (availability false) not shown', qty === '3' && s.addons.length === 1, JSON.stringify([qty, s.addons]));
+  await page.close();
+  const none = addonsList();
+  none.addons.forEach((a) => a.prices.forEach((x) => { x.isInventoryAvailable = false; }));
+  page = await open({ addonsAnswer: json(none) });
+  s = await state(page);
+  check('stock: no price in stock → no add-ons; the upgrade still shown, without the add-ons\' title', !s.addons.length && s.upgrades.length === 1 && s.addonsShown && await page.locator('.add-ons-title').isHidden(), JSON.stringify([s.addons, s.upgrades.length]));
+  await page.close();
+}
+
+// 4d. the service: nothing to offer, its refusal (one call), a passing error (asked once more),
+// down (the block takes no space; the page works); a time change waits (busy, buttons off)
+{
+  let page = await open({
+    addonsAnswer: json({
+      addons: [], upsell: [], addOnsCount: 0, upsellCount: 0, entity: 'addOns',
+    }),
+  });
+  let s = await state(page);
+  check('the service: nothing to offer → the block takes no space', !s.addonsShown && !s.addons.length && !s.upgrades.length, JSON.stringify([s.addonsShown, s.addons]));
+  await page.close();
+  page = await open({ addonsAnswer: json({ details: 'Invalid input data', errorCode: 'DCPE002', message: 'invalid productCode' }) });
+  s = await state(page);
+  check('the service refuses the request (DCPE002, a 200) → asked once, no space taken', page.addonCalls === 1 && !s.addonsShown, JSON.stringify([page.addonCalls, s.addonsShown]));
+  await page.close();
+  page = await open({ addonsAnswer: json({ error: { code: 'UPSTREAM_REQUEST_REJECTED', details: { downstreamCode: 'DCPE090', downstreamMessage: 'Start Date Time Must Be Greater Than Current Date And Time.' }, message: 'OneTECO rejected the request' } }, 400) });
+  s = await state(page);
+  check('the service refuses the start (a 400 DCPE090) → asked once, no space taken', page.addonCalls === 1 && !s.addonsShown, JSON.stringify([page.addonCalls, s.addonsShown]));
+  await page.close();
+  page = await open({ addonsAnswer: (n) => (n === 1 ? json({ code: 'x', error: 'There was an error processing your request.' }, 400) : undefined) });
+  s = await state(page);
+  check('a passing error (400) → asked once more, the add-ons shown', page.addonCalls === 2 && s.addons.length === 2, JSON.stringify([page.addonCalls, s.addons.length]));
+  await page.close();
+  page = await open({ addonsAnswer: json({ error: 'down' }, 500) });
+  s = await state(page);
+  check('the service down → two calls, no space taken, Check Out still there, no page errors', page.addonCalls === 2 && !s.addonsShown && s.checkOut === 'Check Out' && !ownErrors(page.errors).filter((e) => !/add-ons: the add-ons could not be read/.test(e)).length, JSON.stringify([page.addonCalls, s.addonsShown, ownErrors(page.errors)]));
+  await page.close();
+  page = await open({ addonsDelay: (n) => (n === 1 ? 150 : 2500) });
+  await page.locator('.book-your-visit-time-select').selectOption('1700');
+  await page.waitForTimeout(400);
+  const busy = await page.evaluate(() => ({ busy: document.querySelector('.add-ons').getAttribute('aria-busy'), off: [...document.querySelectorAll('.add-ons button')].every((b) => b.disabled) }));
+  await page.waitForTimeout(3000);
+  const after = await page.evaluate(() => ({ busy: document.querySelector('.add-ons').getAttribute('aria-busy'), on: [...document.querySelectorAll('.add-ons-item-button, .add-ons-upgrade-button')].every((b) => !b.disabled) }));
+  check('a time change: the shown ones wait (aria-busy, buttons off), then the new answer (for 17:00) with the buttons on', busy.busy === 'true' && busy.off && after.busy === null && after.on && page.addonRequests.at(-1).startDateTime === `${hkDate(7)} 17:00:00`, JSON.stringify([busy, after, page.addonRequests.at(-1)?.startDateTime]));
+  // the same time again: not asked again
+  const calls = page.addonCalls;
+  await page.locator('.book-your-visit-time-select').selectOption('1500');
+  await page.waitForTimeout(400);
+  await page.locator('.book-your-visit-time-select').selectOption('1700');
+  await page.waitForTimeout(400);
+  check('times chosen again: their answers kept (one call for 15:00, none for 17:00)', page.addonCalls === calls, `${calls} → ${page.addonCalls}`);
+  await page.close();
+}
+
+// 4e. an upgrade: Learn more, Upgrade → "Smart choice!" → Confirm: one PUT (the upgrade's code, the
+// chosen time, the guests and an added add-on kept), then Book Your Visit again (as PPL2 staging's,
+// not the checkout), the cart read again; Cancel: nothing; a failure
+{
+  let page = await open();
+  await page.locator('.add-ons-upgrade-learn').click();
+  const learn = await page.evaluate(() => ({ open: document.querySelector('.add-ons-upgrade-learn').getAttribute('aria-expanded'), text: document.querySelector('.add-ons-upgrade-description:not([hidden])')?.textContent || '' }));
+  check('Learn more: the lounge\'s description', learn.open === 'true' && /An Elevated Lounge Experience/.test(learn.text), JSON.stringify(learn).slice(0, 200));
+  // an add-on first
+  await page.locator('.add-ons-item-button').first().click();
+  await page.waitForSelector('dialog.add-ons-modal[open]');
+  await page.locator('dialog.add-ons-modal[open] .add-ons-popup-add').click();
+  await page.waitForTimeout(1500);
+  await page.locator('.book-your-visit-time-select').selectOption('1800');
+  await page.waitForTimeout(600);
+  await page.locator('.add-ons-upgrade-button').click();
+  await page.waitForSelector('dialog.add-ons-upgrade-modal[open]');
+  const text = await page.locator('dialog.add-ons-upgrade-modal[open]').innerText();
+  check('Upgrade: "Smart choice!", "You have chosen to upgrade to Plaza Premium First - Lounge Use - 3 Hours.", "Please confirm to proceed.", Cancel / Confirm', /Smart choice!/.test(text) && /You have chosen to upgrade to Plaza Premium First - Lounge Use - 3 Hours\./.test(text) && /Please confirm to proceed\./.test(text) && /Cancel/.test(text) && /Confirm/.test(text), text.replace(/\s+/g, ' '));
+  const puts = page.api.puts.length;
+  await page.locator('dialog.add-ons-upgrade-modal[open] .add-ons-cancel').click();
+  await page.waitForTimeout(300);
+  check('Cancel: closed, nothing saved', page.api.puts.length === puts && !(await page.locator('dialog.add-ons-upgrade-modal[open]').count()), String(page.api.puts.length));
+  await page.locator('.add-ons-upgrade-button').click();
+  await page.waitForSelector('dialog.add-ons-upgrade-modal[open]');
+  const { gets } = page.api;
+  let reloaded = false;
+  page.once('load', () => { reloaded = true; });
+  await page.locator('dialog.add-ons-upgrade-modal[open] .add-ons-yes').click();
+  await page.waitForEvent('load', { timeout: 15000 }).catch(() => {});
+  await page.waitForSelector('.book-your-visit-name', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  const put = page.api.puts.at(-1);
+  const after = await state(page);
+  check('Confirm: one PUT — the upgrade\'s code, the chosen 18:00, the guests, the add-on kept — then Book Your Visit again (not the checkout), the cart read again', page.api.puts.length === puts + 1 && put.products[0].catalogueCode === UPGRADE && put.products[0].startDate === `${hkDate(7)} 18:00:00` && put.products[0].guestsCount.adult === '1' && put.products[1]?.catalogueCode === SAKURA && put.products[1].startDate === `${hkDate(7)} 18:00:00` && reloaded && /\/en-uk\/book-your-visit$/.test(new URL(page.url()).pathname) && page.api.gets > gets && !after.error && after.addonsShown, JSON.stringify([put?.products, page.url(), reloaded, gets, page.api.gets]));
+  await page.close();
+  page = await open({ service: cartService({ fail: { PUT: true } }) });
+  await page.locator('.add-ons-upgrade-button').click();
+  await page.waitForSelector('dialog.add-ons-upgrade-modal[open]');
+  await page.locator('dialog.add-ons-upgrade-modal[open] .add-ons-yes').click();
+  await page.waitForTimeout(2000);
+  const err = await page.locator('dialog.add-ons-upgrade-modal[open] .add-ons-popup-error').textContent().catch(() => '');
+  check('a failed upgrade: "An error occurred. Please try again." in the confirmation, the page stays', err === 'An error occurred. Please try again.' && /book-your-visit/.test(page.url()), JSON.stringify([err, page.url()]));
+  await page.close();
+}
+
+// 4f. the Departures badge after an upgrade: a lounge whose location names no side (Plaza Premium
+// First, "Near Gate 1, East Hall") gets it from the booking system's note ("… the Departures Level …");
+// a note naming neither (or both): no badge
+{
+  const badges = (page) => page.evaluate(() => [...document.querySelectorAll('.book-your-visit-lounge .checkout-badge, .book-your-visit-summary .checkout-badge')].map((b) => b.className));
+  const upgraded = {
+    propertyDisplayName: 'Plaza Premium First ', propertyName: 'Plaza Premium First  (Near Gate 1, East Hall)', shortLocation: 'Near Gate 1, East Hall', disclaimer: 'This lounge is located in the restricted area of the Departures Level near Gate 1.',
+  };
+  let page = await open({ service: cartService({ patch: upgraded }) });
+  let s = await state(page);
+  let b = await badges(page);
+  check('after an upgrade (East Hall, no side in the location): the Departures badge from the note, at the lounge and in the summary', s.name === 'Plaza Premium First' && s.place === 'Near Gate 1, East Hall, Hong Kong International Airport' && b.length >= 2 && b.every((c) => /checkout-badge-departure/.test(c)) && /Departures Lounge/i.test(s.badge), JSON.stringify([s.name, s.place, b, s.badge]));
+  await page.close();
+  page = await open({ service: cartService({ patch: { ...upgraded, disclaimer: 'Open to departing and arriving passengers: departures and arrivals.' } }) });
+  b = await badges(page);
+  check('a note naming both sides (or neither): no badge', !b.length, JSON.stringify(b));
+  await page.close();
+  page = await open({ service: cartService({ patch: { ...upgraded, disclaimer: '' } }) });
+  b = await badges(page);
+  s = await state(page);
+  check('no note, no side in the location: no badge, the page otherwise as usual', !b.length && s.name === 'Plaza Premium First' && s.checkOut === 'Check Out', JSON.stringify([b, s.name]));
   await page.close();
 }
 
@@ -292,7 +472,10 @@ for (const [lang, title, checkout] of [['zh-cn', '日期', '结账'], ['zh-hk', 
   const page = await open({ path: `/${lang}/book-your-visit` });
   // eslint-disable-next-line no-await-in-loop
   const s = await state(page);
-  check(`${lang}: the page in its language (${title}, ${checkout}), the add-ons`, s.labels[0] === title && s.checkOut === checkout && s.addons.length === 2 && s.back.startsWith(`/${lang}/find/lounge?`), JSON.stringify([s.labels[0], s.checkOut, s.addons.length, s.back]));
+  const upgrade = {
+    'zh-cn': '升级', 'zh-hk': '升級', 'ja-jp': 'アップグレード', 'pt-br': 'Upgrade',
+  }[lang];
+  check(`${lang}: the page in its language (${title}, ${checkout}, ${upgrade}), the add-ons and upgrade`, s.labels[0] === title && s.checkOut === checkout && s.addons.length === 2 && s.upgrades[0]?.button === upgrade && s.back.startsWith(`/${lang}/find/lounge?`), JSON.stringify([s.labels[0], s.checkOut, s.addons.length, s.upgrades[0]?.button, s.back]));
   // eslint-disable-next-line no-await-in-loop
   await page.close();
 }
@@ -319,7 +502,10 @@ for (const [name, cart] of [['book-your-visit', false], ['add-ons', false], ['ad
   const shown = name === 'book-your-visit'
     ? s.name === 'Plaza Premium Lounge' && /Check Out/.test(s.checkOut) && s.locked.length === 3
     : s.addons.length === 2 && closed;
-  check(`library ${name}${cart ? ' (with an author\'s cart)' : ''}: the sample visit, the page stays, nothing saved${cart ? '' : ' or read'}`, shown && /docs\/library/.test(s.url) && !page.api.puts.length && (cart || !page.api.gets), JSON.stringify([s.name, s.addons, s.url, page.api.puts.length, page.api.gets]));
+  // (the add-ons API asked for the sample visit's lounge, on a bookable day: today or later)
+  const asked = page.addonRequests[0];
+  const real = name === 'book-your-visit' || (asked?.propertyCode === 'PRPRTY816' && asked.startDateTime.slice(0, 10) >= hkDate(0) && s.upgrades.length === 1);
+  check(`library ${name}${cart ? ' (with an author\'s cart)' : ''}: the sample visit (the add-ons API asked for its lounge), the page stays, nothing saved${cart ? '' : ' or read'}`, shown && real && /docs\/library/.test(s.url) && !page.api.puts.length && (cart || !page.api.gets), JSON.stringify([s.name, s.addons, asked, s.url, page.api.puts.length, page.api.gets]));
   // eslint-disable-next-line no-await-in-loop
   await page.close();
 }

@@ -1,32 +1,52 @@
 import { addOnsRequest, fetchAddOns } from '../../scripts/add-ons.js';
 import { formatAmount } from '../../scripts/cart-summary.js';
 import { getCart, onCartChange } from '../../scripts/cart-state.js';
-import { readCart, setAddon } from '../../scripts/cart.js';
+import { readCart, setAddon, upgradeLounge } from '../../scripts/cart.js';
 import { trackCartAdd, trackCartRemove } from '../../scripts/gtag-datalayer.js';
 import { translate } from '../../scripts/i18n.js';
 import { openModal } from '../../scripts/modal-dialog.js';
+import { buildFeatures, loadPropertyCardStyles } from '../../scripts/property-card.js';
 import { safeHtml } from '../../scripts/properties.js';
 import { hideLoader, showLoader } from '../../scripts/scripts.js';
 
 /*
- * Add-ons: the source's Book Your Visit "Additional Services", what can be added to the cart's
- * lounge visit (scripts/add-ons.js: the add-ons service, its sample answer for now). Each add-on:
- * its name and Add, which opens its pop-up (its description and image, the quantity from 1 to its
- * maximum, the service total, Add); one in the cart shows "2x …" and Remove (after the source's
- * confirmation). The add-ons follow the visit's date and time chosen on the page (Book Your Visit's
- * `book-your-visit:change`). Per-person add-ons aren't shown yet (no sample of them). No add-ons,
- * or no lounge in the cart: the block takes no space.
+ * Add-ons: the source's Book Your Visit "Additional Services" and "Upgrade Your Lounge
+ * Experience", what can be added to the cart's lounge visit or what it can become
+ * (scripts/add-ons.js: the booking system's add-ons API).
+ * - Each add-on: its name and Add, which opens its pop-up (its description and image, the quantity
+ *   from 1 to its maximum, the service total, Add); one in the cart shows "2x …" and Remove (after
+ *   the source's confirmation). Per-person add-ons aren't shown yet (none in the API's answers).
+ * - Each upgrade: a card (the lounge's photo, name and location, the price for the visit's guests,
+ *   the product, the lounge's features, Learn more, Upgrade); Upgrade asks the source's "Smart
+ *   choice!" confirmation, then the cart's lounge becomes the upgrade (Book Your Visit's
+ *   `add-ons:upgrade`: the visit's date and time saved with it, then the page again, as staging's).
+ * Both follow the visit's date and time chosen on the page (Book Your Visit's
+ * `book-your-visit:change`); while the service is asked again, the shown ones wait (aria-busy).
+ * Nothing to offer, no lounge in the cart, or the service failing: the block takes no space.
  */
 
-// the block's texts (Key | Text rows), and what shows without a row
-const TEXTS = {
-  title: 'Additional Services',
-  add: 'Add',
-  remove: 'Remove',
-  quantity: 'Quantity',
-  total: 'Service total',
-  failed: 'Unable to add service. Please try again.',
-};
+/**
+ * The block's texts (Key | Text rows), and what shows without a row.
+ * @returns {Object<string, string>}
+ */
+function defaultTexts() {
+  return {
+    title: 'Additional Services',
+    add: 'Add',
+    remove: 'Remove',
+    quantity: 'Quantity',
+    total: 'Service total',
+    failed: 'Unable to add service. Please try again.',
+    upgradetitle: 'Upgrade Your Lounge Experience',
+    upgradeintro: 'Get a relaxing ambiance, personalised service, exquisite dining at Plaza Premium First',
+    upgrade: translate('addOnsUpgrade'),
+    learnmore: translate('addOnsLearnMore'),
+    upgradeconfirmtitle: 'Smart choice!',
+    upgradeconfirm: 'You have chosen to upgrade to {name}.',
+    upgradeproceed: 'Please confirm to proceed.',
+    upgradefailed: 'An error occurred. Please try again.',
+  };
+}
 
 let count = 0;
 
@@ -50,11 +70,11 @@ function el(tag, className, text) {
  * @returns {Object<string, string>}
  */
 function readTexts(block) {
-  const texts = { ...TEXTS };
+  const texts = defaultTexts();
   [...block.children].forEach((row) => {
     const [keyCell, valueCell] = row.children;
     const key = keyCell?.textContent.trim().toLowerCase().replace(/\s+/g, '');
-    if (key in TEXTS && valueCell?.textContent.trim()) texts[key] = valueCell.textContent.trim();
+    if (key in texts && valueCell?.textContent.trim()) texts[key] = valueCell.textContent.trim();
   });
   return texts;
 }
@@ -84,10 +104,21 @@ export default function decorate(block) {
   title.id = `${uid}-title`;
   const list = el('ul', 'add-ons-list');
   list.setAttribute('aria-labelledby', title.id);
-  block.replaceChildren(title, list);
+  // the upgrades: their heading with its line, then the cards
+  const upgradesBox = el('section', 'add-ons-upgrades');
+  const upgradesTitle = el('h2', 'add-ons-upgrades-title', texts.upgradetitle);
+  upgradesTitle.id = `${uid}-upgrades-title`;
+  upgradesBox.setAttribute('aria-labelledby', upgradesTitle.id);
+  const upgradesList = el('ul', 'add-ons-upgrades-list');
+  upgradesBox.append(upgradesTitle, el('p', 'add-ons-upgrades-intro', texts.upgradeintro), upgradesList);
+  // the add-ons (their own panel on phones, as the source's) and the upgrades
+  const services = el('div', 'add-ons-services');
+  services.append(title, list);
+  block.replaceChildren(services, upgradesBox);
   wrapper.hidden = true;
 
   let items = [];
+  let upgrades = [];
   let start = '';
   let asked = 0;
 
@@ -235,6 +266,121 @@ export default function decorate(block) {
     });
   };
 
+  /**
+   * The source's upgrade confirmation: "Smart choice!", "You have chosen to upgrade to {lounge -
+   * product}. Please confirm to proceed.", Cancel and Confirm. Confirm: Book Your Visit saves the
+   * visit as the upgrade and loads the page again (`add-ons:upgrade`); without it on the page, the
+   * cart's lounge alone becomes the upgrade. In the block library, nothing is saved.
+   * @param {Object} item The upgrade
+   * @param {HTMLElement} trigger
+   */
+  const openUpgrade = (item, trigger) => {
+    const box = el('div', 'add-ons-confirm add-ons-upgrade-confirm');
+    const choice = [item.name, item.product].filter(Boolean).join(' - ');
+    const [before, after = ''] = texts.upgradeconfirm.split('{name}');
+    const message = el('p', 'add-ons-confirm-text');
+    message.append(before, el('strong', 'add-ons-confirm-choice', choice), after);
+    const error = el('p', 'add-ons-popup-error');
+    error.setAttribute('role', 'alert');
+    box.append(el('h2', '', texts.upgradeconfirmtitle), message, el('p', 'add-ons-confirm-text', texts.upgradeproceed), error);
+    const actions = el('div', 'add-ons-confirm-actions');
+    const cancel = button(translate('cartCancel'), 'button primary add-ons-cancel');
+    const yes = button(translate('cartConfirm'), 'button secondary add-ons-yes');
+    actions.append(cancel, yes);
+    box.append(actions);
+    openModal({
+      key: `${uid}-upgrade-${item.catalogueCode}-${Date.now()}`,
+      trigger,
+      content: () => Object.assign([box], { styles: ['add-ons-modal', 'add-ons-confirm-modal', 'add-ons-upgrade-modal'] }),
+    }).then((dialog) => {
+      cancel.addEventListener('click', () => dialog?.close());
+      yes.addEventListener('click', async () => {
+        error.textContent = '';
+        if (library) {
+          dialog?.close();
+          return;
+        }
+        yes.disabled = true;
+        const event = new CustomEvent('add-ons:upgrade', {
+          cancelable: true, detail: { catalogueCode: item.catalogueCode, upgrade: item },
+        });
+        document.dispatchEvent(event);
+        let result;
+        if (event.defaultPrevented && event.detail.result) {
+          // Book Your Visit: { ok } (it then loads the page again), or { ok: false, message }
+          result = await event.detail.result;
+        } else {
+          showLoader();
+          const saved = await upgradeLounge({ catalogueCode: item.catalogueCode, start });
+          hideLoader();
+          result = { ok: saved.status === 'updated' };
+          if (result.ok) dialog?.close();
+        }
+        yes.disabled = false;
+        if (!result?.ok) error.textContent = result?.message || texts.upgradefailed;
+      });
+    });
+  };
+
+  /**
+   * An upgrade's card, as the source's: the lounge's photo; its name with its location, and the
+   * price; the product; the lounge's features (the first five, "+N more"); Learn more (the
+   * lounge's description); Upgrade.
+   * @param {Object} item
+   * @param {number} index
+   * @returns {HTMLLIElement}
+   */
+  const upgradeCard = (item, index) => {
+    const li = el('li', 'add-ons-upgrade');
+    const photo = el('div', 'add-ons-upgrade-photo');
+    if (item.image) {
+      const img = el('img', 'add-ons-upgrade-image');
+      img.src = item.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.addEventListener('error', () => img.remove());
+      photo.append(img);
+    }
+    const body = el('div', 'add-ons-upgrade-body');
+    const top = el('div', 'add-ons-upgrade-top');
+    const name = el('h3', 'add-ons-upgrade-name', item.name);
+    if (item.place) name.append(el('span', 'add-ons-upgrade-place', item.place));
+    // (the price as the source's card: "HKD 1110.00", no thousands separator)
+    const price = Number.isFinite(item.price) ? item.price.toFixed(2) : '';
+    top.append(name, el('p', 'add-ons-upgrade-price', [item.currency, price].filter(Boolean).join(' ')));
+    body.append(top, el('p', 'add-ons-upgrade-product', item.product));
+    // the features under a dashed line (the line also without features, as the source's); the
+    // tags flow as words, a space apart
+    const features = el('div', 'add-ons-upgrade-features');
+    if (item.features.length) {
+      const tags = buildFeatures(item.features.map((label) => ({ label })), `${uid}-upgrade-${index}-features`);
+      [...tags.children].slice(1).forEach((tag) => tag.before(' '));
+      features.append(tags);
+    }
+    body.append(features);
+    if (item.description) {
+      const more = button(texts.learnmore, 'add-ons-upgrade-learn');
+      const details = el('div', 'add-ons-upgrade-description');
+      details.id = `${uid}-upgrade-${index}-details`;
+      details.hidden = true;
+      details.append(safeHtml(item.description, { blocks: true }));
+      more.setAttribute('aria-expanded', 'false');
+      more.setAttribute('aria-controls', details.id);
+      more.addEventListener('click', () => {
+        details.hidden = !details.hidden;
+        more.setAttribute('aria-expanded', String(!details.hidden));
+      });
+      body.append(more, details);
+    }
+    const choose = button(texts.upgrade, 'add-ons-upgrade-button');
+    choose.setAttribute('aria-label', `${texts.upgrade}: ${[item.name, item.product].filter(Boolean).join(' - ')}`);
+    choose.setAttribute('aria-haspopup', 'dialog');
+    choose.addEventListener('click', () => openUpgrade(item, choose));
+    body.append(choose);
+    li.append(photo, body);
+    return li;
+  };
+
   const render = () => {
     list.replaceChildren(...items.map((item) => {
       const added = inCart(item.catalogueCode);
@@ -249,14 +395,21 @@ export default function decorate(block) {
       li.append(text, b);
       return li;
     }));
-    wrapper.hidden = !items.length;
+    upgradesList.replaceChildren(...upgrades.map(upgradeCard));
+    services.hidden = !items.length;
+    upgradesBox.hidden = !upgrades.length;
+    wrapper.hidden = !items.length && !upgrades.length;
+    // (a cart change while the service is asked again: the buttons stay off)
+    if (block.getAttribute('aria-busy')) block.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   };
 
-  // the add-ons for the lounge visit (its start as chosen on the page): the latest answer shown
+  // the add-ons and upgrades for the lounge visit (its start as chosen on the page): the latest
+  // answer shown; the ones shown meanwhile wait (busy: their buttons off)
   const load = async () => {
     const line = lounge();
     if (!line) {
       items = [];
+      upgrades = [];
       render();
       return;
     }
@@ -264,15 +417,23 @@ export default function decorate(block) {
     const mine = asked;
     const cart = library ? fromPage?.cart : getCart();
     const request = addOnsRequest({ ...line, start: start || line.start }, cart);
+    block.setAttribute('aria-busy', 'true');
+    block.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     try {
       const found = await fetchAddOns(request);
       if (mine !== asked) return;
       // (per-person add-ons aren't shown yet)
-      items = found.filter((item) => !item.perPerson);
-    } catch {
+      items = found.addons.filter((item) => !item.perPerson);
+      ({ upgrades } = found);
+      if (upgrades.length) await loadPropertyCardStyles();
+    } catch (error) {
       if (mine !== asked) return;
+      // eslint-disable-next-line no-console
+      console.error('add-ons: the add-ons could not be read', error);
       items = [];
+      upgrades = [];
     }
+    block.removeAttribute('aria-busy');
     render();
   };
 
@@ -300,7 +461,11 @@ export default function decorate(block) {
       .then((json) => {
         if (!json || fromPage) return;
         const cart = readCart(json);
-        fromPage = { cart, line: cart.lines.find((l) => l.kind !== 'pass') };
+        const line = cart.lines.find((l) => l.kind !== 'pass');
+        // (the sample's visit tomorrow at its time: the service takes only a start to come)
+        const day = new Intl.DateTimeFormat('en-CA', { timeZone: line?.timeZone || undefined })
+          .format(new Date(Date.now() + 864e5));
+        fromPage = { cart, line: line && { ...line, start: `${day}${line.start.slice(10)}` } };
         load();
       })
       .catch(() => {});

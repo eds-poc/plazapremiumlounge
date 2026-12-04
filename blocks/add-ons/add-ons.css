@@ -4,7 +4,8 @@
    panel, outlined 150px pills. From 992px: "ADDITIONAL SERVICES" (12px/500 capitals over a black
    line), each add-on in its own pill-shaped row (16px/300), a black line under the list, an
    outlined Add pill (127px, 12px; from 1200px 180 x 33px, 14px). An add-on in the cart: its row
-   tinted, the name and "2x …" maroon, Remove (the same pill). */
+   tinted, the name and "2x …" maroon, Remove (the same pill). The panel is the add-ons' own
+   (.add-ons-services); the upgrades have theirs. */
 .add-ons {
   --add-ons-panel: var(--color-surface-warm);
   --add-ons-rule: 1px solid var(--color-text-strong);
@@ -19,13 +20,258 @@
   --add-ons-button-width-desktop: 180px;
   --add-ons-detail: var(--color-text-subtle);
 
+  /* the upgrade cards (PPL2 staging's: Plaza Premium First's green feature tags) */
+  --add-ons-upgrade-photo-ratio: 5 / 3;
+  --add-ons-upgrade-overlap: var(--spacing-6);
+  --add-ons-upgrade-gap: 14px;
+  --add-ons-upgrade-heading-line: 1.3;
+  --add-ons-upgrade-price-width: 80px;
+  --add-ons-upgrade-button-height: 33px;
+  --add-ons-upgrade-tag: color-mix(in srgb, var(--color-brand-first) 12%, transparent);
+  --add-ons-upgrade-photo-empty: color-mix(in srgb, var(--color-text-control) 3%, transparent);
+  --add-ons-upgrade-rule: 1px dashed var(--color-text-strong);
+
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body);
+}
+
+.add-ons .add-ons-services {
   margin: var(--spacing-bootstrap-3) calc(-1 * var(--spacing-6)) var(--spacing-6);
   padding: var(--spacing-6);
   border-radius: var(--radius-md);
   background-color: var(--add-ons-panel);
-  color: var(--color-text);
+}
+
+/* the upgrades, as PPL2 staging's "Upgrade Your Lounge Experience": the heading (20px/500 maroon,
+   1.3) with its line (14px/300), then the cards, stacked on phones and three side by side from
+   576px, 14px apart, each as tall as its content. Phones: a square warm grey panel of their own,
+   the screen's width, 16px under the add-ons' one. A card (white behind its round corners): its
+   photo (5:3 plus 8px, from the top left; 12px round), a warm grey body over its foot (bottom 12px
+   round): the name (14px/300) with its location (12px/300), the price (12px/500, 80px, at the
+   right); the product (10px/500 capitals); a dashed line, then the lounge's features (the property
+   cards' tags, green, flowing as words); Learn more (12px/500, underlined; the description 10px
+   under it); Upgrade (a filled 33px pill, no hover change). */
+.add-ons .add-ons-upgrades {
+  margin: var(--spacing-bootstrap-3) calc(-1 * var(--spacing-6)) var(--spacing-6);
+  padding: var(--spacing-6);
+  background-color: var(--add-ons-panel);
+}
+
+.add-ons .add-ons-upgrades[hidden],
+.add-ons .add-ons-services[hidden] {
+  display: none;
+}
+
+.add-ons .add-ons-upgrades-title {
+  margin: 0;
+  color: var(--color-brand-primary-action);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--add-ons-upgrade-heading-line);
+}
+
+.add-ons .add-ons-upgrades-intro {
+  margin: 0 0 var(--spacing-8);
+  color: var(--color-brand-primary-action);
   font-size: var(--font-size-sm);
-  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-light);
+  line-height: var(--add-ons-upgrade-heading-line);
+}
+
+.add-ons .add-ons-upgrades-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: var(--spacing-9) var(--add-ons-upgrade-gap);
+  margin: 0 0 var(--spacing-9);
+  padding: 0;
+  list-style: none;
+}
+
+.add-ons .add-ons-upgrade {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background-color: var(--color-background);
+  color: var(--color-text-control);
+
+  /* the property cards' feature tags (styles/property-card.css), green as Plaza Premium First's */
+  --property-card-tag-bg: var(--add-ons-upgrade-tag);
+  --property-card-accent: var(--color-brand-first);
+  --property-card-action: var(--color-brand-first);
+  --property-card-tag-size: 9px;
+  --property-card-tag-padding: 6px 12px;
+  --property-card-tag-row-gap: var(--spacing-2);
+  --property-card-tag-spacing: var(--letter-spacing-label);
+  --property-card-more-width: 300px;
+  --property-card-more-shadow: 0 6px 15px -6px rgb(0 0 0 / 20%);
+  --property-card-arrow: 6px;
+  --property-card-check-width: 10.5px;
+  --property-card-check-height: 12px;
+}
+
+.add-ons .add-ons-upgrade-photo {
+  position: relative;
+  box-sizing: content-box;
+  aspect-ratio: var(--add-ons-upgrade-photo-ratio);
+  overflow: hidden;
+  padding-top: var(--spacing-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--add-ons-upgrade-photo-empty);
+}
+
+.add-ons .add-ons-upgrade-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+.add-ons .add-ons-upgrade-body {
+  flex: 1;
+  margin-top: calc(-1 * var(--add-ons-upgrade-overlap));
+  padding: calc(var(--spacing-6) + var(--add-ons-upgrade-overlap)) var(--spacing-6) var(--spacing-6);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background-color: var(--color-surface-warm);
+}
+
+.add-ons .add-ons-upgrade-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--spacing-6);
+}
+
+.add-ons .add-ons-upgrade-name {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-light);
+  line-height: var(--line-height-heading);
+}
+
+.add-ons .add-ons-upgrade-place {
+  display: block;
+  font-size: var(--font-size-xs);
+}
+
+.add-ons .add-ons-upgrade-price {
+  width: var(--add-ons-upgrade-price-width);
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-align: end;
+}
+
+.add-ons .add-ons-upgrade-product {
+  margin: 0 0 var(--spacing-2);
+  padding-bottom: var(--spacing-2);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.add-ons .add-ons-upgrade-features {
+  padding-top: var(--spacing-4);
+  border-top: var(--add-ons-upgrade-rule);
+}
+
+/* the tags as inline words (a space apart, 5px under each line), as the source's */
+.add-ons .add-ons-upgrade .property-card-features {
+  display: block;
+  margin: 0 0 var(--spacing-bootstrap-3);
+  padding: 0 0 var(--spacing-4);
+}
+
+.add-ons .add-ons-upgrade .property-card-features > li {
+  display: inline-block;
+  margin-bottom: var(--spacing-2);
+  vertical-align: baseline;
+}
+
+.add-ons .add-ons-upgrade .property-card-more .property-card-tag {
+  margin: 0;
+  text-align: start;
+}
+
+.add-ons .add-ons-upgrade-learn {
+  display: block;
+  width: 100%;
+  margin: var(--spacing-2) 0 var(--spacing-4);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* the description as the source's one paragraph: 10px, 20px under it */
+.add-ons .add-ons-upgrade-description {
+  margin-bottom: var(--spacing-7);
+  font-size: var(--font-size-2xs);
+}
+
+.add-ons .add-ons-upgrade-description[hidden] {
+  display: none;
+}
+
+.add-ons .add-ons-upgrade-description :is(p, h4) {
+  margin: 0 0 var(--spacing-7);
+  font-size: inherit;
+}
+
+.add-ons .add-ons-upgrade-description > :last-child {
+  margin-bottom: 0;
+}
+
+.add-ons .add-ons-upgrade-description a {
+  color: var(--color-brand-primary);
+}
+
+/* (inline-block, 100% wide, as the source's: its 5px above adds to Learn more's 10px) */
+.add-ons .add-ons-upgrade-button {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--add-ons-upgrade-button-height);
+  margin: var(--spacing-2) 0 0;
+  padding: var(--spacing-2) var(--spacing-7);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-light);
+  line-height: var(--line-height-relaxed);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.add-ons .add-ons-upgrade-button:focus-visible,
+.add-ons .add-ons-upgrade-learn:focus-visible {
+  outline: 0;
+  box-shadow: var(--shadow-focus);
+}
+
+/* while the service is asked again (another date or time): the shown ones wait */
+.add-ons[aria-busy='true'] :is(.add-ons-list, .add-ons-upgrades-list) {
+  opacity: 0.5;
+}
+
+.add-ons[aria-busy='true'] button {
+  cursor: progress;
 }
 
 /* the pop-ups open outside the block (the site's dialog in the page's body): their own variables.
@@ -284,7 +530,98 @@ dialog.modal.add-ons-modal .modal-header {
   margin: 0;
 }
 
+/* the upgrade's confirmation, as PPL2 staging's: 500px from 576px (the screen less 15px each side
+   on phones); "Smart choice!" (20px/500) in the bar; the text left, a blank line between its two
+   lines, 30px above the buttons; Cancel (outlined, 15px/500, up to 240px) and Confirm (filled,
+   14px, at least 120px) side by side, centred, stacked when they don't fit; each fills in the other
+   one's colours on hover */
+dialog.modal.add-ons-upgrade-modal {
+  --add-ons-popup-width: 500px;
+  --add-ons-upgrade-cancel-width: 240px;
+  --add-ons-upgrade-confirm-width: 120px;
+  --add-ons-upgrade-cancel-radius: 24px;
+  --add-ons-upgrade-cancel-size: 15px;
+  --add-ons-upgrade-title-line: 1.3;
+
+  width: calc(100% - 2 * var(--spacing-6));
+}
+
+dialog.modal.add-ons-upgrade-modal .modal-header {
+  justify-content: space-between;
+}
+
+dialog.modal.add-ons-upgrade-modal .modal-header .modal-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--add-ons-upgrade-title-line);
+}
+
+.add-ons-upgrade-modal .add-ons-upgrade-confirm {
+  text-align: start;
+}
+
+.add-ons-upgrade-modal .add-ons-confirm-text + .add-ons-confirm-text {
+  margin-top: 1lh;
+}
+
+.add-ons-confirm-modal .add-ons-upgrade-confirm .add-ons-confirm-actions {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--spacing-2);
+  margin-top: var(--spacing-9);
+}
+
+.add-ons-confirm-modal .add-ons-upgrade-confirm .add-ons-confirm-actions .button {
+  box-sizing: border-box;
+  margin: 0 0 var(--spacing-6);
+  padding: var(--spacing-2) var(--spacing-7);
+  border: 1px solid transparent;
+  line-height: var(--line-height-relaxed);
+  text-transform: capitalize;
+}
+
+.add-ons-confirm-modal .add-ons-upgrade-confirm .add-ons-confirm-actions .add-ons-cancel {
+  width: 100%;
+  max-width: var(--add-ons-upgrade-cancel-width);
+  border-color: var(--color-brand-primary);
+  border-radius: var(--add-ons-upgrade-cancel-radius);
+  background-color: var(--color-background);
+  color: var(--color-brand-primary);
+  font-size: var(--add-ons-upgrade-cancel-size);
+  font-weight: var(--font-weight-medium);
+}
+
+.add-ons-confirm-modal .add-ons-upgrade-confirm .add-ons-confirm-actions .add-ons-cancel:hover {
+  border-color: var(--color-background);
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+}
+
+.add-ons-confirm-modal .add-ons-upgrade-confirm .add-ons-confirm-actions .add-ons-yes {
+  min-width: var(--add-ons-upgrade-confirm-width);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-brand-primary-action);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.add-ons-confirm-modal .add-ons-upgrade-confirm .add-ons-confirm-actions .add-ons-yes:hover {
+  border-color: var(--color-brand-primary);
+  background-color: var(--color-background);
+  color: var(--color-brand-primary);
+}
+
+.add-ons-confirm-modal .add-ons-upgrade-confirm .add-ons-confirm-actions .add-ons-yes:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 @media (width >= 576px) {
+  .add-ons .add-ons-upgrades-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   dialog.modal.add-ons-modal {
     width: min(var(--add-ons-popup-width), calc(100% - 2 * var(--spacing-3)));
   }
@@ -294,10 +631,19 @@ dialog.modal.add-ons-modal .modal-header {
    (150px), the names #333, as the source's */
 @media (width >= 768px) {
   .add-ons {
+    font-size: var(--font-size-md);
+  }
+
+  .add-ons .add-ons-services,
+  .add-ons .add-ons-upgrades {
     margin: var(--spacing-bootstrap-3) 0 var(--spacing-9);
     padding: var(--spacing-7) 0;
     background: none;
-    font-size: var(--font-size-md);
+  }
+
+  /* (the tags' bottom space only on phones) */
+  .add-ons .add-ons-upgrade .property-card-features {
+    padding-bottom: 0;
   }
 
   .add-ons .add-ons-list {
@@ -318,7 +664,7 @@ dialog.modal.add-ons-modal .modal-header {
 /* from 992px: the rows as pills, a black line under the list, the Add pill 127px (12px) to
    1199px and 180 x 33px (14px) from 1200px, as the source's */
 @media (width >= 992px) {
-  .add-ons {
+  .add-ons .add-ons-services {
     padding: 0;
     border-radius: 0;
   }
@@ -364,6 +710,10 @@ dialog.modal.add-ons-modal .modal-header {
 }
 
 @media (width >= 1200px) {
+  .add-ons .add-ons-upgrades {
+    padding: 0;
+  }
+
   .add-ons .add-ons-item-button {
     min-width: var(--add-ons-button-width-desktop);
     height: var(--add-ons-button-height-desktop);

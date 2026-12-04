@@ -66,7 +66,10 @@ their details, as on the source (its server fills the form for a member). Nothin
 - Above a lounge's name, the **Departures / Arrivals badge**, as the source's: a burgundy pill with
   a plane and "DEPARTURES LOUNGE" (or "ARRIVALS LOUNGE"), from the words in the lounge's location
   ("Near Gate 1, Departures, …"): departure, 出境, 離境, 离境, 出発 or partida make it Departures;
-  otherwise arrival, 入境, 到着 or chegada make it Arrivals; neither, no badge. Its tip ("Located
+  otherwise arrival, 入境, 到着 or chegada make it Arrivals. A location with neither (e.g. Plaza
+  Premium First's "Near Gate 1, East Hall", after an upgrade) takes the side from the booking
+  system's note on the lounge ("… the restricted area of the Departures Level …"), when the note
+  names one side only; otherwise, no badge. Its tip ("Located
   after security & immigration …") shows on hover, keyboard focus or a click, to its right (above
   it up to 480px); a second click, a click elsewhere or Escape hides it. The labels and tips are
   the source's in each language (`cartBadge…` in `scripts/i18n.js`). On the source a Tag Manager

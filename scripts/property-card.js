@@ -85,12 +85,13 @@ function placePanel(item, toggle, panel) {
 }
 
 /**
- * The feature tags: the first five, then a "+N more" button that shows the others.
+ * The feature tags: the first five, then a "+N more" button that shows the others (also Add-ons'
+ * upgrade cards; styles/property-card.css, its variables on the card).
  * @param {Object[]} features
  * @param {string} id A unique id for the other features
  * @returns {HTMLElement}
  */
-function buildFeatures(features, id) {
+export function buildFeatures(features, id) {
   const list = el('ul', 'property-card-features');
   features.slice(0, VISIBLE_TAGS).forEach((f) => list.append(el('li', 'property-card-tag', f.label)));
   const rest = features.slice(VISIBLE_TAGS);

@@ -268,10 +268,14 @@ function readLine(p) {
     // applied promo code's (as `total`, the line's: its quantity included)
     outletId: text(p?.lmsOutletCode),
     // the lounge's codes (Book Your Visit's add-ons request; the property also for the listings'
-    // lounges in the cart): its property and service
+    // lounges in the cart): its property, service and location (the airport's LCTN code)
     propertyCode: text(p?.propertyCode),
     serviceCode: text(p?.serviceCode),
+    locationCode: text(p?.locationCode),
     locationName: text(p?.locationName),
+    // the booking system's note on the lounge ("located in the restricted area of the Departures
+    // Level …"): the Departures / Arrivals badge when the location doesn't say (booking-summary.js)
+    note: text(p?.disclaimer),
     iataCode: text(p?.iataCode),
     timeZone: readTimeZone(text(p?.timeZone)) || '',
     category: text(p?.serviceDisplayName),
@@ -895,6 +899,22 @@ function updateLoungeLine(change, what) {
  */
 export function updateLounge({ start }) {
   return updateLoungeLine((line) => ({ ...line, start }), 'the visit');
+}
+
+/**
+ * Upgrades the cart's lounge visit (Book Your Visit's upgrades): its product becomes the upgrade's
+ * catalogue code (another lounge or a longer stay), with the visit's guests and add-ons kept, and
+ * its start the one given (else kept), as the booking system takes it (one PUT; it prices the
+ * guests itself).
+ * @param {{catalogueCode: string, start?: string}} upgrade
+ * @returns {Promise<{status: 'updated'|'failed'|'absent', cart?: Object, error?: Error}>}
+ */
+export function upgradeLounge({ catalogueCode, start = '' }) {
+  const code = text(catalogueCode);
+  if (!code) return Promise.resolve({ status: 'failed', error: new Error('no catalogue code') });
+  return updateLoungeLine((line) => ({
+    ...line, catalogueCode: code, start: text(start) || line.start,
+  }), 'the upgrade');
 }
 
 /**
