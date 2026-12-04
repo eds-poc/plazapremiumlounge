@@ -25,19 +25,6 @@ line, DELETE. It covers:
 - `?selectedPassID=`, the currency (the session's, a cart of passes converted, a lounge's not), the
   other languages (live's Add to Cart and Add More), axe
 
-`node login-only-pass.test.mjs` — passes only for members (13 checks), on the passes page with
-`fixtures/passes.json`'s Global 5-Visit Pass marked `isStLoginMandatory` and the cart API emulated
-as in passes.test.mjs (its lines carry the flag), with the rule the cart API is to have: a call
-without a login takes the login-only passes out. A login is a stand-in token, stored as the login
-form stores it before its reload.
-- Learn more of a login-only pass: the dark pop-up, "Exclusive To Smart Traveller Only".
-- A guest: the login modal (from a card, and from Learn more), nothing added; closed, the pass
-  forgotten; logged in after it, the pass in and the mini cart open.
-- Logged in: added at once; a member's cart calls carry the login. Another pass (no flag): no
-  login asked.
-- Logout: one GET without the login (no PUT or DELETE from the site); the cart then has only the
-  other pass, or comes back empty and is forgotten; an expired login on page load does the same.
-
 `node embed-pass.test.mjs [width]` — a campaign page's own Add to Cart (22 checks: 11 at each of
 1440 and 375). Beyond The Event's pass cards (an Embed Code block's script) call the source's global
 `AddToCart(button, catalogueCode, …)`, which `scripts/scripts.js` provides. The cart API is routed
