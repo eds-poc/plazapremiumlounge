@@ -32,5 +32,6 @@ and the button on the right, as on the Update Profile page.
 
 ## Look
 
-The site's filled maroon pill button, 20px capitals, centred in its column. On phones it sits
-under the Side Nav's tabs. Nothing else about it is authorable.
+The site's standard filled maroon button (14px), in capitals, as on the source. From 768px it
+starts at the middle of the column beside the Side Nav, a little below the Side Nav's top; on
+phones it's centred under the Side Nav's tabs. Nothing else about it is authorable.
