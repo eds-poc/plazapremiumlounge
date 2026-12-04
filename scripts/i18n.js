@@ -546,7 +546,7 @@ const TEXTS = {
   quickBuyAddMore: {
     en: 'Add More', zh: '新增更多', 'zh-HK': '新增更多', ja: 'さらに追加', pt: 'Adicionar Mais',
   },
-  // (a pass only for Smart Traveller members: its Learn more pop-up's Add to Cart)
+  // (a members-only pass's Learn more button)
   passExclusiveSt: {
     en: 'Exclusive To Smart Traveller Only',
     zh: '仅限 Smart Traveller 会员',

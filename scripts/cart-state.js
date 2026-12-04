@@ -24,8 +24,7 @@ const DATA_LIFETIME_MS = 2 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // what earlier versions kept (the cookie and the data in localStorage), moved once
 const OLD_COOKIE = 'cartid';
-// a product waiting for its visitor to log in (a pass only for members: scripts/mini-cart.js
-// addAndShow), in this tab, through the login's page reload; forgotten after this long
+// a pass waiting for a login (this tab, through the login's reload), and for how long
 const AFTER_LOGIN_KEY = 'ppl-cart-after-login';
 const AFTER_LOGIN_MS = 15 * 60 * 1000;
 

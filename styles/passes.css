@@ -132,11 +132,9 @@ dialog.modal.pass-modal .pass-modal-add {
   width: 100%;
 }
 
-/* a pass only for Smart Traveller members (scripts/passes.js openPassDetails), as the source's: the
-   dark navy panel, white text, no dashed line, and the teal button ("Exclusive To Smart Traveller
-   Only"); hovered, the button inverts to white, as the site's primary button */
+/* a members-only pass (isStLoginMandatory): the source's dark pop-up */
 dialog.modal.pass-modal-exclusive {
-  /* (the source pop-up's navy and teal) */
+  /* (the source's navy and teal) */
   --pass-modal-exclusive-bg: #002639;
   --pass-modal-exclusive-button: #005270;
 }
@@ -145,8 +143,7 @@ dialog.modal.pass-modal-exclusive .modal-content {
   background-color: var(--pass-modal-exclusive-bg);
 }
 
-/* (the source's spacing: more room above the name and under the button, and the dashed line's room
-   between the points and the description) */
+/* (the source's spacing) */
 dialog.modal.pass-modal-exclusive .pass-modal-info {
   padding: var(--spacing-12) var(--spacing-7) var(--spacing-10);
   color: var(--color-text-inverse);
@@ -156,7 +153,7 @@ dialog.modal.pass-modal-exclusive .pass-modal-head {
   margin-bottom: calc(2 * var(--spacing-7));
 }
 
-/* (the description's own room above the button, whether it's paragraphs or plain text) */
+/* (room above the button, for paragraphs or plain text) */
 dialog.modal.pass-modal-exclusive .pass-modal-description {
   margin-bottom: var(--spacing-7);
 }
@@ -168,7 +165,6 @@ dialog.modal.pass-modal-exclusive .pass-modal-description > :last-child {
 dialog.modal.pass-modal-exclusive button.button.primary.pass-modal-add {
   border-color: var(--pass-modal-exclusive-button);
   background-color: var(--pass-modal-exclusive-button);
-  color: var(--color-text-inverse);
 }
 
 dialog.modal.pass-modal-exclusive button.button.primary.pass-modal-add:is(:hover, :focus-visible) {

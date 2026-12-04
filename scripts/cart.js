@@ -5,12 +5,11 @@
  * booking system's cart API makes a cart with the products (POST), reads it back (GET), replaces
  * its products (PUT: how a pass joins a cart, one more of it is counted, or a line goes) and
  * deletes it (DELETE: taking out its last line). The cart's id and a summary are kept by
- * cart-state.js. Every call carries the visitor's login while there's one (the cart API takes the
- * passes only for members out of a cart a guest reads: see fetchJson).
+ * cart-state.js.
  */
 import { getMetadata } from './aem.js';
 // eslint-disable-next-line import/no-cycle
-import { getToken, isTokenValid } from './auth.js';
+import { getToken, isLoggedIn } from './auth.js';
 import apiUrl from './endpoints.js';
 import {
   DAY_MINUTES, chooseSlot, nextDay, nowAt, readTimeZone, toStartDateTime, toTime,
@@ -51,23 +50,20 @@ function apiLanguage() {
 }
 
 /**
- * The visitor's login for a cart call (`Authorization: Bearer <jwt>`), or none for a guest (no
- * token, or one that isn't valid any more). The cart API keeps a cart's passes only for members
- * (isStLoginMandatory) for a call with a login, and takes them out of a guest's: so a member's
- * cart keeps them, and the cart read on logout (scripts/auth.js) comes back without them.
+ * The visitor's login for cart calls (the cart API keeps members-only passes only with it); none
+ * for a guest.
  * @returns {Object<string, string>}
  */
 function loginHeader() {
-  const token = getToken();
-  return token && isTokenValid(token) ? { Authorization: `Bearer ${token}` } : {};
+  return isLoggedIn() ? { Authorization: `Bearer ${getToken()}` } : {};
 }
 
 /**
  * Fetches the cart service's JSON (a POST with `body`, or `method` with it: PUT; or `method`
- * alone, e.g. DELETE), with the visitor's login (loginHeader), giving up after the timeout. A
- * failure (HTTP, network, not JSON, or the service's error object: `{ errorCode, message }`, or
- * nested as `{ error: { … } }`) rejects with an Error carrying `status` and the service's error as
- * `service`.
+ * alone, e.g. DELETE), with the visitor's login, giving up after
+ * the timeout. A failure (HTTP, network, not JSON, or the service's error object: `{ errorCode,
+ * message }`, or nested as `{ error: { … } }`) rejects with an Error carrying `status` and the
+ * service's error as `service`.
  * @param {URL} url
  * @param {Object} [body]
  * @param {string} [method]
