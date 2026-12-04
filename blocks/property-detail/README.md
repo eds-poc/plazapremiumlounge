@@ -111,6 +111,19 @@ shared. Lounge cards in the [Property List](../property-list/README.md) link her
   "Loading…" and the fields are disabled. Changing the date or time asks again (the drop-downs say
   "Loading…" meanwhile), keeping the visitor's choice when it's still offered. Durations are listed shortest first. Service names follow the page language;
   the durations' names are English only (the service has no translations).
+- **Rooms** (a service booked by the room, e.g. Private Resting Area: the services data's
+  `serviceType` NAPROOM), as PPL2 staging's: a Rooms drop-down (1, 2 or 3, 1 chosen) after
+  Service Details. Any other service hides it and sets it back to 1.
+  - **The guests** fit the rooms, from the product's own limits (`additionalParams`: `maxAdults`,
+    `maxChildrens`, `maxOccupancy`, `minOccupancy`, each per room, times the rooms). For Private
+    Resting Area (Double) – 3 Hours (1 guest a room): 1 room takes 1 adult, 2 rooms 2 guests, 3
+    rooms 3, with at least one adult. The + buttons stop there, and fewer rooms take the guests
+    down with them.
+  - **Too few guests** for the rooms (each room's `minOccupancy`): Get Price shows "Please choose
+    at least 3 guest(s) for 3 room(s)." under Rooms, and asks for no price.
+  - **The price:** the price service prices one room (a unit, for one guest; it takes no room
+    count), so Get Price asks for one room and shows it times the rooms. Reserve Now puts the
+    rooms in the cart as the line's quantity (the cart charges a unit times the quantity).
 - **Get Price** asks the price service for the chosen service, duration, guests, start and promo
   code, and shows the price as the source: "Subtotal", the price before a discount struck through
   (when there's one), and the price, with **Reserve Now** in place of Get Price. Any change to the
