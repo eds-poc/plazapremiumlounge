@@ -44,13 +44,13 @@ const BOOKING_ENDPOINTS = {
   countries: '/api/v1/web/ppg-app/GetCountries',
   // the login modal's submit (POST, JSON: username, password); the JWT in the answer's headers
   login: '/api/v1/web/ppg-app/Login',
+  // the Signup Form submit (account registration; POST, JSON: blocks/signup-form payload())
+  signUp: '/api/v1/web/ppg-app/Register',
 };
 
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
   properties: '/api/v1/web/app_demo/GetAllProperties',
-  // the Signup Form submit (account registration)
-  signUp: '/api/v1/web/app_demo/Register',
   // the Newsletter submit: a placeholder path until the newsletter API exists
   newsletter: '/api/v1/web/app_demo/Newsletter',
   // the Contact Form submit: a placeholder path until the contact API exists

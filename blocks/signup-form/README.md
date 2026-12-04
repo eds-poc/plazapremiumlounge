@@ -51,6 +51,27 @@ redirect to the confirmation page (`sign-up-successful-page` in the visitor's la
 | submit | Create Account |  |  |  |
 | error | Sorry, we couldn't create your account. Please try again. |  |  |  |
 
+## The Register API
+
+`POST https://1074235-ppginternal-stage.adobeioruntime.net/api/v1/web/ppg-app/Register`
+(`signUp` in `scripts/endpoints.js`), every value a string (`payload()` in `signup-form.js`):
+
+```json
+{
+  "userName": "john.doe@example.com", "email": "john.doe@example.com",
+  "confirmEmail": "john.doe@example.com", "password": "…", "confirmPassword": "…",
+  "firstName": "John", "lastName": "Doe", "salutation": "Mr", "countryOfResidence": "22",
+  "countryPhoneCode": "91", "phone": "9876543210", "isAgree": "true", "isGDPR": "true",
+  "isReceivePromotion": "false", "channel": "ibe-ppl"
+}
+```
+
+- `userName` and `email` are the Email Address; `salutation` the Title's value; `countryOfResidence`
+  the country's id; `countryPhoneCode` the dial code's digits; `isGDPR` follows `isAgree`.
+- `email`, `confirmEmail` and `confirmPassword` are required by the API (it answers "Email and
+  confirm email do not match" or "Password and confirm password do not match" without them).
+- A refusal, `{ error: { code, message, details } }`, shows its `message` at the top of the form.
+
 ## Look and behaviour
 
 Fields side by side from 992px (Title alone, First Name starting a new row), one column below.

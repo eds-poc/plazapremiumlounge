@@ -1160,7 +1160,8 @@ function fieldSettings(field, cells) {
  *   or `{ key }` for the token's key in the data; default `h-captcha-response`), `datePicker`
  *   (`{ build, format }`: scripts/date-picker.js and the date's format, for date fields with
  *   `picker`), `onSubmit` (a function given the valid form's values and the form, instead of the
- *   action: it may answer a message to show, or a Promise of one), `quietEmpty` (true: an empty
+ *   action: it may answer a message to show, or a Promise of one), `payload` (a function given
+ *   the values, answering the request body to post instead of them), `quietEmpty` (true: an empty
  *   field left shows no message until the submit)
  * @returns {{form: HTMLFormElement, intro: HTMLElement|null}}
  */
@@ -1327,7 +1328,8 @@ export function buildForm(block, definition) {
       const res = await fetch(url, {
         method: definition.method || 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(values),
+        // the block's own request body from the values (`payload`), else the values as they are
+        body: JSON.stringify(definition.payload ? definition.payload(values) : values),
       });
       let data = null;
       try {
@@ -1341,7 +1343,11 @@ export function buildForm(block, definition) {
         showApiErrors(form, data);
         // a captcha token works once
         captcha?.reset();
-        const errorMessage = data?.serviceResponseMsg || data?.message || texts.error || translate('formError');
+        // the ppg-app APIs' refusal: { error: { code, message, details: { downstreamMessage } } }
+        const refusal = data?.error && typeof data.error === 'object' ? data.error : null;
+        const errorMessage = data?.serviceResponseMsg || data?.message
+          || refusal?.details?.downstreamMessage || refusal?.message
+          || texts.error || translate('formError');
         showStatus(errorMessage);
         const code = Number(data?.serviceResponseCode) || res.status;
         form.dispatchEvent(new CustomEvent('forms:error', { bubbles: true, detail: { status: code, data, form } }));
@@ -1353,7 +1359,8 @@ export function buildForm(block, definition) {
           },
         ]);
         // and GA4's all_error, with the API's own code when it gives one
-        trackAllError(errorMessage, data?.errorCode || data?.serviceResponseCode || '');
+        trackAllError(errorMessage, data?.errorCode || data?.serviceResponseCode
+          || refusal?.details?.downstreamCode || refusal?.code || '');
         return;
       }
       form.dispatchEvent(new CustomEvent('forms:success', { bubbles: true, detail: { data, values, form } }));
