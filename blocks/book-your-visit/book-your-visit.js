@@ -6,7 +6,9 @@ import {
 import { buildBadge, buildSummaryBox, loungeSide } from '../../scripts/booking-summary.js';
 import { formatAmount, formatCartDate, formatGuests } from '../../scripts/cart-summary.js';
 import { getCart, getCartId, onCartChange } from '../../scripts/cart-state.js';
-import { readCart, refreshCart, updateLounge } from '../../scripts/cart.js';
+import {
+  readCart, refreshCart, updateLounge, upgradeLounge,
+} from '../../scripts/cart.js';
 import buildDatePicker from '../../scripts/date-picker.js';
 import apiUrl from '../../scripts/endpoints.js';
 import { DEFAULT_SITE, getSiteFolder, translate } from '../../scripts/i18n.js';
@@ -450,6 +452,32 @@ export default function decorate(block) {
     showLoader();
     window.location.assign(checkoutUrl());
   };
+
+  // an upgrade confirmed in the Add-ons block (the source's upgradeproduct): a bookable time, then
+  // the visit saved as the upgrade (its date and time with it), then the checkout; the answer
+  // ({ ok } or { ok: false, message }) goes back to the block's confirmation
+  document.addEventListener('add-ons:upgrade', (e) => {
+    if (inLibrary() || !line || !e.detail?.catalogueCode) return;
+    e.preventDefault();
+    e.detail.result = (async () => {
+      first = firstSlot(lounge.timeZone || line.timeZone, lounge.leadMinutes);
+      if (!time) return { ok: false, message: texts.notimeslot };
+      if (!bookable(date, time, first)) {
+        choose(date);
+        return { ok: false, message: texts.leadtime };
+      }
+      showLoader();
+      const result = await upgradeLounge({
+        catalogueCode: e.detail.catalogueCode, start: toStartDateTime(date, time),
+      });
+      if (result.status !== 'updated') {
+        hideLoader();
+        return { ok: false, message: texts.error };
+      }
+      window.location.assign(checkoutUrl());
+      return { ok: true };
+    })();
+  });
 
   // the page's back title: the lounge's page, with the visit (as the source's)
   const linkBack = () => {

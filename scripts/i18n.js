@@ -698,6 +698,13 @@ const TEXTS = {
   cartConfirm: {
     en: 'Confirm', zh: '确认', 'zh-HK': '確認', ja: '確認', pt: 'Confirmar',
   },
+  // Book Your Visit's upgrade cards (the source's texts: its add-on and upgrade modal's)
+  addOnsUpgrade: {
+    en: 'Upgrade', zh: '升级', 'zh-HK': '升級', ja: 'アップグレード', pt: 'Upgrade',
+  },
+  addOnsLearnMore: {
+    en: 'Learn more', zh: '了解更多', 'zh-HK': '了解更多', ja: '詳しくはこちら', pt: 'Saiba mais',
+  },
   // a lounge's add-ons (the source's View more options; waiting for the add-ons API)
   cartViewMoreOptions: {
     en: 'View more options', zh: '查看更多选项', 'zh-HK': '查看更多選項', ja: 'その他のオプションを見る', pt: 'Ver mais opções',

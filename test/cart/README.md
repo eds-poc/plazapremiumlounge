@@ -81,16 +81,24 @@ Set `AXE_CORE` for the axe check.
 - 375: over the Book Your Visit dialog, which stays open after ✕ (Checkout Cart, and a failed
   add). axe.
 
-`node book-your-visit.test.mjs` — the Book Your Visit page and its Add-ons (35 checks), on the
+`node book-your-visit.test.mjs` — the Book Your Visit page and its Add-ons (51 checks), on the
 local `/{lang}/book-your-visit` pages (`BW_HOST` with local content). The cart service is routed
-(the lounge fixture a week ahead, the add-on lines the PUTs give it); the add-ons are the sample
-answer (`blocks/add-ons/sample-add-ons.json`). Set `AXE_CORE` for the axe checks.
+(the lounge fixture a week ahead, the add-on lines the PUTs give it); the add-ons API is routed with
+its real answer for a Hong Kong lounge (`fixtures/add-ons-list.json`, asked for PRPRTY813; read as
+the booked PRPRTY816 unless a check needs it as asked). Set `AXE_CORE` for the axe checks.
 - The page at 1440: its blocks, the lounge and badge, Date and Time from the cart, the locked
   fields, the authored labels, the back arrow (the lounge page with the visit), the Booking
   Summary, the add-ons under the form; no page errors.
 - An add-on: its pop-up (the booked lounge's price, 1 to the maximum), Add (one PUT with the lounge
   and the add-on), the added row and the summary's Additional Services, the count; Remove (the
   confirmation, a PUT with the lounge alone). XO Sauce: the first lounge in stock's price.
+- The add-ons API: the request (the cart's codes, the start, the guests), the stock (the maximum
+  under the product's; not available or out of stock: not shown), nothing to offer, its refusals
+  (DCPE002 as a 200, DCPE090 as a 400: one call), a passing 400 (asked once more), down (no space
+  taken), a time change (busy, then the new answer; a time chosen again not asked again).
+- The upgrade card (the lowest price plan, the lounge, its features, Learn more), Upgrade → "Smart
+  choice!" → Cancel (nothing) / Confirm (one PUT: the upgrade's code, the chosen time, the add-on
+  kept; then the checkout); a failed upgrade.
 - A time change (the add-ons asked again), Check Out after it (a PUT with the new start) and
   without one (no PUT); a failed save; a failed add; today's first bookable time (now + an hour +
   15 minutes, onto the next half hour, at the lounge).

@@ -19,6 +19,13 @@
   --add-ons-button-width-desktop: 180px;
   --add-ons-detail: var(--color-text-subtle);
 
+  /* the upgrade cards (the source's Plaza Premium First cards: green feature tags) */
+  --add-ons-upgrade-photo-ratio: 8 / 5;
+  --add-ons-upgrade-overlap: var(--spacing-6);
+  --add-ons-upgrade-gap: var(--spacing-6);
+  --add-ons-upgrade-button-height: 33px;
+  --add-ons-upgrade-tag: color-mix(in srgb, var(--color-brand-first) 12%, transparent);
+
   margin: var(--spacing-bootstrap-3) calc(-1 * var(--spacing-6)) var(--spacing-6);
   padding: var(--spacing-6);
   border-radius: var(--radius-md);
@@ -26,6 +33,223 @@
   color: var(--color-text);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-body);
+}
+
+/* the upgrades, as the source's "Upgrade Your Lounge Experience": the heading (20px/500 maroon)
+   with its line (14px/300), then the cards, stacked on phones and three side by side from 576px.
+   A card: the lounge's photo (12px round), a warm grey body over its foot (bottom 12px round): the
+   name (14px/300) with its location (12px/300) and the price (12px/500) at the right, the product
+   (10px/500 capitals), the lounge's features (the property cards' tags, green), Learn more
+   (12px/500, the lounge's description under it), Upgrade (a filled 33px pill). On phones the
+   section leaves the add-ons' grey panel (white, the screen's width less the margins). */
+.add-ons .add-ons-upgrades {
+  margin: var(--spacing-9) calc(-1 * var(--spacing-6)) calc(-1 * var(--spacing-6));
+  padding: var(--spacing-9) var(--spacing-6) 0;
+  background-color: var(--color-background);
+}
+
+.add-ons:has(> .add-ons-list[hidden]) {
+  padding-block: 0;
+  background: none;
+}
+
+.add-ons:has(> .add-ons-list[hidden]) .add-ons-upgrades {
+  margin-block: 0;
+  padding-top: 0;
+}
+
+.add-ons .add-ons-upgrades[hidden],
+.add-ons .add-ons-title[hidden],
+.add-ons .add-ons-list[hidden] {
+  display: none;
+}
+
+.add-ons .add-ons-upgrades-title {
+  margin: 0;
+  color: var(--color-brand-primary-action);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+}
+
+.add-ons .add-ons-upgrades-intro {
+  margin: 0 0 var(--spacing-8);
+  color: var(--color-brand-primary-action);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-light);
+  line-height: var(--line-height-heading);
+}
+
+.add-ons .add-ons-upgrades-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-9) var(--add-ons-upgrade-gap);
+  margin: 0 0 var(--spacing-9);
+  padding: 0;
+  list-style: none;
+}
+
+.add-ons .add-ons-upgrade {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  /* the property cards' feature tags (styles/property-card.css), green as Plaza Premium First's */
+  --property-card-tag-bg: var(--add-ons-upgrade-tag);
+  --property-card-accent: var(--color-brand-first);
+  --property-card-action: var(--color-brand-first);
+  --property-card-tag-size: 9px;
+  --property-card-tag-padding: 6px 12px;
+  --property-card-tag-row-gap: var(--spacing-2);
+  --property-card-tag-spacing: var(--letter-spacing-label);
+  --property-card-more-width: 300px;
+  --property-card-more-shadow: 0 6px 15px -6px rgb(0 0 0 / 20%);
+  --property-card-arrow: 6px;
+  --property-card-check-width: 10.5px;
+  --property-card-check-height: 12px;
+}
+
+.add-ons .add-ons-upgrade-photo {
+  aspect-ratio: var(--add-ons-upgrade-photo-ratio);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-warm);
+}
+
+.add-ons .add-ons-upgrade-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.add-ons .add-ons-upgrade-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: calc(-1 * var(--add-ons-upgrade-overlap));
+  padding: calc(var(--spacing-6) + var(--add-ons-upgrade-overlap)) var(--spacing-6) var(--spacing-6);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background-color: var(--color-surface-warm);
+  color: var(--color-text-control);
+}
+
+.add-ons .add-ons-upgrade-top {
+  display: flex;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-8);
+}
+
+.add-ons .add-ons-upgrade-name {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-light);
+  line-height: var(--line-height-heading);
+}
+
+.add-ons .add-ons-upgrade-place {
+  display: block;
+  font-size: var(--font-size-xs);
+}
+
+.add-ons .add-ons-upgrade-price {
+  flex: none;
+  align-self: flex-start;
+  margin: 0;
+  white-space: nowrap;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.add-ons .add-ons-upgrade-product {
+  align-self: stretch;
+  margin: 0 0 var(--spacing-2);
+  padding-bottom: var(--spacing-2);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.add-ons .add-ons-upgrade .property-card-features {
+  margin: var(--spacing-3) 0 var(--spacing-bootstrap-3);
+}
+
+.add-ons .add-ons-upgrade-learn {
+  align-self: stretch;
+  margin: var(--spacing-2) 0 var(--spacing-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  cursor: pointer;
+}
+
+.add-ons .add-ons-upgrade-learn:hover {
+  text-decoration: underline;
+}
+
+.add-ons .add-ons-upgrade-description {
+  margin-bottom: var(--spacing-4);
+  font-size: var(--font-size-xs);
+}
+
+.add-ons .add-ons-upgrade-description[hidden] {
+  display: none;
+}
+
+.add-ons .add-ons-upgrade-description :is(p, h4) {
+  margin: 0 0 var(--spacing-3);
+  font-size: inherit;
+}
+
+.add-ons .add-ons-upgrade-description a {
+  color: var(--color-brand-primary);
+}
+
+.add-ons .add-ons-upgrade-button {
+  align-self: stretch;
+  box-sizing: border-box;
+  height: var(--add-ons-upgrade-button-height);
+  margin: auto 0 0;
+  padding: var(--spacing-2) var(--spacing-7);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-light);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.add-ons .add-ons-upgrade-button:hover {
+  background-color: var(--color-brand-primary-action);
+}
+
+.add-ons .add-ons-upgrade-button:focus-visible,
+.add-ons .add-ons-upgrade-learn:focus-visible {
+  outline: 0;
+  box-shadow: var(--shadow-focus);
+}
+
+/* while the service is asked again (another date or time): the shown ones wait */
+.add-ons[aria-busy='true'] :is(.add-ons-list, .add-ons-upgrades-list) {
+  opacity: 0.5;
+}
+
+.add-ons[aria-busy='true'] button {
+  cursor: progress;
 }
 
 /* the pop-ups open outside the block (the site's dialog in the page's body): their own variables.
@@ -284,7 +508,25 @@ dialog.modal.add-ons-modal .modal-header {
   margin: 0;
 }
 
+/* the upgrade's confirmation: "Smart choice!" in the bar, its two lines apart */
+dialog.modal.add-ons-upgrade-modal .modal-header {
+  justify-content: space-between;
+}
+
+.add-ons-upgrade-modal .add-ons-confirm-text + .add-ons-confirm-text {
+  margin-top: var(--spacing-bootstrap-3);
+}
+
+.add-ons-upgrade-modal .add-ons-yes:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 @media (width >= 576px) {
+  .add-ons .add-ons-upgrades-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   dialog.modal.add-ons-modal {
     width: min(var(--add-ons-popup-width), calc(100% - 2 * var(--spacing-3)));
   }
@@ -298,6 +540,17 @@ dialog.modal.add-ons-modal .modal-header {
     padding: var(--spacing-7) 0;
     background: none;
     font-size: var(--font-size-md);
+  }
+
+  .add-ons .add-ons-upgrades,
+  .add-ons:has(> .add-ons-list[hidden]) .add-ons-upgrades {
+    margin: var(--spacing-9) 0 0;
+    padding: 0;
+    background: none;
+  }
+
+  .add-ons:has(> .add-ons-list[hidden]) .add-ons-upgrades {
+    margin-top: 0;
   }
 
   .add-ons .add-ons-list {

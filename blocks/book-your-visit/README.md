@@ -13,7 +13,7 @@ One section, in this order (`/en-uk/book-your-visit`):
 | Booking Steps | `Lounges`, **`Book`** (bold: the current step), `Details`, `Confirm & Pay`; the phones' name row `Booking` |
 | Title (back) | `# [Book Your Visit](/en-uk/find/lounge)`. The arrow's link is set from the cart: the lounge's page with the visit (`?propertycode=…&currency=…&date=…&time=…`), as the source's |
 | Book Your Visit | This block (its texts below) |
-| Add-ons | The visit's Additional Services (see its guide). The block moves it under the form |
+| Add-ons | The visit's Additional Services and upgrades (see its guide). The block moves it under the form |
 | Metadata | Title, `robots: noindex, nofollow` |
 
 ## Texts (Key | Text rows)
@@ -59,13 +59,17 @@ A missing row shows the English text above (the note shows nothing). The labels 
   - **Then:** the checkout (`/{lang}/guest-checkout`, or the page metadata `cart-checkout-url`).
   - **A failed save:** the `error` text, and the page stays.
 - **The add-ons** follow the chosen date and time (the `book-your-visit:change` event).
+- **An upgrade** confirmed in the Add-ons block (`add-ons:upgrade`): a bookable time is checked
+  (else the `notimeslot` or `leadtime` text in its confirmation), then the cart's lounge becomes
+  the upgrade with the chosen date and time (`upgradeLounge`, behind the loader), then the checkout,
+  as the source's. A failed save: the `error` text in the confirmation, and the page stays.
 - **No cart, or a cart without a lounge (passes):** the homepage, as the source's.
 - **The block library** (`/docs/library/blocks/book-your-visit`): a sample visit (a lounge at Hong Kong, `library-cart.json`), so authors see the block; nothing is read from or saved to a cart there, and the page doesn't leave.
 
 ## Data
 
 - **The cart** (`scripts/cart.js`, `scripts/cart-state.js`): the lounge's line (name, location,
-  start, guests, product, property and service codes, time zone) and its add-ons. The new start is
-  saved with `updateLounge({ start })`.
+  start, guests, product, property, service, location and airport codes, time zone) and its
+  add-ons. The new start is saved with `updateLounge({ start })`, an upgrade with `upgradeLounge`.
 - **The lead time** comes from the lounge page's service (GetPropertyDetail, `leadTime`); when it
   can't be read, an hour.

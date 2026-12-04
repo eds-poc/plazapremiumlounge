@@ -40,6 +40,11 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
+  // the add-ons and upgrades for a lounge visit in the cart (Book Your Visit; POST, JSON:
+  // productCode, locationCode, propertyCode, currencyCode, serviceCode, iataCode, startDateTime
+  // "YYYY-MM-DD HH:mm:ss", guests { adult, child }); answers { addons: [...], upsell: [...] }
+  // (see blocks/add-ons/README.md)
+  addOnsList: '/api/v1/web/ppg-app/add-ons-list',
 };
 
 // endpoint paths, joined to the API domain
