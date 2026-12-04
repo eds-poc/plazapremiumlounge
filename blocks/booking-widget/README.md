@@ -130,8 +130,11 @@ the choices in the address:
 
 - The city page is found in the **header menu**: its city links end with their airport codes,
   e.g. `[Hong Kong (HKG)](/en-uk/find/china-regions/hong-kong/hong-kong)` or `Beijing (PEK/PKX)`.
-  So a location shows in Where only when the menu has its city. Add the city to the menu (with
-  its codes) and it appears.
+  Spaces and full-width brackets or slashes are fine: `London (LHR / LGW / STN)`, `昆仑岛（VCS）`.
+  A location whose code no link has takes the link named as its city (the service's `city` or
+  `cityEn`), e.g. `Tianjin` for Tianjin Binhai (TSN); a city name two links to different pages
+  share isn't used. So a location shows in Where only when the menu has its city. Add the city to
+  the menu (with its codes) and it appears.
 - On the city page, `airport` selects that airport in the filters (when there are several), and
   `date` and `time` go on to the lounge pages' View now links. `adult` and `children` are kept
   in the address for the booking steps to come.
