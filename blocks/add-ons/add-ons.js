@@ -111,7 +111,10 @@ export default function decorate(block) {
   upgradesBox.setAttribute('aria-labelledby', upgradesTitle.id);
   const upgradesList = el('ul', 'add-ons-upgrades-list');
   upgradesBox.append(upgradesTitle, el('p', 'add-ons-upgrades-intro', texts.upgradeintro), upgradesList);
-  block.replaceChildren(title, list, upgradesBox);
+  // the add-ons (their own panel on phones, as the source's) and the upgrades
+  const services = el('div', 'add-ons-services');
+  services.append(title, list);
+  block.replaceChildren(services, upgradesBox);
   wrapper.hidden = true;
 
   let items = [];
@@ -342,11 +345,19 @@ export default function decorate(block) {
     const top = el('div', 'add-ons-upgrade-top');
     const name = el('h3', 'add-ons-upgrade-name', item.name);
     if (item.place) name.append(el('span', 'add-ons-upgrade-place', item.place));
-    top.append(name, el('p', 'add-ons-upgrade-price', formatAmount(item.price, item.currency)));
+    // (the price as the source's card: "HKD 1110.00", no thousands separator)
+    const price = Number.isFinite(item.price) ? item.price.toFixed(2) : '';
+    top.append(name, el('p', 'add-ons-upgrade-price', [item.currency, price].filter(Boolean).join(' ')));
     body.append(top, el('p', 'add-ons-upgrade-product', item.product));
+    // the features under a dashed line (the line also without features, as the source's); the
+    // tags flow as words, a space apart
+    const features = el('div', 'add-ons-upgrade-features');
     if (item.features.length) {
-      body.append(buildFeatures(item.features.map((label) => ({ label })), `${uid}-upgrade-${index}-features`));
+      const tags = buildFeatures(item.features.map((label) => ({ label })), `${uid}-upgrade-${index}-features`);
+      [...tags.children].slice(1).forEach((tag) => tag.before(' '));
+      features.append(tags);
     }
+    body.append(features);
     if (item.description) {
       const more = button(texts.learnmore, 'add-ons-upgrade-learn');
       const details = el('div', 'add-ons-upgrade-description');
@@ -385,8 +396,7 @@ export default function decorate(block) {
       return li;
     }));
     upgradesList.replaceChildren(...upgrades.map(upgradeCard));
-    title.hidden = !items.length;
-    list.hidden = !items.length;
+    services.hidden = !items.length;
     upgradesBox.hidden = !upgrades.length;
     wrapper.hidden = !items.length && !upgrades.length;
     // (a cart change while the service is asked again: the buttons stay off)

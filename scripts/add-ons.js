@@ -251,7 +251,8 @@ export function readUpgrade(item) {
     propertyCode: text(lounge.code) || code,
     name: text(lounge.propertyDisplayName) || text(lounge.name),
     place: text(lounge.shortLocation),
-    image: firstImage(lounge.images),
+    // the upgrade's own photo (as the source's card), else its lounge's
+    image: firstImage(item.images) || firstImage(lounge.images),
     features: (Array.isArray(lounge.featureList) ? lounge.featureList : [])
       .map(text).filter(Boolean),
     description: String(lounge.description || '').trim(),

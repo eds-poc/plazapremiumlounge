@@ -40,15 +40,19 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
   - **In the cart:** its row shows "2x {name}" and **Remove**. Remove asks "Would you like to remove
     this order from the shopping cart?" (Cancel / Yes), as the source's. To change the quantity,
     remove it and add it again (as the source's).
-- **Each upgrade** ("Upgrade Your Lounge Experience", with its line): a card, as the source's
-  Plaza Premium First cards. The lounge's photo; its name and location, with the price (for the
-  visit's guests); the product ("LOUNGE USE - 3 HOURS"); the lounge's features (the first five,
-  then "+N more" with the others); **Learn more** (the lounge's description); **Upgrade**.
+- **Each upgrade** ("Upgrade Your Lounge Experience", with its line): a card, as PPL2 staging's
+  Plaza Premium First cards. The upgrade's own photo; the lounge's name and location, with the
+  price for the visit's guests ("HKD 1110.00", as staging's: no thousands separator); the product
+  ("LOUNGE USE - 5 HOURS"); a dashed line, then the lounge's features (the first five, then "+N
+  more" with the others); **Learn more**, underlined (the lounge's description, 10px); **Upgrade**.
+  Each card is as tall as its content.
   - **Upgrade** asks "Smart choice!" (Cancel / Confirm). Confirm saves the visit as the upgrade (its
     date and time as chosen on the page, the guests and the added add-ons kept) and goes to the
     checkout, as the source's. A failure shows the `upgradefailed` text (or Book Your Visit's).
-  - **Phones:** the cards stacked, on white under the add-ons' panel. **From 576px:** three side by
-    side.
+  - **Phones:** the cards stacked, on a warm grey panel of their own, 16px under the add-ons' one.
+    **From 576px:** three side by side, 14px apart. **From 768px:** no panel.
+  - **The confirmation** (as staging's): 500px from 576px, the text left, Cancel (outlined) and
+    Confirm (filled) side by side, stacked on phones.
 - **Both follow the visit's date and time** chosen on the page: each change asks the service again
   (a time chosen before isn't asked again on the same page). Meanwhile the ones shown wait: faded,
   their buttons off.
@@ -94,7 +98,8 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
     lowest `totalPrice` in stock (`pickUpgradePrice`). This is a stand-in until the booking team
     confirms its own rule. Its `totalPrice` is for the request's guests, and the cart charges the
     same. `basePriceWithDiscount` (less the upsell's `addOnDiscounts`) isn't shown: the cart
-    doesn't apply that discount. **The lounge** is the property its catalogue code names, in
+    doesn't apply that discount. **The photo** is the upgrade's own (`images[]`, as staging's card),
+    else its lounge's. **The lounge** is the property its catalogue code names, in
     `locations[].properties[]` (`propertyDisplayName`, `shortLocation`, `featureList`, the first
     image by `sequence`, `description`).
   - **Errors:** a refusal of the request (a 200 `{ errorCode, message }`, e.g. DCPE002; or a 400
