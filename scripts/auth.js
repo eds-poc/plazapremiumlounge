@@ -12,10 +12,11 @@
  */
 import { getMetadata } from './aem.js';
 import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
-// eslint-disable-next-line import/no-cycle
 import { forgetMember } from './member.js';
+import { TOKEN_KEY, getToken } from './utility.js';
 
-const TOKEN_KEY = 'token';
+// (the stored token, read in scripts/utility.js; offered here too)
+export { getToken };
 // the address parameter with the members' page to go back to after logging in
 const REDIRECT_PARAM = 'redirectUrl';
 // a JWT part: base64url characters only (letters, digits, - and _; no +, / or = padding)
@@ -104,18 +105,6 @@ export function isTokenValid(token) {
 }
 
 /**
- * The stored token, or '' (also when the browser's storage isn't available).
- * @returns {string}
- */
-export function getToken() {
-  try {
-    return localStorage.getItem(TOKEN_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-/**
  * Stores a token (checked first by the caller) and tells the page (`auth:change`).
  * @param {string} token
  */
@@ -194,7 +183,6 @@ export function redirectTarget() {
  */
 function openLogin() {
   // (loaded only here: modal.js reaches this script through the page's own scripts)
-  // eslint-disable-next-line import/no-cycle
   const open = () => import('./modal.js')
     .then(({ openPageModal }) => openPageModal(new URL(`${homePath()}modals/login`, window.location.origin)));
   if (document.readyState === 'complete') open();

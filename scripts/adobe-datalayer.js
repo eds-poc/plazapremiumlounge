@@ -19,7 +19,6 @@
  *   });
  */
 import { getMetadata, loadScript } from './aem.js';
-// eslint-disable-next-line import/no-cycle
 import { getToken, isTokenValid } from './auth.js';
 import { getCurrency } from './currency.js';
 import { getLanguage, getSiteFolder } from './i18n.js';
