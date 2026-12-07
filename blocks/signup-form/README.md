@@ -58,18 +58,15 @@ redirect to the confirmation page (`sign-up-successful-page` in the visitor's la
 
 ```json
 {
-  "userName": "john.doe@example.com", "password": "…",
-  "firstName": "John", "lastName": "Doe", "salutation": "Mr", "countryOfResidence": "22",
-  "countryPhoneCode": "91", "phone": "9876543210", "isAgree": "true", "isGDPR": "true",
-  "isReceivePromotion": "false", "channel": "ibe-ppl"
+  "email": "john.doe@example.com", "confirmEmail": "john.doe@example.com",
+  "password": "…", "confirmPassword": "…", "firstName": "John", "lastName": "Doe",
+  "title": "Mr", "countryOfResidence": "22", "countryPhoneCode": "91", "phone": "9876543210",
+  "isAgree": "true", "isGDPR": "true", "isReceivePromotion": "false", "channel": "ibe-ppl"
 }
 ```
 
-- `userName` is the Email Address; `salutation` the Title's value; `countryOfResidence`
-  the country's id; `countryPhoneCode` the dial code's digits; `isGDPR` follows `isAgree`.
-- Confirm Email Address and Confirm password are checked in the browser only, not sent. (The API
-  currently still asks for `email`, `confirmEmail` and `confirmPassword`: it answers "Password and
-  confirm password do not match" without them.)
+- `title` is the Title's value; `countryOfResidence` the country's id; `countryPhoneCode` the dial
+  code's digits; `isGDPR` follows `isAgree`.
 - A refusal, `{ error: { code, message, details } }`, shows its `message` at the top of the form.
 
 ## Look and behaviour
