@@ -57,6 +57,7 @@
   --property-detail-notice-color: #92400e;
   --property-detail-notice-radius: 4px;
   --property-detail-notice-icon: 13px;
+  --property-detail-guests-notice-icon: 16px;
 
   /* the source's red (Bootstrap text-danger, --color-error) darkened to 4.5:1 on the grey panel */
   --property-detail-error: #b02a37;
@@ -845,7 +846,22 @@
 
 /* the service's promo code rejection, under the promo code field (as the design reference): a
    cream box with a yellow line, a filled brown "!" and brown text, 5px below the field */
-.property-detail-promo-notice {
+
+/* a room service's note under Rooms (the guests don't fill the rooms), as PPL2 staging's red
+   field message */
+.property-detail-rooms-notice {
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-body);
+}
+
+.property-detail-rooms-notice[hidden] {
+  display: none;
+}
+
+.property-detail-promo-notice,
+.property-detail-guests-notice {
   display: flex;
   gap: calc(var(--spacing-3) - var(--spacing-1));
   align-items: center;
@@ -859,11 +875,13 @@
   line-height: var(--line-height-body);
 }
 
-.property-detail-promo-notice[hidden] {
+.property-detail-promo-notice[hidden],
+.property-detail-guests-notice[hidden] {
   display: none;
 }
 
-.property-detail-promo-notice::before {
+.property-detail-promo-notice::before,
+.property-detail-guests-notice::before {
   content: '!';
   display: grid;
   flex: none;
@@ -876,6 +894,31 @@
   font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-bold);
   line-height: 1;
+}
+
+/* the room limit's callout (a room service's + at the limit), as PPL2 staging's: at the top of the
+   form, centred, 16px text, a 16px "!". Phones (the Book Your Visit dialog): the fields' width;
+   from 768px a little wider than the fields (8px in from the panel's edges), 20px under the
+   title's line */
+.property-detail-guests-notice {
+  justify-content: center;
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-relaxed);
+  text-align: center;
+}
+
+.property-detail-guests-notice::before {
+  width: var(--property-detail-guests-notice-icon);
+  height: var(--property-detail-guests-notice-icon);
+  font-size: var(--font-size-xs);
+}
+
+@media (width >= 768px) {
+  /* (20px under the title's line: its own 15px margin and this one meet) */
+  .property-detail-guests-notice {
+    margin: var(--spacing-7) var(--spacing-3) var(--spacing-3);
+  }
 }
 
 /* the price couldn't be had: a red message, as the source's */
