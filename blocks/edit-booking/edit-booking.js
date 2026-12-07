@@ -1,5 +1,6 @@
 import apiUrl from '../../scripts/endpoints.js';
-import { authHeaders, getToken } from '../../scripts/auth.js';
+import { authHeaders } from '../../scripts/auth.js';
+import { getToken } from '../../scripts/utility.js';
 import { translate } from '../../scripts/i18n.js';
 import { openModal } from '../../scripts/modal-dialog.js';
 import { isPreview, toUrl } from '../../scripts/properties.js';

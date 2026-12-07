@@ -15,8 +15,6 @@ import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 import { forgetMember } from './member.js';
 import { TOKEN_KEY, getToken } from './utility.js';
 
-// (the stored token, read in scripts/utility.js; offered here too)
-export { getToken };
 // the address parameter with the members' page to go back to after logging in
 const REDIRECT_PARAM = 'redirectUrl';
 // a JWT part: base64url characters only (letters, digits, - and _; no +, / or = padding)

@@ -1,5 +1,6 @@
 import { applyButtonAction } from '../../scripts/button-actions.js';
-import { getToken, isTokenValid } from '../../scripts/auth.js';
+import { isTokenValid } from '../../scripts/auth.js';
+import { getToken } from '../../scripts/utility.js';
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 

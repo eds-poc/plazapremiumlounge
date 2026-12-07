@@ -1,7 +1,8 @@
 import {
   buildForm, fieldElement, findCountryByName, getCountries, isFieldValid,
 } from '../../scripts/forms.js';
-import { getToken, isTokenValid } from '../../scripts/auth.js';
+import { isTokenValid } from '../../scripts/auth.js';
+import { getToken } from '../../scripts/utility.js';
 import { readProfile } from '../../scripts/member.js';
 import safeDescription from '../../scripts/safe-description.js';
 import { formatAmount } from '../../scripts/cart-summary.js';
