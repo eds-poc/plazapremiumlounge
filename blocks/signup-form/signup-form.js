@@ -51,8 +51,8 @@ const FIELDS = {
 const CHANNEL = 'ibe-ppl';
 
 /**
- * The Register API's body (ppg-app Register): every value as a string, the email as `userName`
- * too, the title as `salutation`, the phone code's digits only ("+91" → "91"), the checkboxes as
+ * The Register API's body (ppg-app Register): every value as a string, the email as `userName`,
+ * the title as `salutation`, the phone code's digits only ("+91" → "91"), the checkboxes as
  * "true" / "false", and `isGDPR` with the Terms & Conditions and Privacy Policy acceptance.
  * @param {object} values The form's values (collectValues)
  * @returns {object}
@@ -62,10 +62,7 @@ function payload(values) {
   const flag = (value) => String(value === true || value === 'true');
   return {
     userName: text(values.email),
-    email: text(values.email),
-    confirmEmail: text(values.confirmEmail),
     password: text(values.password),
-    confirmPassword: text(values.confirmPassword),
     firstName: text(values.firstName),
     lastName: text(values.lastName),
     salutation: text(values.title),
