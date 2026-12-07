@@ -31,7 +31,7 @@ const state = (page) => page.evaluate((w) => {
 }, W);
 
 async function run(name, {
-  route, width = 1440, path = '/en-uk/', wait = 6000, act,
+  route, width = 1440, path = '/en-uk/', wait = 6000, act, navPatch,
 } = {}) {
   if (only && !name.includes(only)) return null;
   const products = [];
@@ -44,6 +44,13 @@ async function run(name, {
     extraRoute: async (p) => {
       p.on('request', (r) => { if (/getbookingwidgetproducts/.test(r.url())) products.push(JSON.parse(r.postData() || '{}').selectedAirport); });
       if (route) await p.route(/getGeoLocation/, route);
+      // (a menu with extra links: the real one, changed)
+      if (navPatch) {
+        await p.route(/\/en-uk\/nav\.plain\.html/, async (r) => {
+          const resp = await r.fetch();
+          await r.fulfill({ response: resp, body: navPatch(await resp.text()) });
+        });
+      }
     },
   });
   if (act) await act(page);
@@ -61,8 +68,40 @@ const cases = [
   ['real zh-cn: nearest in the language', { path: '/zh-cn/' }, (s) => s.where && /[一-鿿]/.test(s.where)],
   ['real ja-jp 375: nearest', { path: '/ja-jp/', width: 375 }, (s) => !!s.where],
   ['sample BLR', { route: json(SAMPLE) }, (s) => s.where === 'Kempegowda International Airport (BLR)' && s.products.includes('BLR')],
+  // the menu's city links as authored: codes with spaces ("London (LHR / LGW / STN)"), and links
+  // without codes ("Tianjin", "Auckland": the location's city names the page)
+  ['London Heathrow from "London (LHR / LGW / STN)"', { route: json(withDefault({ ...blr, iataCode: 'LHR' })) }, (s) => s.where === 'London Heathrow Airport (LHR)' && s.products.includes('LHR')],
+  ['London Stansted from the same link', { route: json(withDefault({ ...blr, iataCode: 'STN' })) }, (s) => s.where === 'London Stansted International Airport (STN)'],
+  ['Tianjin (TSN) by its city: the menu link has no code', { route: json(withDefault({ ...blr, iataCode: 'TSN' })) }, (s) => /\(TSN\)$/.test(s.where)],
+  ['a code in full-width brackets and slash ("Testcity（TQA／TQB）")', {
+    navPatch: (html) => html.replace('<li><a href="/en-uk/find/', '<li><a href="/en-uk/find/europe/united-kingdom/london">Testcity（TQA／TQB）</a></li><li><a href="/en-uk/find/'),
+    route: json(withDefault({ ...blr, iataCode: 'TQB' }, (d) => ({
+      ...d,
+      data: [...d.data, {
+        ...d.data.find((x) => x.iata === 'LHR'), iata: 'TQB', id: 'TQB', displayName: 'Test B Airport (TQB)', nameEn: 'Test B Airport', city: 'Nowhere', cityEn: 'Nowhere',
+      }],
+    }))),
+  }, (s) => s.where === 'Test B Airport (TQB)'],
+  ['a city two menu links share (different pages): not used', {
+    navPatch: (html) => html.replace('<li><a href="/en-uk/find/', '<li><a href="/en-uk/find/x/dup-a">Dupcity</a></li><li><a href="/en-uk/find/x/dup-b">Dupcity</a></li><li><a href="/en-uk/find/'),
+    route: json(withDefault({ ...blr, iataCode: 'TQC' }, (d) => ({
+      ...d,
+      data: [...d.data, {
+        ...d.data.find((x) => x.iata === 'LHR'), iata: 'TQC', id: 'TQC', displayName: 'Test C Airport (TQC)', nameEn: 'Test C Airport', city: 'Dupcity', cityEn: 'Dupcity',
+      }],
+    }))),
+  }, (s) => s.where === ''],
+  ['a city with no menu link: not offered', {
+    route: json(withDefault({ ...blr, iataCode: 'TQD' }, (d) => ({
+      ...d,
+      data: [...d.data, {
+        ...d.data.find((x) => x.iata === 'LHR'), iata: 'TQD', id: 'TQD', displayName: 'Test D Airport (TQD)', nameEn: 'Test D Airport', city: 'Nowhere', cityEn: 'Nowhere',
+      }],
+    }))),
+  }, (s) => s.where === ''],
   ['default not in data (XXX)', { route: json(withDefault({ ...blr, iataCode: 'XXX' })) }, (s) => s.where === '' && !s.products.length && !s.card],
-  ['default without a city page (AOHR)', { route: json(withDefault({ ...blr, iataCode: 'AOHR' })) }, (s) => s.where === '' && !s.products.length],
+  // (a station whose code no menu link has: its city's page, Shanghai (PVG/SHA) here)
+  ['default by its city (AOHR, Shanghai)', { route: json(withDefault({ ...blr, iataCode: 'AOHR' })) }, (s) => s.where === 'Shanghai Hongqiao Railway Station (AOHR)'],
   ['default inactive', { route: json(withDefault({ ...blr, status: 'Inactive' })) }, (s) => s.where === '' && !s.products.length],
   ['defaultOption null', { route: json(withDefault(null)) }, (s) => s.where === '' && !s.products.length],
   ['defaultOption missing', { route: json((() => { const d = structuredClone(SAMPLE); delete d.defaultOption; return d; })()) }, (s) => s.where === ''],
