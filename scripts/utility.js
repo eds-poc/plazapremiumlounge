@@ -116,40 +116,40 @@ export function toKey(value) {
 }
 
 /**
- * Fetches JSON, giving up after `timeout` ms. With `body`, it's a POST of that object as JSON. A
- * `signal` cancels it early (e.g. a newer request replaces it). Rejects with an Error carrying
- * `status` (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't
- * JSON, or a 200 with the service's error object (`{ errorCode, message }`, or nested as
+ * Fetches JSON, giving up after `timeout` ms. With `body`, it's a POST of that object as JSON (or
+ * `method`, e.g. PUT); `method` alone, e.g. DELETE. `headers` are added to the request. A `signal`
+ * cancels it early (e.g. a newer request replaces it). Rejects with an Error carrying `status`
+ * (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't JSON, or a
+ * 200 with the service's error object (`{ errorCode, message }`, or nested as
  * `{ error: { errorCode, message, details } }`, kept as the Error's `service`), is a failure too.
- * A POST carries the login token (see getToken in auth.js) as `Authorization: Bearer <jwt>`, when
- * there's one (a guest's goes without it).
- * @param {string} url
+ * @param {string|URL} url
  * @param {number} timeout
- * @param {{body?: Object, signal?: AbortSignal}} [options]
+ * @param {{body?: Object, signal?: AbortSignal, method?: string,
+ *   headers?: Object<string, string>}} [options]
  * @returns {Promise<Object>}
  */
-export async function fetchJson(url, timeout, { body, signal } = {}) {
+export async function fetchJson(url, timeout, {
+  body, signal, method, headers,
+} = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   signal?.addEventListener('abort', () => controller.abort(), { once: true });
+  const requestHeaders = {
+    ...headers,
+    ...(body && { Accept: 'application/json', 'Content-Type': 'application/json' }),
+  };
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
-      ...(body && {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
-        },
-        body: JSON.stringify(body),
-      }),
+      ...((method || body) && { method: method || 'POST' }),
+      ...(body && { body: JSON.stringify(body) }),
+      ...(Object.keys(requestHeaders).length && { headers: requestHeaders }),
     });
     if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
     const json = await resp.json();
     const failure = json?.errorCode ? json : json?.error && typeof json.error === 'object' && json.error;
     if (failure) {
-      throw Object.assign(new Error(`${failure.errorCode || 'error'}: ${failure.message || ''}`), { status: resp.status, service: failure });
+      throw Object.assign(new Error(`${failure.errorCode || failure.code || 'error'}: ${failure.message || ''}`), { status: resp.status, service: failure });
     }
     return json;
   } catch (error) {

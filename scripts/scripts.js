@@ -358,8 +358,10 @@ function addAfterLogin() {
  */
 function installCart() {
   installEmbedAddToCart();
-  window.addEventListener('load', () => setTimeout(readCartIfNeeded, 0), { once: true });
-  window.addEventListener('load', () => setTimeout(addAfterLogin, 0), { once: true });
+  window.addEventListener('load', () => setTimeout(() => {
+    readCartIfNeeded();
+    addAfterLogin();
+  }, 0), { once: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') readCartIfNeeded();
   });
