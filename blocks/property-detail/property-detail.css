@@ -428,6 +428,10 @@
   text-decoration: underline;
 }
 
+.property-detail-loyalty[hidden] {
+  display: none;
+}
+
 .property-detail-fields {
   display: grid;
   grid-template-columns: 1fr;
@@ -1237,11 +1241,6 @@ dialog.modal.property-detail-modal {
 .property-detail-bar .property-detail-loyalty b {
   color: var(--color-brand-primary);
   font-weight: var(--font-weight-medium);
-}
-
-/* the Smart Traveller line (booking panel pill, phone bar) isn't shown: it's still built */
-.property-detail .property-detail-loyalty {
-  display: none;
 }
 
 /* leave room for the bar at the end of the page: its height, measured (see the block script) */

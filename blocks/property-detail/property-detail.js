@@ -252,6 +252,8 @@ function readSettings(block) {
 function buildLoyalty(text, signup) {
   if (!text) return null;
   const line = el('p', 'property-detail-loyalty');
+  // (not shown for now)
+  line.hidden = true;
   text.split(/(\d+(?:\.\d+)?\s?%)/).forEach((part, i) => {
     if (!part) return;
     line.append(i % 2 ? el('b', '', part) : part);
