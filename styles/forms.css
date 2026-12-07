@@ -134,11 +134,11 @@
   border-radius: 0 var(--radius-input) var(--radius-input) 0;
 }
 
-/* a text field's suggestions (e.g. the guest checkout's airlines), as the source's list: white,
-   right under the field, a light grey border without a top, 100px tall then scrolling, 8px
-   around each suggestion, light grey under the pointer or the keyboard */
+/* a text field's suggestions (e.g. the guest checkout's airlines): a white dropdown 5px under
+   the field, rounded, with a light grey border and shadow, 5 whole suggestions (38.4px each) tall
+   then scrolling, 8px around each suggestion, light grey under the pointer or the keyboard */
 .form-fields .form-suggest {
-  --form-suggest-height: 100px;
+  --form-suggest-height: 194px;
   --form-suggest-border: 1px solid #ccc;
   --form-suggest-hover: #f1f1f1;
 
@@ -147,7 +147,7 @@
 
 .form-fields .form-suggest-list {
   position: absolute;
-  top: 100%;
+  top: calc(100% + var(--spacing-2));
   right: 0;
   left: 0;
   z-index: 1;
@@ -156,9 +156,10 @@
   overflow-y: auto;
   margin: 0;
   border: var(--form-suggest-border);
-  border-top: 0;
+  border-radius: var(--radius-sm);
   padding: 0;
   background-color: var(--color-background);
+  box-shadow: var(--shadow-card);
   list-style: none;
   scrollbar-color: var(--color-background) var(--color-brand-primary);
   scrollbar-width: thin;
