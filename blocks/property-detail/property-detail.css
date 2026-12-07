@@ -428,10 +428,6 @@
   text-decoration: underline;
 }
 
-.property-detail-loyalty[hidden] {
-  display: none;
-}
-
 .property-detail-fields {
   display: grid;
   grid-template-columns: 1fr;
