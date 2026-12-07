@@ -997,7 +997,10 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
    */
   // a room service's limits for the rooms chosen (see roomRule below), null for any other service
   let roomRule = () => null;
+  // the most guests the rooms take (a room service's; Infinity for any other, or none given)
+  let roomTotal = Infinity;
   const fixGuests = (changed) => {
+    roomTotal = Infinity;
     const fit = fitGuests(count(adults, 1), count(children, 0), changed);
     let a = fit.adults;
     let c = fit.children;
@@ -1009,6 +1012,7 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     if (room) {
       const cap = (perRoom) => (perRoom ? perRoom * room.count : Infinity);
       const all = cap(room.maxGuests);
+      roomTotal = all;
       a = Math.min(a, cap(room.maxAdults));
       c = Math.min(c, cap(room.maxChildren));
       if (changed === 'adults') a = Math.max(1, Math.min(a, all - c));
@@ -1085,7 +1089,30 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     promoNotice.textContent = text;
     promoNotice.hidden = false;
   };
-  form.append(fields);
+  // a room service's limit reached: + on Adult(s) or Child(ren) says so ("Max total person number
+  // for selected service and product is 1", as PPL2 staging's), in an amber callout at the top of
+  // the form; any change (−, Rooms, the service, the date…) or Get Price takes it away
+  const guestsNotice = el('p', 'property-detail-guests-notice');
+  guestsNotice.setAttribute('role', 'alert');
+  guestsNotice.hidden = true;
+  form.append(guestsNotice, fields);
+  [adults, children].forEach((input) => {
+    const more = input.closest('.property-detail-counter').querySelector('.property-detail-step-plus');
+    // the count before the click (a capturing listener, ahead of the counter's own step): + that
+    // didn't move it was at a limit
+    let before = '';
+    more.addEventListener('click', () => { before = input.value; }, { capture: true });
+    more.addEventListener('click', () => {
+      const total = count(adults, 1) + count(children, 0);
+      if (input.value !== before || !roomRule() || !Number.isFinite(roomTotal)
+        || total < roomTotal) return;
+      guestsNotice.textContent = translate('propertyMaxGuests', { n: roomTotal });
+      guestsNotice.hidden = false;
+      // (seen where it is: e.g. the phone's dialog scrolled down to the guests; not moved when it
+      // already shows)
+      guestsNotice.scrollIntoView({ block: 'nearest' });
+    });
+  });
 
   const action = el('div', 'property-detail-action');
   // the price, announced when it arrives: Subtotal | the price before a discount | the price
@@ -1116,6 +1143,8 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     promoNotice.hidden = true;
     roomsNotice.replaceChildren();
     roomsNotice.hidden = true;
+    guestsNotice.replaceChildren();
+    guestsNotice.hidden = true;
     rooms.removeAttribute('aria-invalid');
     rooms.removeAttribute('aria-describedby');
     // (Get Price shows once the services and service details have loaded, see setServices)

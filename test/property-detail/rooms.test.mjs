@@ -182,6 +182,56 @@ for (const width of widths) {
   check(`${width} back to Private Resting Area: 1 room, 1 adult`, s.rooms === '1' && s.adults === 1, JSON.stringify(s));
   check(`${width} no page errors`, !p2.errors.length && !page.errors.length, [...page.errors, ...p2.errors].join(' | '));
   await p2.close();
+  // + at the room limit: the amber callout at the top of the form ("Max total person number for
+  // selected service and product is {n}", n = 1 a room), the count kept; − or a change takes it away
+  const p3 = await open(width);
+  const G = p3.F;
+  const plus3 = (name) => p3.locator(`${G} [name="${name}"]`).locator('xpath=..').locator('.property-detail-step-plus').click({ force: true });
+  const choose3 = (name, value) => p3.locator(`${G} select[name="${name}"]`).selectOption(value);
+  const minus3 = (name) => p3.locator(`${G} [name="${name}"]`).locator('xpath=..').locator('.property-detail-step-minus').click({ force: true });
+  const notice = () => p3.evaluate((f) => {
+    const n = document.querySelector(`${f} .property-detail-guests-notice`);
+    return n.hidden ? '' : n.textContent;
+  }, G);
+  const counts = () => p3.evaluate((f) => `${document.querySelector(`${f} [name="adults"]`).value}+${document.querySelector(`${f} [name="children"]`).value}`, G);
+  const max = (n) => `Max total person number for selected service and product is ${n}`;
+  await p3.locator(`${G} select[name="service"]`).selectOption({ label: 'Private Resting Area' });
+  check(`${width} no callout to start with`, await notice() === '', await notice());
+  await plus3('adults');
+  check(`${width} 1 room, + adult at the limit: "${max(1)}", still 1 adult`, await notice() === max(1) && await counts() === '1+0', JSON.stringify([await notice(), await counts()]));
+  const look = await p3.evaluate((f) => {
+    const n = document.querySelector(`${f} .property-detail-guests-notice`);
+    const c = getComputedStyle(n);
+    const i = getComputedStyle(n, '::before');
+    const r = n.getBoundingClientRect();
+    const fields = document.querySelector(`${f} .property-detail-fields .property-detail-field`).getBoundingClientRect();
+    const first = n.parentElement.firstElementChild === n;
+    return {
+      first, role: n.getAttribute('role'), font: c.fontSize, lh: c.lineHeight, color: c.color, bg: c.backgroundColor, border: c.borderTop, radius: c.borderRadius, padding: c.padding, align: c.justifyContent, icon: `${i.width}/${i.height}/${i.backgroundColor}/${i.color}`, beyond: Math.round(fields.x - r.x), inView: r.top >= 0 && r.bottom <= window.innerHeight,
+    };
+  }, G);
+  check(`${width} the callout: first in the form, an alert, 16px/24px, #92400e on #fffbeb, 1px #f5ca45, 4px round, 2px 10px, centred, a 16px "!", 12px beyond the fields (phones: their width), in view`, look.first && look.role === 'alert' && look.font === '16px' && look.lh === '24px' && look.color === 'rgb(146, 64, 14)' && look.bg === 'rgb(255, 251, 235)' && look.border === '1px solid rgb(245, 202, 69)' && look.radius === '4px' && look.padding === '2px 10px' && look.align === 'center' && look.icon === '16px/16px/rgb(146, 64, 14)/rgb(255, 255, 255)' && look.beyond === (width < 768 ? 0 : 12) && look.inView, JSON.stringify(look));
+  await choose3('rooms', '2');
+  check(`${width} Rooms changed: the callout gone`, await notice() === '', await notice());
+  await plus3('adults');
+  check(`${width} 2 rooms, + adult under the limit: 2 adults, no callout`, await notice() === '' && await counts() === '2+0', JSON.stringify([await notice(), await counts()]));
+  await plus3('children');
+  check(`${width} 2 rooms, + child at the limit: "${max(2)}"`, await notice() === max(2) && await counts() === '2+0', JSON.stringify([await notice(), await counts()]));
+  await minus3('adults');
+  check(`${width} − adult: the callout gone, 1 adult`, await notice() === '' && await counts() === '1+0', JSON.stringify([await notice(), await counts()]));
+  await choose3('rooms', '3');
+  await plus3('adults');
+  await plus3('children');
+  await plus3('adults');
+  check(`${width} 3 rooms, 2 adults + 1 child, + adult: "${max(3)}"`, await notice() === max(3) && await counts() === '2+1', JSON.stringify([await notice(), await counts()]));
+  await p3.locator(`${G} .property-detail-get-price:not(.property-detail-reserve)`).click();
+  await p3.waitForTimeout(800);
+  check(`${width} Get Price: the callout gone`, await notice() === '', await notice());
+  await p3.locator(`${G} select[name="service"]`).selectOption({ label: 'Lounge' });
+  for (let i = 0; i < 9; i += 1) await plus3('adults');
+  check(`${width} Lounge at its own limit (9 guests: 8 adults + the child kept): + says nothing, as before`, await notice() === '' && await counts() === '8+1', JSON.stringify([await notice(), await counts()]));
+  check(`${width} no page errors (the callout's page)`, !p3.errors.length, p3.errors.join(' | '));
+  await p3.close();
   /* eslint-enable no-await-in-loop */
 }
 await browser.close();

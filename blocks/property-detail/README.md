@@ -119,6 +119,11 @@ shared. Lounge cards in the [Property List](../property-list/README.md) link her
     Resting Area (Double) – 3 Hours (1 guest a room): 1 room takes 1 adult, 2 rooms 2 guests, 3
     rooms 3, with at least one adult. The + buttons stop there, and fewer rooms take the guests
     down with them.
+  - **+ at the rooms' limit** (Adult(s) or Child(ren)): "Max total person number for selected
+    service and product is 1" (the rooms' most: 1, 2 or 3), as PPL2 staging's, in the amber
+    callout at the top of the form (the promo code notice's look, 16px; a little wider than the
+    fields from 768px). The count stays; −, another Rooms, service, product, date or time, or Get
+    Price take it away. Other services keep their silent limits.
   - **Too few guests** for the rooms (each room's `minOccupancy`): Get Price shows "Please choose
     at least 3 guest(s) for 3 room(s)." under Rooms, and asks for no price.
   - **The price:** the price service prices one room (a unit, for one guest; it takes no room

@@ -428,6 +428,15 @@ const TEXTS = {
   propertyRooms: {
     en: 'Rooms', zh: '房间数', 'zh-HK': '房間數', ja: '部屋数', pt: 'Quartos',
   },
+  // a room service's guests at the rooms' limit, on + (PPL2 staging's English; the others written
+  // here)
+  propertyMaxGuests: {
+    en: 'Max total person number for selected service and product is {n}',
+    zh: '所选服务及产品的总人数上限为 {n}',
+    'zh-HK': '所選服務及產品的總人數上限為 {n}',
+    ja: '選択したサービスと商品の合計人数の上限は {n} 名です',
+    pt: 'O número máximo total de pessoas para o serviço e o produto selecionados é {n}',
+  },
   propertyRoomsGuests: {
     en: 'Please choose at least {n} guest(s) for {rooms} room(s).',
     zh: '{rooms} 间房间至少需要选择 {n} 位宾客。',
