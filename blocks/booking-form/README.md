@@ -93,7 +93,7 @@ language's pages; an empty cell shows the `en-uk` name. The rows' order is the d
 
 **`data/area-of-service`** (`/data/area-of-service.json`): one row per area.
 
-| Country Code | Value | en-uk | zh-cn | zh-hk | ja-jp | pt-br |
+| countryCode | Value | en-uk | zh-cn | zh-hk | ja-jp | pt-br |
 | --- | --- | --- | --- | --- | --- | --- |
 | HK | HongKong(HKG) | Hong Kong (HKG) | 香港 (HKG) | 香港 (HKG) | 香港 (HKG) | Hong Kong (HKG) |
 

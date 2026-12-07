@@ -54,7 +54,7 @@ const timeAt = (key, minutes, extra = {}) => ({
   },
 });
 
-// the areas of service: one row per area (Country Code, Value, a name per language)
+// the areas of service: one row per area (countryCode, Value, a name per language)
 const AREAS_SHEET = '/data/area-of-service.json';
 let areaSheet;
 
@@ -76,7 +76,7 @@ function readAreas() {
 }
 
 // an area row's country code and name (in the page's language, else English)
-const codeOf = (row) => String(row['Country Code'] ?? '').trim().toUpperCase();
+const codeOf = (row) => String(row.countryCode ?? '').trim().toUpperCase();
 const nameOf = (row) => String(row[getSiteFolder()] || row[DEFAULT_SITE] || '').trim();
 const countryCodeOf = (country) => String(country?.countryCode ?? '').trim().toUpperCase();
 const countryNameOf = (country) => String(country?.countryName ?? '').trim();
