@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-cycle
 import { PAGE_VIEW, pushEvent, setPageDetails } from '../../scripts/adobe-datalayer.js';
 import { buildForm } from '../../scripts/forms.js';
 import { pushGtagEvent } from '../../scripts/gtag-datalayer.js';

@@ -3,7 +3,8 @@
  * the stored token (scripts/auth.js) is a valid, unexpired JWT; the name is its `firstName` and
  * `lastName` claims. The name is only shown (as text), never trusted: the APIs check the token.
  */
-import { decodeJwt, getToken, isTokenValid } from './auth.js';
+import { decodeJwt, isTokenValid } from './auth.js';
+import { getToken } from './utility.js';
 
 /**
  * A name claim, or '' when it's missing (some answers carry the text "null").

@@ -11,7 +11,6 @@ import {
   buildBlock,
   getMetadata,
 } from './aem.js';
-// eslint-disable-next-line import/no-cycle
 import { installModalLinks, registerModalSections } from './modal.js';
 // icons: the DA icon library first, then the code /icons folder
 import { decorateIcons } from './icons.js';
@@ -193,7 +192,6 @@ function buildAutoBlocks(main) {
     // auto load `*/fragments/*` references
     const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')].filter((f) => !f.closest('.fragment'));
     if (fragments.length > 0) {
-      // eslint-disable-next-line import/no-cycle
       import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
         fragments.forEach(async (fragment) => {
           try {
@@ -360,7 +358,6 @@ function installCart() {
       }
       showLoader();
       // (the cart's UI takes the loader from here: loaded only after this script has run)
-      // eslint-disable-next-line import/no-cycle
       import('./mini-cart.js')
         .then(({ addAndShow }) => addAndShow({ ...e.detail, type }, e.target, { next }))
         .finally(() => {
@@ -379,7 +376,6 @@ function installCart() {
       from.setAttribute('aria-disabled', 'true');
     }
     showLoader();
-    // eslint-disable-next-line import/no-cycle
     import('./mini-cart.js')
       .then(({ removeAndShow }) => removeAndShow(e.detail?.catalogueCode, e.target))
       .finally(() => {

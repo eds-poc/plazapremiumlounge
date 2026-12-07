@@ -1,5 +1,4 @@
 import { loadCSS } from '../../scripts/aem.js';
-// eslint-disable-next-line import/no-cycle
 import {
   PAGE_VIEW, pushEvent, setPageDetails,
 } from '../../scripts/adobe-datalayer.js';
