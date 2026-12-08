@@ -41,51 +41,35 @@ const FIELDS = {
   },
 };
 
-// the contact-us API's form type and channel, and the captcha token's key in the body
-const FORM_TYPE = 'CONTACT_US';
-const CHANNEL = 'B2C';
+// the captcha token's key in the values (it goes under all three of the API's token keys)
 const CAPTCHA_TOKEN = 'captchaToken';
-// the fields the API has no key for, as lines at the top of its notes (their shown text)
-const NOTE_LINES = [
-  ['location', 'Lounge'],
-  ['countryOfResidence', 'Country of residence'],
-  ['title', 'Title'],
-  ['bookingReference', 'Booking reference'],
-];
 
 /**
- * The contact-us API's body: the name (first and last) as `name` and `fullName`, the Type of
- * Enquiry as `inquiryCategory` and `subject`, the message as `notes` (after the lounge, country,
- * title and booking reference lines) and `message`, the captcha token, the form type and channel.
+ * The contact-us API's body: the form's fields by their keys, in the form's value types (the
+ * country of residence's id a number, the checkboxes true / false), `subject` the Type of Enquiry,
+ * and the captcha token as `captchaToken`, `hCaptchaToken` and `h-captcha-response`.
  * @param {object} values The form's values (collectValues), with the captcha token
- * @param {HTMLFormElement} form
  * @returns {object}
  */
-function payload(values, form) {
-  const text = (value) => (value === undefined || value === null ? '' : String(value).trim());
-  // a dropdown's chosen text (the lounge's and the country's name, not their code or id)
-  const shown = (key) => {
-    const select = form.querySelector(`select[name="${key}"]`);
-    return select?.value ? text(select.selectedOptions[0]?.textContent) : text(values[key]);
-  };
-  const name = [values.firstName, values.lastName].map(text).filter(Boolean).join(' ');
-  const enquiry = text(values.typeOfEnquiry);
-  const message = text(values.message);
-  const lines = NOTE_LINES.map(([key, label]) => [label, shown(key)])
-    .filter(([, value]) => value)
-    .map(([label, value]) => `${label}: ${value}`);
+function payload(values) {
+  const token = values[CAPTCHA_TOKEN] ?? '';
   return {
-    formType: FORM_TYPE,
-    name,
-    fullName: name,
-    email: text(values.email),
-    phone: text(values.contactNumber),
-    inquiryCategory: enquiry,
-    subject: enquiry,
-    notes: [...lines, ...(lines.length && message ? [''] : []), message].join('\n'),
-    message,
-    captchaToken: text(values[CAPTCHA_TOKEN]),
-    channel: CHANNEL,
+    location: values.location,
+    typeOfEnquiry: values.typeOfEnquiry,
+    title: values.title,
+    firstName: values.firstName,
+    lastName: values.lastName,
+    contactNumber: values.contactNumber,
+    countryOfResidence: values.countryOfResidence,
+    email: values.email,
+    bookingReference: values.bookingReference,
+    subject: values.typeOfEnquiry,
+    message: values.message,
+    subscribeNewsletter: values.subscribeNewsletter,
+    consent: values.consent,
+    captchaToken: token,
+    hCaptchaToken: token,
+    'h-captcha-response': token,
   };
 }
 

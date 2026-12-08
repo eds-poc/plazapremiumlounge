@@ -70,21 +70,21 @@ Before go-live:
 
 ## The body sent
 
-A `POST` to the `contact` endpoint (`payload()` in `contact-form.js`):
+A `POST` to the `contact` endpoint (`payload()` in `contact-form.js`), exactly these keys:
 
 ```json
 {
-  "formType": "CONTACT_US", "name": "John Doe", "fullName": "John Doe",
-  "email": "john.doe@example.com", "phone": "1111111112",
-  "inquiryCategory": "General Enquiry", "subject": "General Enquiry",
-  "notes": "Lounge: Hong Kong SAR, China\nCountry of residence: India\nTitle: Mr\nBooking reference: AB123\n\nThe message",
-  "message": "The message", "captchaToken": "…", "channel": "B2C"
+  "location": "HK", "typeOfEnquiry": "General Enquiry", "title": "Mr.",
+  "firstName": "John", "lastName": "Doe", "contactNumber": "1111111112",
+  "countryOfResidence": 1, "email": "john.doe@example.com", "bookingReference": "AB123",
+  "subject": "General Enquiry", "message": "The message",
+  "subscribeNewsletter": false, "consent": true,
+  "captchaToken": "…", "hCaptchaToken": "…", "h-captcha-response": "…"
 }
 ```
 
-- `name` and `fullName`: First Name and Last Name. `phone`: Contact Number.
-- `inquiryCategory` and `subject`: the Type of Enquiry's value as authored (`General Enquiry =
-  General Inquiry` in its row would send `General Inquiry`).
-- `notes`: the lounge, the country of residence (their names), the title and the booking reference,
-  each on its own line when filled, then the message. `message`: the message alone.
-- The newsletter and privacy checkboxes are checked on the page, not sent.
+- `location`: the chosen country's code (`Others` as authored). `countryOfResidence`: the country's
+  id, a number.
+- `typeOfEnquiry` and `subject`: the Type of Enquiry's value as authored.
+- `subscribeNewsletter` and `consent`: `true` / `false`.
+- `captchaToken`, `hCaptchaToken` and `h-captcha-response`: the same hCaptcha token.
