@@ -10,7 +10,8 @@
  * the block shows is authored, a row of the block's table each (see TEXTS); a text left out isn't
  * shown.
  */
-import { getToken, isTokenValid, logout } from '../../scripts/auth.js';
+import { isTokenValid, logout } from '../../scripts/auth.js';
+import { getToken } from '../../scripts/utility.js';
 import apiUrl from '../../scripts/endpoints.js';
 import { getLanguage, translate } from '../../scripts/i18n.js';
 import { bookingHref, bookingPage } from '../../scripts/bookings.js';

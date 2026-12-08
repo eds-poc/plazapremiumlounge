@@ -16,7 +16,6 @@
 import { DEFAULT_SITE, getSiteFolder, translate } from './i18n.js';
 import apiUrl from './endpoints.js';
 import { addCaptcha, CAPTCHA_KEY } from './captcha.js';
-// eslint-disable-next-line import/no-cycle
 import { trackError } from './adobe-datalayer.js';
 import { trackAllError } from './gtag-datalayer.js';
 

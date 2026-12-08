@@ -2,7 +2,6 @@ import {
   buildBlock, decorateBlock, getMetadata, loadBlock,
 } from '../../scripts/aem.js';
 import { applyButtonAction } from '../../scripts/button-actions.js';
-// eslint-disable-next-line import/no-cycle
 import { PAGE_VIEW, pushEvent, setPageDetails } from '../../scripts/adobe-datalayer.js';
 import {
   BRAND, chosenVisit, listLabel, pushEcommerce, trackAllError, viewSource,
@@ -41,6 +40,11 @@ const DETAIL_TYPES = [LOUNGE, PASS, EXTERNAL, AIRPORT_DINING];
 // is authored (the row's name, as compared)
 const NOTE_TYPES = [EXTERNAL, AIRPORT_DINING];
 const NOTE_TITLE_ROW = 'note-title';
+// a service booked by the room (Private Resting Area), as the services data types it: its form has
+// a Rooms field, as PPL2 staging's
+const ROOM_SERVICE = 'NAPROOM';
+// the Rooms choices: 1 to 3, as PPL2 staging's page lists them (its markup, not the services data)
+const ROOM_CHOICES = 3;
 // the panels open on desktop, as the source (Available Services and Details closed, even when a
 // lounge has no features)
 const OPEN_PANELS = ['lounge', 'features', 'note'];
@@ -85,30 +89,61 @@ function formatPrice(price) {
 }
 
 /**
+ * A product's room limits (a room service's: `additionalParams`, e.g. { maxAdults: 2,
+ * maxChildrens: 1, maxOccupancy: 1, minOccupancy: 1 }): the guests a room takes, at most and at
+ * least (0: no limit given). Null for a product that isn't booked by the room.
+ * @param {Object} product The services data's product
+ * @param {boolean} roomService Whether its service is booked by the room
+ * @returns {{maxAdults: number, maxChildren: number, maxGuests: number, minGuests: number}|null}
+ */
+function readRoom(product, roomService) {
+  const params = product?.additionalParams || {};
+  const type = String(params.serviceType || '').trim().toUpperCase();
+  if (!roomService && type !== ROOM_SERVICE) return null;
+  const n = (value) => Math.max(0, Number.parseInt(value, 10) || 0);
+  return {
+    maxAdults: n(params.maxAdults),
+    maxChildren: n(params.maxChildrens),
+    maxGuests: n(params.maxOccupancy),
+    minGuests: n(params.minOccupancy),
+  };
+}
+
+/**
  * The bookable services in a services response, each with its products (durations); services
  * without products (e.g. the "Pass Service" every lounge lists) aren't bookable here. The service
  * answers in English only, so a service's name comes from the lounge's own (translated) list when
- * it has it (SRVC1619 there is serviceId 1619).
+ * it has it (SRVC1619 there is serviceId 1619). A service booked by the room (`serviceType`
+ * NAPROOM, e.g. Private Resting Area) has its products' room limits (`room`, see readRoom).
  * @param {Object} json
  * @param {Object<string, string>} [names] Translated service names by serviceId
- * @returns {{code: string, name: string,
- *   products: {code: string, name: string, minutes: number}[]}[]}
+ * @returns {{code: string, name: string, rooms: boolean,
+ *   products: {code: string, name: string, minutes: number, room: Object|null}[]}[]}
  */
 function readServices(json, names = {}) {
   const items = Array.isArray(json?.items) ? json.items : [];
   const order = (x) => Number(x.sequence) || 0;
-  return [...items].sort((a, b) => order(a) - order(b)).map((s) => ({
-    code: s.serviceCode,
-    name: (names[String(s.serviceCode || '').replace(/^SRVC/, '')] || s.serviceDisplayName || s.serviceName || '').trim(),
-    // for GA4's property_price_search_click: the service's currency
-    currency: String(s.currency || '').trim().toUpperCase(),
-    // the service lists the products in no fixed order: shortest first, as the source
-    products: (s.availableProducts || [])
-      .map((p) => ({ code: p.productCode, name: (p.displayName || '').trim(), minutes: Number(p.durationInMinutes) || 0 }))
-      .filter((p) => p.code && p.name)
-      // (a product before its bundle of the same length, e.g. "5 Hours" before "5 Hours + Sakura…")
-      .sort((a, b) => a.minutes - b.minutes || a.name.length - b.name.length),
-  })).filter((s) => s.code && s.name && s.products.length);
+  return [...items].sort((a, b) => order(a) - order(b)).map((s) => {
+    const rooms = String(s.serviceType || '').trim().toUpperCase() === ROOM_SERVICE;
+    return {
+      code: s.serviceCode,
+      name: (names[String(s.serviceCode || '').replace(/^SRVC/, '')] || s.serviceDisplayName || s.serviceName || '').trim(),
+      // for GA4's property_price_search_click: the service's currency
+      currency: String(s.currency || '').trim().toUpperCase(),
+      rooms,
+      // the service lists the products in no fixed order: shortest first, as the source
+      products: (s.availableProducts || [])
+        .map((p) => ({
+          code: p.productCode,
+          name: (p.displayName || '').trim(),
+          minutes: Number(p.durationInMinutes) || 0,
+          room: readRoom(p, rooms),
+        }))
+        .filter((p) => p.code && p.name)
+        // (a product before its bundle of the same length: "5 Hours", then "5 Hours + Sakura…")
+        .sort((a, b) => a.minutes - b.minutes || a.name.length - b.name.length),
+    };
+  }).filter((s) => s.code && s.name && s.products.length);
 }
 
 /**
@@ -851,6 +886,8 @@ function toCartItem(lounge, { request, price }) {
     time: clock.slice(0, 5).replace(':', ''),
     adult: String(request.guests.adult),
     children: String(request.guests.child),
+    // a room service's rooms (Private Resting Area): the cart line's quantity
+    quantity: request.rooms || 1,
     // (the cart checks the start is still bookable there)
     location: { timeZone: lounge.timeZone, lead: lounge.leadMinutes },
     propertyCode: lounge.code,
@@ -957,14 +994,36 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
    * Keeps the guest counts within the limits, and each field's `max` and its buttons' state too.
    * @param {string} [changed] `adults` or `children`, the count the visitor changed
    */
+  // a room service's limits for the rooms chosen (see roomRule below), null for any other service
+  let roomRule = () => null;
+  // the most guests the rooms take (a room service's; Infinity for any other, or none given)
+  let roomTotal = Infinity;
   const fixGuests = (changed) => {
+    roomTotal = Infinity;
     const fit = fitGuests(count(adults, 1), count(children, 0), changed);
-    const a = fit.adults;
-    const c = fit.children;
+    let a = fit.adults;
+    let c = fit.children;
+    let maxA = fit.maxAdults;
+    let maxC = fit.maxChildren;
+    // a room service (Private Resting Area): no more guests than the rooms take (each room's
+    // limits from the services data, times the rooms), pulled back as the other limits
+    const room = roomRule();
+    if (room) {
+      const cap = (perRoom) => (perRoom ? perRoom * room.count : Infinity);
+      const all = cap(room.maxGuests);
+      roomTotal = all;
+      a = Math.min(a, cap(room.maxAdults));
+      c = Math.min(c, cap(room.maxChildren));
+      if (changed === 'adults') a = Math.max(1, Math.min(a, all - c));
+      c = Math.max(0, Math.min(c, all - a));
+      a = Math.max(1, Math.min(a, all - c));
+      maxA = Math.max(1, Math.min(maxA, cap(room.maxAdults), all - c));
+      maxC = Math.max(0, Math.min(maxC, cap(room.maxChildren), all - a));
+    }
     if (adults.value !== String(a)) adults.value = a;
     if (children.value !== String(c)) children.value = c;
-    adults.max = fit.maxAdults;
-    children.max = fit.maxChildren;
+    adults.max = maxA;
+    children.max = maxC;
     // (the buttons look the same at a limit, as the source's; they're marked for screen readers)
     [[adults, a], [children, c]].forEach(([input, value]) => {
       const wrap = input.closest('.property-detail-counter');
@@ -991,17 +1050,36 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
   promo.name = 'promo';
   promo.placeholder = translate('propertyPromoPlaceholder');
   promo.autocomplete = 'off';
+  // Rooms (a room service's only, e.g. Private Resting Area), after Service Details, as PPL2
+  // staging's: 1 to 3, and a note under it when the guests don't fill the rooms
+  const rooms = el('select');
+  rooms.name = 'rooms';
+  for (let n = 1; n <= ROOM_CHOICES; n += 1) {
+    const option = el('option', '', String(n));
+    option.value = String(n);
+    rooms.append(option);
+  }
+  const roomsField = field(translate('propertyRooms'), rooms);
+  roomsField.classList.add('property-detail-rooms');
+  roomsField.hidden = true;
+  const roomsNotice = el('p', 'property-detail-rooms-notice');
+  roomsNotice.id = `${rooms.id}-notice`;
+  roomsNotice.setAttribute('role', 'alert');
+  roomsNotice.hidden = true;
+  roomsField.append(roomsNotice);
+  const promoField = field(translate('propertyPromo'), promo);
   const serviceFields = [
     field(translate('propertyServices'), service),
     field(translate('propertyServiceDetails'), product),
-    field(translate('propertyPromo'), promo),
+    roomsField,
+    promoField,
   ];
   fields.append(...serviceFields);
   // the service's promo code rejection, under the promo code field
   const promoNotice = el('p', 'property-detail-promo-notice');
   promoNotice.setAttribute('role', 'alert');
   promoNotice.hidden = true;
-  serviceFields[2].append(promoNotice);
+  promoField.append(promoNotice);
   /**
    * Shows the promo code rejection (the code stays in the field, for the visitor to correct).
    * @param {string} text
@@ -1010,7 +1088,30 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     promoNotice.textContent = text;
     promoNotice.hidden = false;
   };
-  form.append(fields);
+  // a room service's limit reached: + on Adult(s) or Child(ren) says so ("Max total person number
+  // for selected service and product is 1", as PPL2 staging's), in an amber callout at the top of
+  // the form; any change (−, Rooms, the service, the date…) or Get Price takes it away
+  const guestsNotice = el('p', 'property-detail-guests-notice');
+  guestsNotice.setAttribute('role', 'alert');
+  guestsNotice.hidden = true;
+  form.append(guestsNotice, fields);
+  [adults, children].forEach((input) => {
+    const more = input.closest('.property-detail-counter').querySelector('.property-detail-step-plus');
+    // the count before the click (a capturing listener, ahead of the counter's own step): + that
+    // didn't move it was at a limit
+    let before = '';
+    more.addEventListener('click', () => { before = input.value; }, { capture: true });
+    more.addEventListener('click', () => {
+      const total = count(adults, 1) + count(children, 0);
+      if (input.value !== before || !roomRule() || !Number.isFinite(roomTotal)
+        || total < roomTotal) return;
+      guestsNotice.textContent = translate('propertyMaxGuests', { n: roomTotal });
+      guestsNotice.hidden = false;
+      // (seen where it is: e.g. the phone's dialog scrolled down to the guests; not moved when it
+      // already shows)
+      guestsNotice.scrollIntoView({ block: 'nearest' });
+    });
+  });
 
   const action = el('div', 'property-detail-action');
   // the price, announced when it arrives: Subtotal | the price before a discount | the price
@@ -1039,6 +1140,12 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     message.hidden = true;
     promoNotice.replaceChildren();
     promoNotice.hidden = true;
+    roomsNotice.replaceChildren();
+    roomsNotice.hidden = true;
+    guestsNotice.replaceChildren();
+    guestsNotice.hidden = true;
+    rooms.removeAttribute('aria-invalid');
+    rooms.removeAttribute('aria-describedby');
     // (Get Price shows once the services and service details have loaded, see setServices)
     button.hidden = form.classList.contains('is-waiting');
     reserve.hidden = true;
@@ -1110,7 +1217,38 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     }));
     if (keep && chosen?.products.some((p) => p.code === keep)) product.value = keep;
   };
-  service.addEventListener('change', () => fillProducts());
+  /**
+   * The chosen service's room limits for the rooms chosen: { count, maxAdults, maxChildren,
+   * maxGuests, minGuests } (per room, 0: none given), or null when the service isn't booked by the
+   * room.
+   * @returns {Object|null}
+   */
+  roomRule = () => {
+    const chosenService = services.find((x) => x.code === service.value);
+    const chosenProduct = chosenService?.products.find((p) => p.code === product.value);
+    if (!chosenService?.rooms && !chosenProduct?.room) return null;
+    return {
+      maxAdults: 0,
+      maxChildren: 0,
+      maxGuests: 0,
+      minGuests: 0,
+      ...chosenProduct?.room,
+      count: Math.max(1, Number.parseInt(rooms.value, 10) || 1),
+    };
+  };
+  /** Rooms for a room service only: hidden (back to 1) for any other; the guests follow. */
+  const updateRooms = () => {
+    const room = !!roomRule();
+    if (!room) rooms.value = '1';
+    roomsField.hidden = !room || serviceFields[0].hidden;
+    fixGuests();
+  };
+  service.addEventListener('change', () => {
+    fillProducts();
+    updateRooms();
+  });
+  product.addEventListener('change', updateRooms);
+  rooms.addEventListener('change', () => fixGuests());
   // the visitor's service and service details, kept while a new list loads
   let chosen = null;
   const loading = () => {
@@ -1151,6 +1289,7 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     }
     const none = !waiting && !services.length;
     serviceFields.forEach((f) => { f.hidden = none; });
+    updateRooms();
     action.hidden = none;
     fields.querySelector('.property-detail-no-services')?.remove();
     if (!none) return;
@@ -1195,6 +1334,21 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
       startDateTime: startDateTime(),
       promocode: promo.value.trim(),
     };
+    // a room service: the rooms chosen, and the guests must fill them (each room's least, from
+    // the services data), else its note and no price
+    const room = roomRule();
+    if (room) {
+      request.rooms = room.count;
+      const least = room.minGuests * room.count;
+      if (request.guests.adult + request.guests.child < least) {
+        clearPrice();
+        roomsNotice.textContent = translate('propertyRoomsGuests', { n: least, rooms: room.count });
+        roomsNotice.hidden = false;
+        rooms.setAttribute('aria-invalid', 'true');
+        rooms.setAttribute('aria-describedby', roomsNotice.id);
+        return;
+      }
+    }
     form.dispatchEvent(new CustomEvent('property-detail:get-price', { bubbles: true, detail: request }));
     // the form's fields as chosen now, for the data layer once the price comes
     const formFieldsData = {
@@ -1216,8 +1370,22 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     setLoading(true);
     form.setAttribute('aria-busy', 'true');
     try {
-      price = await requestPrice(request, controller.signal);
+      // a room service: one room's price (the service prices a unit, for one guest; the rooms
+      // take any other field as no room count), times the rooms, as the cart then charges them
+      const asked = room ? { ...request, guests: { adult: 1, child: 0 } } : request;
+      delete asked.rooms;
+      price = await requestPrice(asked, controller.signal);
       if (controller.signal.aborted) return;
+      if (room && room.count > 1 && !price.promoRejected) {
+        const times = (amount) => (Number.isFinite(amount) ? amount * room.count : amount);
+        price = {
+          ...price,
+          total: times(price.total),
+          base: times(price.base),
+          discountValue: times(price.discountValue),
+          promoValue: times(price.promoValue),
+        };
+      }
       // a rejected promo code: only its message; no price, and Get Price stays
       if (price.promoRejected) rejectPromo(price.promoRejected);
       else showPrice(request, price);
@@ -1449,8 +1617,9 @@ function buildBar(lounge, booking, settings) {
 
 /**
  * A pass property's page, as the source's: the name in the band, the breadcrumb, the description,
- * then the property's passes (a Product Passes block, raised, asked for with the property's code,
- * its airport and isGlobal); no photos, booking form or panels.
+ * then the property's passes (a Product Passes block, raised, given the property's code and
+ * airport as data attributes, in code: it asks for that property's passes); no photos, booking
+ * form or panels.
  * @param {HTMLElement} block
  * @param {Object} lounge See readDetail
  */
@@ -1459,11 +1628,13 @@ async function renderPasses(block, lounge) {
   band.append(buildHero(lounge));
   const description = el('div', 'property-detail-description');
   description.append(safeHtml(lounge.description, { blocks: true }));
-  const passes = buildBlock('product-passes', [
-    ['propertycode', lounge.code],
-    ['iata-code', lounge.iata],
-    ['isGlobal', 'true'],
-  ]);
+  const passes = buildBlock('product-passes', []);
+  // a pass page has no product codes to list, only its property: Product Passes asks for that
+  // property's passes by its code and airport (IATA) code instead. They're set here as data
+  // attributes, not as rows, so an author can't set them: an authored Product Passes always asks
+  // by its Products row
+  passes.dataset.propertyCode = lounge.code;
+  passes.dataset.iataCode = lounge.iata;
   passes.classList.add('raised');
   const wrapper = el('div', 'product-passes-wrapper');
   wrapper.append(passes);

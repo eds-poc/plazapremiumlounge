@@ -128,8 +128,8 @@ function valueOf(form, type) {
 }
 
 /**
- * Login: the email as `username` and the password; logged in by a valid `jwt` (the page reloads,
- * so the header shows the account badge).
+ * Login: the email as `username` and the password; logged in by a valid JWT, from the answer's
+ * Authorization header (the page reloads, so the header shows the account badge).
  * @param {HTMLFormElement} form
  * @returns {Promise<void>}
  */
