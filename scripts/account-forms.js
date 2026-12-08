@@ -87,8 +87,8 @@ function valueOf(form, type) {
 }
 
 /**
- * Login: the email as `username` and the password; logged in by a valid `jwt` (the page reloads,
- * so the header shows the account badge).
+ * Login: the email as `username` and the password; logged in by a valid JWT, from the answer's
+ * Authorization header (the page reloads, so the header shows the account badge).
  * @param {HTMLFormElement} form
  * @returns {Promise<void>}
  */
@@ -96,7 +96,8 @@ function login(form) {
   const password = form.querySelector('input[type="password"]');
   if (!password) return Promise.resolve();
   return send(form, 'login', { username: valueOf(form, 'email'), password: password.value }, ({ res, data }, show) => {
-    const token = typeof data?.jwt === 'string' ? data.jwt : '';
+    // (`Bearer <jwt>`, or the JWT alone)
+    const token = (res.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
     if (res.ok && token && isTokenValid(token)) {
       setToken(token);
       password.value = '';
