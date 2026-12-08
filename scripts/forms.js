@@ -1121,6 +1121,41 @@ function localPath(path) {
   return url.href;
 }
 
+let successDialogs = 0;
+
+/**
+ * The thank-you dialog after a successful send: "Thank You!" (in the page's language) over the
+ * authored success message, its links kept (scripts/modal-dialog.js, loaded on first use).
+ * @param {HTMLFormElement} form
+ * @param {Node[]} nodes The success row's message
+ */
+async function showSuccessDialog(form, nodes) {
+  if (!form.dataset.successDialog) {
+    successDialogs += 1;
+    form.dataset.successDialog = `form-success-${successDialogs}`;
+  }
+  const { openModal } = await import('./modal-dialog.js');
+  await openModal({
+    key: form.dataset.successDialog,
+    trigger: form.querySelector('button[type="submit"]'),
+    content: () => {
+      const title = el('h4');
+      title.textContent = translate('formThankYou');
+      const copies = nodes.map((node) => node.cloneNode(true));
+      // a message written as plain text (no paragraph) goes in one
+      let content = [title, ...copies];
+      if (!copies.some((node) => node.nodeName === 'P')) {
+        const text = el('p');
+        text.append(...copies);
+        content = [title, text];
+      }
+      // centred on the screen (styles/modal.css)
+      content.styles = ['form-success'];
+      return content;
+    },
+  });
+}
+
 /**
  * Shows field errors an API returned, by key: `{errors: {key: message}}` or
  * `{errors: [{field, message}]}`.
@@ -1192,7 +1227,9 @@ function fieldSettings(field, cells) {
  *   `picker`), `onSubmit` (a function given the valid form's values and the form, instead of the
  *   action: it may answer a message to show, or a Promise of one), `payload` (a function given
  *   the values and the form, answering the request body to post instead of the values),
- *   `quietEmpty` (true: an empty field left shows no message until the submit)
+ *   `quietEmpty` (true: an empty field left shows no message until the submit), `successDialog`
+ *   (true: after a successful send the form is emptied and the success message shows in a Thank
+ *   You! dialog)
  * @returns {{form: HTMLFormElement, intro: HTMLElement|null}}
  */
 export function buildForm(block, definition) {
@@ -1212,6 +1249,8 @@ export function buildForm(block, definition) {
         const text = cells[name === 'captcha' ? 4 : 1]?.textContent.trim();
         if (name === 'submit' && text) buttonText = text;
         else if (text) texts[name] = text;
+        // the success message's own nodes (its links kept), for a thank-you dialog
+        if (name === 'success' && text) texts.successNodes = [...cells[1].childNodes];
         return;
       }
       // a line of text (a one-cell row, or a row with only its first cell filled)
@@ -1395,10 +1434,19 @@ export function buildForm(block, definition) {
         return;
       }
       form.dispatchEvent(new CustomEvent('forms:success', { bubbles: true, detail: { data, values, form } }));
-      // sent: the form is emptied and its button back to normal (also when the visitor comes back)
+      // sent: the form is emptied and its button back to normal (also when the visitor comes back);
+      // a field still focused leaves first, so it isn't checked again once empty
+      if (form.contains(document.activeElement)) document.activeElement.blur();
       resetForm(form);
       if (definition.redirect) {
         window.location.assign(localPath(definition.redirect));
+        return;
+      }
+      // `successDialog`: the form stays (emptied, a fresh captcha) and a "Thank You!" dialog shows
+      // the success message
+      if (definition.successDialog && texts.success) {
+        captcha?.reset();
+        showSuccessDialog(form, texts.successNodes);
         return;
       }
       if (texts.success) {

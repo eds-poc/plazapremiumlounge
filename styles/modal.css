@@ -151,6 +151,12 @@ dialog.modal.square .modal-header .modal-title {
   font-size: 21px;
 }
 
+/* a form's thank-you dialog (scripts/forms.js successDialog, e.g. Contact Us): centred on the
+   screen, as the source's */
+dialog.modal.form-success {
+  margin: auto;
+}
+
 /* the leave-site popup (scripts/leave-site.js): the source's Cancel Redirect button centred below
    the text */
 dialog.modal.leave-site .leave-site-actions {

@@ -145,6 +145,8 @@ export default function decorate(block) {
     action: 'contact',
     payload,
     captcha: { key: CAPTCHA_TOKEN },
+    // a successful send: the form emptied, and the success message in a Thank You! dialog
+    successDialog: true,
     submit: { classes: ['secondary', 'large', 'full-width'] },
   });
   block.replaceChildren(form);

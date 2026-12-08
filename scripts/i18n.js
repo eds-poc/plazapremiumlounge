@@ -361,6 +361,10 @@ const TEXTS = {
   formSubmit: {
     en: 'Submit', zh: '提交', 'zh-HK': '提交', ja: '送信', pt: 'Enviar',
   },
+  // the title of a form's thank-you dialog after a successful send (e.g. Contact Us)
+  formThankYou: {
+    en: 'Thank You!', zh: '谢谢！', 'zh-HK': '謝謝！', ja: 'ありがとうございます！', pt: 'Obrigado!',
+  },
   formSending: {
     en: 'Sending…', zh: '提交中…', 'zh-HK': '提交中…', ja: '送信中…', pt: 'Enviando…',
   },
