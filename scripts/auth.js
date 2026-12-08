@@ -107,6 +107,14 @@ export function isTokenValid(token) {
 }
 
 /**
+ * Whether the visitor is logged in (a valid stored token).
+ * @returns {boolean}
+ */
+export function isLoggedIn() {
+  return isTokenValid(getToken());
+}
+
+/**
  * Stores a token (checked first by the caller) and tells the page (`auth:change`).
  * @param {string} token
  */
@@ -186,7 +194,6 @@ export function redirectTarget() {
 export function openLoginModal(trigger) {
   const url = new URL(`${homePath()}modals/login`, window.location.origin);
   // (loaded only here: modal.js reaches this script through the page's own scripts)
-  // eslint-disable-next-line import/no-cycle
   return import('./modal.js').then(({ openPageModal }) => openPageModal(url, trigger));
 }
 
@@ -218,10 +225,8 @@ async function readCartAsGuest() {
   if (!getCartId()) return false;
   try {
     // (loaded only here: they reach this script through the page's own scripts)
-    // eslint-disable-next-line import/no-cycle
     const { showLoader } = await import('./scripts.js');
     showLoader();
-    // eslint-disable-next-line import/no-cycle
     const { refreshCart } = await import('./cart.js');
     await Promise.race([
       refreshCart(),
@@ -251,7 +256,6 @@ async function endSession({ reload = false, replace = false } = {}) {
     if (reload) window.location.reload();
     else if (loading) {
       // (staying on the page: the loader goes)
-      // eslint-disable-next-line import/no-cycle
       import('./scripts.js').then(({ hideLoader }) => hideLoader());
     }
   } else if (replace) {

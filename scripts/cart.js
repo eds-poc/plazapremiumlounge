@@ -8,14 +8,13 @@
  * cart-state.js.
  */
 import { getMetadata } from './aem.js';
-// eslint-disable-next-line import/no-cycle
-import { getToken, isLoggedIn } from './auth.js';
+import { isLoggedIn } from './auth.js';
 import apiUrl from './endpoints.js';
 import {
   DAY_MINUTES, chooseSlot, nextDay, nowAt, readTimeZone, toStartDateTime, toTime,
 } from './booking.js';
 import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
-import { fetchJson } from './utility.js';
+import { fetchJson, getToken } from './utility.js';
 import {
   forgetCart, getCart, getCartId, saveCart,
 } from './cart-state.js';

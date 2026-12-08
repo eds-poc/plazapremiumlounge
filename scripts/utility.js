@@ -135,8 +135,12 @@ export async function fetchJson(url, timeout, {
   const timer = setTimeout(() => controller.abort(), timeout);
   signal?.addEventListener('abort', () => controller.abort(), { once: true });
   const requestHeaders = {
+    ...(body && {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
+    }),
     ...headers,
-    ...(body && { Accept: 'application/json', 'Content-Type': 'application/json' }),
   };
   try {
     const resp = await fetch(url, {

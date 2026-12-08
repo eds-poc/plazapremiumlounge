@@ -16,8 +16,6 @@ import { installModalLinks, registerModalSections } from './modal.js';
 import { decorateIcons } from './icons.js';
 import { getLanguage } from './i18n.js';
 import { installVideoLinks } from './video.js';
-// (auth.js loads this script back only when a session ends, for the loader)
-// eslint-disable-next-line import/no-cycle
 import {
   checkPartnerAccess, checkSession, isLoggedIn, logout,
 } from './auth.js';
@@ -344,7 +342,6 @@ function addAfterLogin() {
   const item = takeAfterLogin();
   if (!item) return;
   showLoader();
-  // eslint-disable-next-line import/no-cycle
   import('./mini-cart.js')
     .then(({ addAndShow }) => addAndShow(item))
     .finally(hideLoader);

@@ -10,7 +10,6 @@
  * the source's after a removal).
  */
 import { getMetadata, loadCSS } from './aem.js';
-// eslint-disable-next-line import/no-cycle
 import { isLoggedIn, openLoginModal } from './auth.js';
 import { DEFAULT_SITE, getSiteFolder, translate } from './i18n.js';
 import { formatAmount, loungeDetails } from './cart-summary.js';
