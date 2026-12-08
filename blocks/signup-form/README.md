@@ -53,8 +53,8 @@ redirect to the confirmation page (`sign-up-successful-page` in the visitor's la
 
 ## The Register API
 
-`POST https://1074235-ppginternal-stage.adobeioruntime.net/api/v1/web/ppg-app/Register`
-(`signUp` in `scripts/endpoints.js`), every value a string (`payload()` in `signup-form.js`):
+A `POST` to the `signUp` endpoint (`scripts/endpoints.js`), every value a string (`payload()` in
+`signup-form.js`):
 
 ```json
 {
