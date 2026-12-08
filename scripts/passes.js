@@ -221,13 +221,12 @@ export function addToCart(from, pass, eventName) {
 
 /**
  * Labels a pass's Add to Cart from the cart: Add More while the pass is in it (as the source's pass
- * pop-up), else Add to Cart.
+ * pop-up), else its own label (a members-only pass's pop-up) or Add to Cart.
  * @param {HTMLButtonElement} button
  */
 function labelAdd(button) {
-  // (a fixed label, e.g. a members-only pass's pop-up)
-  const key = button.dataset.label
-    || (isInCart(button.dataset.catalogueCode) ? 'quickBuyAddMore' : 'quickBuyAddToCart');
+  const key = isInCart(button.dataset.catalogueCode)
+    ? 'quickBuyAddMore' : button.dataset.label || 'quickBuyAddToCart';
   const label = translate(key);
   button.textContent = label;
   if (button.dataset.passName) button.setAttribute('aria-label', `${label}: ${button.dataset.passName}`);
@@ -242,8 +241,8 @@ let following = false;
  * @param {string} className
  * @param {string} eventName
  * @param {boolean} [named] With the pass's name for screen readers (on a card)
- * @param {string} [label] A text key for a label that doesn't follow the cart (else Add to Cart,
- *   or Add More while the pass is in the cart)
+ * @param {string} [label] A text key for the label instead of Add to Cart (Add More still shows
+ *   while the pass is in the cart)
  * @returns {HTMLButtonElement}
  */
 export function buildAddButton(pass, className, eventName, named = true, label = '') {
