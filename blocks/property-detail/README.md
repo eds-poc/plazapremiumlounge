@@ -126,8 +126,10 @@ shared. Lounge cards in the [Property List](../property-list/README.md) link her
     Price take it away. Other services keep their silent limits.
   - **Too few guests** for the rooms (each room's `minOccupancy`): Get Price shows "Please choose
     at least 3 guest(s) for 3 room(s)." under Rooms, and asks for no price.
-  - **The price:** the price service prices one room (a unit, for one guest; it takes no room
-    count), so Get Price asks for one room and shows it times the rooms. Reserve Now puts the
+  - **The price:** Get Price sends the rooms chosen as `SelectedRoomQuantity` (the price
+    service refuses a room service's price without it, with a 400; other services don't send
+    it). The service still prices one room (a unit, for one guest) whatever the rooms, so Get
+    Price asks for one guest and shows the price times the rooms. Reserve Now puts the
     rooms in the cart as the line's quantity (the cart charges a unit times the quantity).
 - **Get Price** asks the price service for the chosen service, duration, guests, start and promo
   code, and shows the price as the source: "Subtotal", the price before a discount struck through
