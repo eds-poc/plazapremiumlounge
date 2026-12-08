@@ -46,6 +46,8 @@ const BOOKING_ENDPOINTS = {
   login: '/api/v1/web/ppg-app/Login',
   // the Signup Form submit (account registration; POST, JSON: blocks/signup-form payload())
   signUp: '/api/v1/web/ppg-app/Register',
+  // the Contact Form submit (POST, JSON: blocks/contact-form payload(); hCaptcha's captchaToken)
+  contact: '/api/v1/web/ppg-app/contact-us',
 };
 
 // endpoint paths, joined to the API domain
@@ -53,8 +55,6 @@ const ENDPOINTS = {
   properties: '/api/v1/web/app_demo/GetAllProperties',
   // the Newsletter submit: a placeholder path until the newsletter API exists
   newsletter: '/api/v1/web/app_demo/Newsletter',
-  // the Contact Form submit: a placeholder path until the contact API exists
-  contact: '/api/v1/web/app_demo/Contact',
   // the Booking Form (group-form) submit: a placeholder path until the group booking API exists
   groupBooking: '/api/v1/web/app_demo/GroupBooking',
   // the lounge booking request (the Booking Form): a placeholder path until its API exists

@@ -1161,8 +1161,8 @@ function fieldSettings(field, cells) {
  *   (`{ build, format }`: scripts/date-picker.js and the date's format, for date fields with
  *   `picker`), `onSubmit` (a function given the valid form's values and the form, instead of the
  *   action: it may answer a message to show, or a Promise of one), `payload` (a function given
- *   the values, answering the request body to post instead of them), `quietEmpty` (true: an empty
- *   field left shows no message until the submit)
+ *   the values and the form, answering the request body to post instead of the values),
+ *   `quietEmpty` (true: an empty field left shows no message until the submit)
  * @returns {{form: HTMLFormElement, intro: HTMLElement|null}}
  */
 export function buildForm(block, definition) {
@@ -1329,7 +1329,7 @@ export function buildForm(block, definition) {
         method: definition.method || 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         // the block's own request body from the values (`payload`), else the values as they are
-        body: JSON.stringify(definition.payload ? definition.payload(values) : values),
+        body: JSON.stringify(definition.payload ? definition.payload(values, form) : values),
       });
       let data = null;
       try {
