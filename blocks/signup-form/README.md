@@ -66,7 +66,7 @@ A `POST` to the `signUp` endpoint (`scripts/endpoints.js`), every value a string
 ```
 
 - `title` is the Title's value; `countryOfResidence` the country's id; `countryPhoneCode` the dial
-  code's digits; `isGDPR` follows `isAgree`.
+  code's digits; `isGDPR` is always `"true"`.
 - A refusal, `{ error: { code, message, details } }`, shows its `message` at the top of the form.
 
 ## Look and behaviour

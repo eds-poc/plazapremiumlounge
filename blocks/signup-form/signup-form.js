@@ -51,8 +51,7 @@ const CHANNEL = 'ibe-ppl';
 
 /**
  * The Register API's body (ppg-app Register): every value as a string, the phone code's digits
- * only ("+91" → "91"), the checkboxes as "true" / "false", and `isGDPR` with the Terms &
- * Conditions and Privacy Policy acceptance.
+ * only ("+91" → "91"), the checkboxes as "true" / "false", and `isGDPR` always "true".
  * @param {object} values The form's values (collectValues)
  * @returns {object}
  */
@@ -71,7 +70,7 @@ function payload(values) {
     countryPhoneCode: text(values.countryPhoneCode).replace(/\D/g, ''),
     phone: text(values.phone),
     isAgree: flag(values.isAgree),
-    isGDPR: flag(values.isAgree),
+    isGDPR: 'true',
     isReceivePromotion: flag(values.isReceivePromotion),
     channel: CHANNEL,
   };
