@@ -11,7 +11,6 @@ import {
   buildBlock,
   getMetadata,
 } from './aem.js';
-// eslint-disable-next-line import/no-cycle
 import { installModalLinks, registerModalSections } from './modal.js';
 // icons: the DA icon library first, then the code /icons folder
 import { decorateIcons } from './icons.js';
@@ -19,6 +18,8 @@ import { getLanguage } from './i18n.js';
 import { installVideoLinks } from './video.js';
 import { checkPartnerAccess, checkSession, logout } from './auth.js';
 import { STALE_EVENT, needsRead } from './cart-state.js';
+import apiUrl from './endpoints.js';
+import { fetchJson } from './utility.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -191,7 +192,6 @@ function buildAutoBlocks(main) {
     // auto load `*/fragments/*` references
     const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')].filter((f) => !f.closest('.fragment'));
     if (fragments.length > 0) {
-      // eslint-disable-next-line import/no-cycle
       import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
         fragments.forEach(async (fragment) => {
           try {
@@ -358,7 +358,6 @@ function installCart() {
       }
       showLoader();
       // (the cart's UI takes the loader from here: loaded only after this script has run)
-      // eslint-disable-next-line import/no-cycle
       import('./mini-cart.js')
         .then(({ addAndShow }) => addAndShow({ ...e.detail, type }, e.target, { next }))
         .finally(() => {
@@ -377,7 +376,6 @@ function installCart() {
       from.setAttribute('aria-disabled', 'true');
     }
     showLoader();
-    // eslint-disable-next-line import/no-cycle
     import('./mini-cart.js')
       .then(({ removeAndShow }) => removeAndShow(e.detail?.catalogueCode, e.target))
       .finally(() => {
@@ -450,6 +448,48 @@ async function loadLazy(doc) {
   loadFonts();
 }
 
+// the countries whose visitors don't get consenTag (the Crimtan pixels), ISO 3166 codes:
+// mainland China
+const CONSENTAG_BLOCKED_COUNTRIES = ['CN'];
+// the visitor's country, kept for the browser session (see visitorCountry)
+const COUNTRY_KEY = 'ppl-visitor-country';
+const GEO_TIMEOUT_MS = 10000;
+
+/**
+ * The visitor's country code (e.g. CN, US): the geolocation service's, kept for the session so
+ * it's asked once. Rejects when the service fails or answers without one.
+ * @returns {Promise<string>}
+ */
+async function visitorCountry() {
+  try {
+    const kept = sessionStorage.getItem(COUNTRY_KEY);
+    if (kept) return kept;
+  } catch { /* storage blocked: asked on every page */ }
+  const url = apiUrl('geoLocation');
+  url.searchParams.set('languageCode', 'en');
+  const json = await fetchJson(url, GEO_TIMEOUT_MS);
+  const country = String(json?.defaultOption?.countryCode || '').trim().toUpperCase();
+  if (!country) throw new Error('no country in the answer');
+  try {
+    sessionStorage.setItem(COUNTRY_KEY, country);
+  } catch { /* storage blocked */ }
+  return country;
+}
+
+/**
+ * consenTag (metadata `consentag-id`), which holds the Crimtan pixels: only once the visitor's
+ * country is known and isn't a blocked one (not when it can't be read).
+ */
+function loadConsenTag() {
+  if (!getMetadata('consentag-id').trim()) return;
+  visitorCountry()
+    .then((country) => {
+      if (CONSENTAG_BLOCKED_COUNTRIES.includes(country)) return;
+      import('./consentag.js').then(({ default: initConsenTag }) => initConsenTag());
+    })
+    .catch(() => { /* the visitor's country is unknown: not loaded */ });
+}
+
 /**
  * Loads everything that happens a lot later,
  * without impacting the user experience.
@@ -462,8 +502,8 @@ function loadDelayed() {
   import('./back-to-top.js').then(({ default: initBackToTop }) => initBackToTop());
   // Kwanko UniJS (the affiliate tag)
   import('./kwanko.js').then(({ default: initKwanko }) => { initKwanko(); });
-  // consenTag (metadata `consentag-id`)
-  import('./consentag.js').then(({ default: initConsenTag }) => initConsenTag());
+  // consenTag (metadata `consentag-id`, the Crimtan pixels): not for visitors in China
+  loadConsenTag();
   // Netcore Smartech (metadata `smartech-create-id` and `smartech-register-id`)
   import('./smartech.js').then(({ default: initSmartech }) => initSmartech());
   // the Zendesk chat widget (metadata `zendesk-key`)

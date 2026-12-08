@@ -20,6 +20,9 @@ const BOOKING_ENDPOINTS = {
   // creates a cart with the products and answers its cartId; GET ?cartId=&locale= reads it;
   // DELETE ?cartId= deletes (empties) it
   cart: '/api/v1/web/ppg-app/cart',
+  // the login modal's submit (POST, JSON: username, password): the JWT in the answer's
+  // Authorization header; the body is { memberStatusCode, membershipID }
+  login: '/api/v1/web/ppg-app/Login',
   // properties for lists of regions, countries, airports and property codes (POST, JSON body;
   // languageCode in the address): every property of the regions asked for
   filteredProperties: '/api/v1/web/ppg-app/getFilteredProperties',
@@ -42,10 +45,10 @@ const BOOKING_ENDPOINTS = {
   currencies: '/api/v1/web/ppg-app/currencies',
   // the countries with their phone codes (GET ?languageCode=en-uk, zh-cn …)
   countries: '/api/v1/web/ppg-app/GetCountries',
-  // the login modal's submit (POST, JSON: username, password); the JWT in the answer's headers
-  login: '/api/v1/web/ppg-app/Login',
   // the Signup Form submit (account registration; POST, JSON: blocks/signup-form payload())
   signUp: '/api/v1/web/ppg-app/Register',
+  // the price of a service's product for a start time and guests (POST, JSON body)
+  propertyPrice: '/api/v1/web/ppg-app/GetPrice',
 };
 
 // endpoint paths, joined to the API domain
@@ -75,8 +78,6 @@ const ENDPOINTS = {
   propertyDetail: '/api/v1/web/app_demo/GetPropertyDetail',
   // a lounge's bookable services and their products for a start time (POST, JSON body)
   propertyServices: '/api/v1/web/app_demo/GetServices',
-  // the price of a service's product for a start time and guests (POST, JSON body)
-  propertyPrice: '/api/v1/web/app_demo/GetPrice',
   // the logged-in member's bookings (POST, JSON: languageCode, propertyTypeCode, status; the
   // login token as a Bearer token)
   bookingList: '/api/v1/web/app_demo/GetBookingList',

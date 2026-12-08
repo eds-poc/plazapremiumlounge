@@ -163,7 +163,6 @@ export function preloadPageModal(url) {
   const key = url.pathname + url.hash;
   if (!pages.has(key)) {
     pages.set(key, (async () => {
-      // eslint-disable-next-line import/no-cycle
       const { loadFragment } = await import('../blocks/fragment/fragment.js');
       return loadFragment(url.pathname);
     })());
@@ -216,7 +215,6 @@ export async function openPageModal(url, trigger) {
   // the data layer's page view ("page load") as the login modal opens (/en-uk/modals/login), and
   // only the login modal
   if (dialog && url.pathname.endsWith('/modals/login')) {
-    // eslint-disable-next-line import/no-cycle
     const { PAGE_VIEW, pushEvent } = await import('./adobe-datalayer.js');
     pushEvent(PAGE_VIEW, 'page load');
   }

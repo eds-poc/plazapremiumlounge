@@ -12,7 +12,8 @@
  * The booking comes from GetOrderDetail (scripts/bookings.js) for the address's `bookingid`, with
  * the member's login token. Every text the block shows is authored, a Key | Text row each.
  */
-import { authHeaders, getToken, logout } from '../../scripts/auth.js';
+import { authHeaders, logout } from '../../scripts/auth.js';
+import { getToken } from '../../scripts/utility.js';
 import apiUrl from '../../scripts/endpoints.js';
 import {
   bookingHref, bookingId, bookingLoader, bookingPage, fetchOrder, groupItems, itemPrice, money,

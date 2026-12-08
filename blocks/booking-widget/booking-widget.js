@@ -15,8 +15,11 @@ const HEADER_TIMEOUT_MS = 8000;
 const DEFAULT_LEAD_MINUTES = 60;
 // the pause after the last change before the choices are announced (as the source's 500ms)
 const ANNOUNCE_DELAY_MS = 500;
-// a menu link to a city's lounges ends with its airport codes: "Beijing (PEK/PKX)"
-const CITY_CODES = /\(([A-Z0-9]{3,4}(?:\/[A-Z0-9]{3,4})*)\)\s*$/;
+// a menu link to a city's lounges ends with its airport codes, as authored: "Beijing (PEK/PKX)",
+// "London (LHR / LGW / STN)", "昆仑岛（VCS）", "德中 (DLI）" (full-width brackets and slashes, spaces)
+const CITY_CODES = /[(（]\s*([A-Z0-9]{3,4}(?:\s*[/／]\s*[A-Z0-9]{3,4})*)\s*[)）]\s*$/;
+// the codes' brackets at the end of a link (what's before them is the city's name)
+const CITY_TAIL = /\s*[(（][^()（）]*[)）]\s*$/;
 
 let count = 0;
 const loads = new Map();
@@ -30,6 +33,16 @@ function toSearch(value) {
   return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * The service's text as shown: without invisible characters (a zero-width space ends one name)
+ * and with single spaces ("香港国际机场  (HKG)").
+ * @param {*} value
+ * @returns {string}
+ */
+function toText(value) {
+  return String(value ?? '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 // the source's search order: a location's airport (name, English name, code), else its city,
@@ -89,40 +102,45 @@ function whenHeaderLoaded() {
 }
 
 /**
- * The city lounge pages by airport code, from the header menu's city links
- * (`[Hong Kong (HKG)](/en-uk/find/china-regions/hong-kong/hong-kong)`).
- * @returns {Promise<Map<string, string>>} code → page path
+ * The city lounge pages, from the header menu's city links
+ * (`[Hong Kong (HKG)](/en-uk/find/china-regions/hong-kong/hong-kong)`): by airport code, and by
+ * city name for the locations whose code no link has (a link without codes, e.g. "Tianjin"; a
+ * name two different pages share isn't used).
+ * @returns {Promise<{codes: Map<string, string>, cities: Map<string, string>}>} code → page path,
+ *   city name (search text) → page path
  */
 async function readCityPages() {
   await whenHeaderLoaded();
-  const pages = new Map();
+  const codes = new Map();
+  const cities = new Map();
+  const shared = new Set();
   document.querySelectorAll('header a[href]').forEach((link) => {
-    const codes = link.textContent.trim().match(CITY_CODES)?.[1];
-    if (!codes) return;
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin) return;
-    codes.split('/').forEach((code) => { if (!pages.has(code)) pages.set(code, url.pathname); });
+    const label = toText(link.textContent);
+    const found = label.match(CITY_CODES)?.[1];
+    found?.split(/\s*[/／]\s*/).forEach((code) => {
+      if (code && !codes.has(code)) codes.set(code, url.pathname);
+    });
+    // (city pages only: the menu's other links aren't cities)
+    if (!/\/find\//.test(url.pathname)) return;
+    const city = toSearch(label.replace(CITY_TAIL, ''));
+    if (!city) return;
+    if (cities.has(city) && cities.get(city) !== url.pathname) shared.add(city);
+    else cities.set(city, url.pathname);
   });
-  return pages;
-}
-
-/**
- * The service's text as shown: without invisible characters (a zero-width space ends one name)
- * and with single spaces ("香港国际机场  (HKG)").
- * @param {*} value
- * @returns {string}
- */
-function toText(value) {
-  return String(value ?? '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  shared.forEach((city) => cities.delete(city));
+  return { codes, cities };
 }
 
 /**
  * The locations a visitor can search: each airport or station with a city lounge page on this
  * site (the others are left out), named as the source ("Hong Kong International Airport (HKG)"),
  * with its time zone and lead time, sorted by code as the source. Entries without a code or a
- * name are left out, and a repeated code counts once.
+ * name are left out, and a repeated code counts once. The page is the menu link with the code;
+ * else the one named as the location's city (`city`, or `cityEn`).
  * @param {Object[]} data The locations service's `data`
- * @param {Map<string, string>} pages Code → city page (see readCityPages)
+ * @param {{codes: Map<string, string>, cities: Map<string, string>}} pages See readCityPages
  * @returns {{code: string, label: string, page: string, timeZone: string, lead: number,
  *   search: Object<string, string>}[]} `search`: the texts searched per tier (see TIERS)
  */
@@ -149,7 +167,9 @@ function readLocations(data, pages) {
         countryCode: toText(item.countryCode).toUpperCase(),
         // ARPRT (airport) or RLWYSTN (railway station), when the service gives it
         type: toText(item.locationTypeCode),
-        page: pages.get(code),
+        page: pages.codes.get(code)
+          || [item.city, item.cityEn].map((c) => pages.cities.get(toSearch(toText(c))))
+            .find(Boolean),
         timeZone: readTimeZone(item.timezone),
         // (hours; 0: none)
         lead: Number.isFinite(lead) ? readLeadTime(lead) : DEFAULT_LEAD_MINUTES,

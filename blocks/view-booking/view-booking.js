@@ -1,4 +1,4 @@
-import { getToken } from '../../scripts/auth.js';
+import { getToken } from '../../scripts/utility.js';
 import { translate } from '../../scripts/i18n.js';
 import {
   bookingId, bookingLoader, fetchOrder, groupItems, itemPrice, money, orderCurrency, readTexts,
