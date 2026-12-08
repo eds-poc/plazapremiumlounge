@@ -122,6 +122,8 @@ export function toKey(value) {
  * (HTTP status, 0 for a network failure, the timeout or a cancel); an answer that isn't JSON, or a
  * 200 with the service's error object (`{ errorCode, message }`, or nested as
  * `{ error: { errorCode, message, details } }`, kept as the Error's `service`), is a failure too.
+ * A POST carries the login token (getToken) as `Authorization: Bearer <jwt>`, when there's one; a
+ * caller's `headers` come last.
  * @param {string|URL} url
  * @param {number} timeout
  * @param {{body?: Object, signal?: AbortSignal, method?: string,

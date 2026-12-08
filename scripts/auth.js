@@ -203,9 +203,7 @@ export function openLoginModal(trigger) {
  * again (another modal opened from it, e.g. Forgot password, keeps it).
  */
 function openLogin() {
-  // (loaded only here: modal.js reaches this script through the page's own scripts)
-  const open = () => import('./modal.js')
-    .then(({ openPageModal }) => openPageModal(new URL(`${homePath()}modals/login`, window.location.origin)));
+  const open = () => openLoginModal();
   if (document.readyState === 'complete') open();
   else window.addEventListener('load', open, { once: true });
   // a dialog's close doesn't bubble: caught on the way down
