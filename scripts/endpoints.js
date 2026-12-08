@@ -45,6 +45,7 @@ const BOOKING_ENDPOINTS = {
   currencies: '/api/v1/web/ppg-app/currencies',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
+  login: '/api/v1/web/app_demo/Login'
 };
 
 // endpoint paths, joined to the API domain
