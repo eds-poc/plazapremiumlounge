@@ -85,7 +85,9 @@ second column, side by side when it has room (as the source).
 other forms' country fields (`getCountries` in `scripts/forms.js`): its `countryCode` is what's sent as
 `locationOfService`, its `countryName` is shown, sorted by name. The service is asked in the page's
 language (`languageCode`: `en-uk`, `zh-cn`, `zh-hk`, `ja-jp`, `pt-br`); it answers in English for now.
-New or renamed countries come from the service, not from Document Authoring.
+New or renamed countries come from the service, not from Document Authoring. The list is kept in the
+browser's session storage (`ppl-countries:<language>`) for a day at most, so the service is asked once
+per tab and language; a new or closed tab asks again.
 
 **The areas of service** come from a sheet in Document Authoring, for both forms and every language,
 joined to the countries by the country's ISO code. Each language column holds the name shown on that

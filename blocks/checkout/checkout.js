@@ -25,11 +25,11 @@ const FIELDS = {
     key: 'firstName',
     required: true,
     settings: {
-      'max length': 200, 'new row': '', autocomplete: 'given-name', 'trim end': '',
+      'max length': 200, 'new row': '', 'trim end': '',
     },
   },
   lastName: {
-    type: 'text', key: 'lastName', required: true, settings: { 'max length': 200, autocomplete: 'family-name', 'trim end': '' },
+    type: 'text', key: 'lastName', required: true, settings: { 'max length': 200, 'trim end': '' },
   },
   countryOfResidence: {
     type: 'country', key: 'countryOfResidence', required: true, settings: { value: 'countryId', 'value type': 'number' },
@@ -48,7 +48,7 @@ const FIELDS = {
     type: 'email', key: 'emailAddress', required: true, settings: { 'max length': 200 },
   },
   confirmEmail: {
-    type: 'email', key: 'confirmEmailAddress', required: true, settings: { match: 'emailAddress', 'max length': 200, autocomplete: 'email' },
+    type: 'email', key: 'confirmEmailAddress', required: true, settings: { match: 'emailAddress', 'max length': 200 },
   },
   // a lounge's flight (not a pass's): the airline, and the flight number's digits (at most 4,
   // "7" becomes "007")

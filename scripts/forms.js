@@ -23,17 +23,6 @@ import { trackAllError } from './gtag-datalayer.js';
 const INPUT_TYPES = ['text', 'email', 'password', 'tel', 'number', 'date', 'url'];
 const FIELD_TYPES = [...INPUT_TYPES, 'textarea', 'select', 'checkbox', 'checkboxes', 'country', 'phone', 'stepper'];
 const CHOICE_TYPES = ['select', 'country'];
-// autofill hints by key (sign up and contact forms), else by type
-const AUTOCOMPLETE = {
-  title: 'honorific-prefix',
-  firstName: 'given-name',
-  lastName: 'family-name',
-  email: 'email',
-  phone: 'tel-national',
-  password: 'new-password',
-  confirmPassword: 'new-password',
-};
-const TYPE_AUTOCOMPLETE = { email: 'email', tel: 'tel', url: 'url' };
 // the phone code selected once the countries are in (the option text, else its value)
 const DEFAULT_PHONE_CODE = '+1 (US)';
 
@@ -58,16 +47,53 @@ const RULES = {
 const fields = new WeakMap();
 let count = 0;
 const countries = new Map();
+// the countries kept for the browser session, by language (`ppl-countries:en-uk`), for a day
+const COUNTRIES_KEY = 'ppl-countries';
+const COUNTRIES_MAX_AGE = 24 * 60 * 60 * 1000;
+
+/**
+ * The countries kept for a language, if any and less than a day old.
+ * @param {string} language
+ * @returns {object[]|null}
+ */
+function readKeptCountries(language) {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(`${COUNTRIES_KEY}:${language}`));
+    const recent = Date.now() - (Number(kept?.time) || 0) < COUNTRIES_MAX_AGE;
+    return recent && Array.isArray(kept.items) && kept.items.length ? kept.items : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps a language's countries for the session (storage full or blocked: not kept).
+ * @param {string} language
+ * @param {object[]} items
+ */
+function keepCountries(language, items) {
+  try {
+    sessionStorage.setItem(`${COUNTRIES_KEY}:${language}`, JSON.stringify({ time: Date.now(), items }));
+  } catch {
+    // asked again on the next page
+  }
+}
 
 /**
  * The countries with their phone codes (endpoint `countries`) in the page's language (its site
- * folder, en-uk by default), sorted by name. One request per page and language; a failure (or an
- * answer without countries) is retried on the next call.
+ * folder, en-uk by default), sorted by name: the ones kept for the session (a day at most), else
+ * asked for and kept before use. One request per page and language; a failure (or an answer
+ * without countries) isn't kept and is retried on the next call.
  * @returns {Promise<object[]>}
  */
 export function getCountries() {
   const language = getSiteFolder() || DEFAULT_SITE;
   if (!countries.has(language)) {
+    const kept = readKeptCountries(language);
+    if (kept) {
+      countries.set(language, Promise.resolve(kept));
+      return countries.get(language);
+    }
     const url = apiUrl('countries');
     url.searchParams.set('languageCode', language);
     const list = fetch(url)
@@ -84,7 +110,9 @@ export function getCountries() {
           throw new Error('countries: no countries');
         }
         const name = (country) => String(country.countryName);
-        return [...items].sort((a, b) => name(a).localeCompare(name(b)));
+        const sorted = [...items].sort((a, b) => name(a).localeCompare(name(b)));
+        keepCountries(language, sorted);
+        return sorted;
       });
     list.catch(() => { countries.delete(language); });
     countries.set(language, list);
@@ -384,7 +412,7 @@ function stepperValue(value, settings) {
 }
 
 /**
- * Sets the attributes every text-like control shares: name, id, placeholder, autofill, limits.
+ * Sets the attributes every text-like control shares: name, id, placeholder, autofill off, limits.
  * @param {HTMLElement} control
  * @param {object} def
  */
@@ -397,8 +425,8 @@ function setControlAttributes(control, def) {
   if (settings.has('default') && 'defaultValue' in control) control.defaultValue = settings.get('default');
   if (settings.has('readonly')) control.readOnly = true;
   if (settings.has('disabled')) control.disabled = true;
-  const autocomplete = settings.get('autocomplete') || AUTOCOMPLETE[def.key] || TYPE_AUTOCOMPLETE[def.type];
-  if (autocomplete) control.autocomplete = autocomplete;
+  // no browser autofill on the site's forms
+  control.autocomplete = 'off';
   const rule = RULES[settings.get('rule')] || RULES[def.type];
   const max = settings.get('max length') || rule?.maxLength;
   if (max && control.matches('input:not([type="date"]):not([type="number"]), textarea')) control.maxLength = Number(max);
@@ -514,6 +542,7 @@ export function buildField({
       input.type = 'checkbox';
       input.id = `${def.id}-${i}`;
       input.name = key;
+      input.autocomplete = 'off';
       input.value = option.value;
       const text = el('label', 'form-check-label');
       text.htmlFor = input.id;
@@ -554,6 +583,7 @@ export function buildField({
     const shown = el('input', 'form-stepper-value');
     shown.id = def.id;
     shown.readOnly = true;
+    shown.autocomplete = 'off';
     shown.setAttribute('aria-live', 'polite');
     const minus = el('button', 'form-stepper-step');
     const plus = el('button', 'form-stepper-step');
@@ -588,7 +618,7 @@ export function buildField({
     code.id = `${def.id}-code`;
     code.name = settings.get('prefix key') || `${key}Code`;
     code.setAttribute('aria-label', translate('formPhoneCode'));
-    code.autocomplete = 'tel-country-code';
+    code.autocomplete = 'off';
     code.append(Object.assign(el('option'), { value: '', textContent: '' }));
     const number = el('input', 'form-input form-phone-number');
     number.type = 'tel';
@@ -1167,6 +1197,7 @@ function fieldSettings(field, cells) {
  */
 export function buildForm(block, definition) {
   const form = el('form', 'form-fields');
+  form.autocomplete = 'off';
   const intro = definition.intro ? el('div', 'form-intro') : null;
   const texts = {};
   let buttonText = translate('formSubmit');
