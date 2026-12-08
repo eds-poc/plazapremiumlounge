@@ -51,6 +51,24 @@ redirect to the confirmation page (`sign-up-successful-page` in the visitor's la
 | submit | Create Account |  |  |  |
 | error | Sorry, we couldn't create your account. Please try again. |  |  |  |
 
+## The Register API
+
+A `POST` to the `signUp` endpoint (`scripts/endpoints.js`), every value a string (`payload()` in
+`signup-form.js`):
+
+```json
+{
+  "email": "john.doe@example.com", "confirmEmail": "john.doe@example.com",
+  "password": "…", "confirmPassword": "…", "firstName": "John", "lastName": "Doe",
+  "title": "Mr", "countryOfResidence": "22", "countryPhoneCode": "91", "phone": "9876543210",
+  "isAgree": "true", "isGDPR": "true", "isReceivePromotion": "false", "channel": "ibe-ppl"
+}
+```
+
+- `title` is the Title's value; `countryOfResidence` the country's id; `countryPhoneCode` the dial
+  code's digits; `isGDPR` follows `isAgree`.
+- A refusal, `{ error: { code, message, details } }`, shows its `message` at the top of the form.
+
 ## Look and behaviour
 
 Fields side by side from 992px (Title alone, First Name starting a new row), one column below.

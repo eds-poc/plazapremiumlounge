@@ -249,13 +249,13 @@ export default function decorate(block) {
     // when that row is authored
     ['rule', 'none'],
     ['required', texts.required],
-    ['autocomplete', 'current-password'],
   ]);
   if (maxLength) {
     settings.set('max length', String(maxLength));
     if (texts.tooLong) settings.set('max length message', texts.tooLong);
   }
   const form = el('form', 'partner-password-form form-fields');
+  form.autocomplete = 'off';
   const field = buildField({
     label: texts.label,
     labelNodes: [document.createTextNode(texts.label)],

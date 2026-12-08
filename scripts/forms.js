@@ -22,17 +22,6 @@ import { trackAllError } from './gtag-datalayer.js';
 const INPUT_TYPES = ['text', 'email', 'password', 'tel', 'number', 'date', 'url'];
 const FIELD_TYPES = [...INPUT_TYPES, 'textarea', 'select', 'checkbox', 'checkboxes', 'country', 'phone', 'stepper'];
 const CHOICE_TYPES = ['select', 'country'];
-// autofill hints by key (sign up and contact forms), else by type
-const AUTOCOMPLETE = {
-  title: 'honorific-prefix',
-  firstName: 'given-name',
-  lastName: 'family-name',
-  email: 'email',
-  phone: 'tel-national',
-  password: 'new-password',
-  confirmPassword: 'new-password',
-};
-const TYPE_AUTOCOMPLETE = { email: 'email', tel: 'tel', url: 'url' };
 // the phone code selected once the countries are in (the option text, else its value)
 const DEFAULT_PHONE_CODE = '+1 (US)';
 
@@ -56,25 +45,78 @@ const RULES = {
 
 const fields = new WeakMap();
 let count = 0;
-let countries;
+const countries = new Map();
+// the countries kept for the browser session, by language (`ppl-countries:en-uk`), for a day
+const COUNTRIES_KEY = 'ppl-countries';
+const COUNTRIES_MAX_AGE = 24 * 60 * 60 * 1000;
 
 /**
- * The countries with their phone codes (endpoint `countries`), sorted by name. One request per
- * page, shared by every field that needs it; after a failure the next call tries again.
+ * The countries kept for a language, if any and less than a day old.
+ * @param {string} language
+ * @returns {object[]|null}
+ */
+function readKeptCountries(language) {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(`${COUNTRIES_KEY}:${language}`));
+    const recent = Date.now() - (Number(kept?.time) || 0) < COUNTRIES_MAX_AGE;
+    return recent && Array.isArray(kept.items) && kept.items.length ? kept.items : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps a language's countries for the session (storage full or blocked: not kept).
+ * @param {string} language
+ * @param {object[]} items
+ */
+function keepCountries(language, items) {
+  try {
+    sessionStorage.setItem(`${COUNTRIES_KEY}:${language}`, JSON.stringify({ time: Date.now(), items }));
+  } catch {
+    // asked again on the next page
+  }
+}
+
+/**
+ * The countries with their phone codes (endpoint `countries`) in the page's language (its site
+ * folder, en-uk by default), sorted by name: the ones kept for the session (a day at most), else
+ * asked for and kept before use. One request per page and language; a failure (or an answer
+ * without countries) isn't kept and is retried on the next call.
  * @returns {Promise<object[]>}
  */
 export function getCountries() {
-  if (!countries) {
-    countries = fetch(apiUrl('countries'))
+  const language = getSiteFolder() || DEFAULT_SITE;
+  if (!countries.has(language)) {
+    const kept = readKeptCountries(language);
+    if (kept) {
+      countries.set(language, Promise.resolve(kept));
+      return countries.get(language);
+    }
+    const url = apiUrl('countries');
+    url.searchParams.set('languageCode', language);
+    const list = fetch(url)
       .then((res) => {
         if (!res.ok) throw new Error(`countries: HTTP ${res.status}`);
         return res.json();
       })
-      .then((list) => (Array.isArray(list) ? list : [])
-        .sort((a, b) => String(a.countryName).localeCompare(String(b.countryName))));
-    countries.catch(() => { countries = null; });
+      .then((answer) => {
+        // a list, or a list wrapped in the answer (data, countries, items)
+        const items = [answer, answer?.data, answer?.countries, answer?.items].find(Array.isArray);
+        if (!items?.length) {
+          // eslint-disable-next-line no-console
+          console.warn('countries: no countries in the answer', answer);
+          throw new Error('countries: no countries');
+        }
+        const name = (country) => String(country.countryName);
+        const sorted = [...items].sort((a, b) => name(a).localeCompare(name(b)));
+        keepCountries(language, sorted);
+        return sorted;
+      });
+    list.catch(() => { countries.delete(language); });
+    countries.set(language, list);
   }
-  return countries;
+  return countries.get(language);
 }
 
 // a country's name where GetProfile spells it differently from GetCountries
@@ -210,12 +252,15 @@ function loadSource(state, select, map) {
   state.wrap.querySelector('.form-load-error')?.remove();
   source.load().then((list) => {
     loading.replaceWith(placeholder);
-    fillOptions(select, list.map((item) => ({
+    const options = list.map((item) => ({
       text: String(item[map.text] ?? ''), value: String(item[map.value] ?? ''), data: item,
-    })).filter((o) => o.text && o.value), state, map.preset);
+    })).filter((o) => o.text && o.value);
+    fillOptions(select, state.keep ? [...options, state.keep] : options, state, map.preset);
     select.disabled = false;
     state.loaded = true;
-  }).catch(() => {
+  }).catch((error) => {
+    // eslint-disable-next-line no-console
+    console.warn(`${state.def.key}: the list couldn't be loaded`, error);
     loading.textContent = translate('formLoadError');
     const retry = el('button', 'form-load-error');
     retry.type = 'button';
@@ -366,7 +411,7 @@ function stepperValue(value, settings) {
 }
 
 /**
- * Sets the attributes every text-like control shares: name, id, placeholder, autofill, limits.
+ * Sets the attributes every text-like control shares: name, id, placeholder, autofill off, limits.
  * @param {HTMLElement} control
  * @param {object} def
  */
@@ -379,8 +424,8 @@ function setControlAttributes(control, def) {
   if (settings.has('default') && 'defaultValue' in control) control.defaultValue = settings.get('default');
   if (settings.has('readonly')) control.readOnly = true;
   if (settings.has('disabled')) control.disabled = true;
-  const autocomplete = settings.get('autocomplete') || AUTOCOMPLETE[def.key] || TYPE_AUTOCOMPLETE[def.type];
-  if (autocomplete) control.autocomplete = autocomplete;
+  // no browser autofill on the site's forms
+  control.autocomplete = 'off';
   const rule = RULES[settings.get('rule')] || RULES[def.type];
   const max = settings.get('max length') || rule?.maxLength;
   if (max && control.matches('input:not([type="date"]):not([type="number"]), textarea')) control.maxLength = Number(max);
@@ -496,6 +541,7 @@ export function buildField({
       input.type = 'checkbox';
       input.id = `${def.id}-${i}`;
       input.name = key;
+      input.autocomplete = 'off';
       input.value = option.value;
       const text = el('label', 'form-check-label');
       text.htmlFor = input.id;
@@ -536,6 +582,7 @@ export function buildField({
     const shown = el('input', 'form-stepper-value');
     shown.id = def.id;
     shown.readOnly = true;
+    shown.autocomplete = 'off';
     shown.setAttribute('aria-live', 'polite');
     const minus = el('button', 'form-stepper-step');
     const plus = el('button', 'form-stepper-step');
@@ -570,7 +617,7 @@ export function buildField({
     code.id = `${def.id}-code`;
     code.name = settings.get('prefix key') || `${key}Code`;
     code.setAttribute('aria-label', translate('formPhoneCode'));
-    code.autocomplete = 'tel-country-code';
+    code.autocomplete = 'off';
     code.append(Object.assign(el('option'), { value: '', textContent: '' }));
     const number = el('input', 'form-input form-phone-number');
     number.type = 'tel';
@@ -615,6 +662,8 @@ export function buildField({
     }
     state.controls = [control];
     if (type === 'select') fillOptions(control, readOptions(settings.get('options')), state);
+    // `keep last option`: the authored list's last option (e.g. "Others") stays after the source's
+    if (settings.has('keep last option')) state.keep = readOptions(settings.get('options')).at(-1);
     if (type === 'country' || (type === 'select' && settings.has('source'))) {
       loadSource(state, control, {
         value: settings.get('value') || 'countryId',
@@ -783,6 +832,23 @@ export function setFieldError(wrap, text) {
   state.error.hidden = !text;
   wrap.classList.toggle('has-error', !!text);
   describe(state, !!text);
+}
+
+/**
+ * Makes a field required or optional while the form is in use, e.g. a list that only sometimes has
+ * choices: checked with the other fields from then on (on submit and as the visitor goes). An
+ * optional field's error goes.
+ * @param {HTMLElement} wrap The field
+ * @param {string|null} emptyMessage Its message when empty ('' for the default); null: optional
+ */
+export function setFieldRequired(wrap, emptyMessage) {
+  const state = fields.get(wrap);
+  if (!state) return;
+  const required = emptyMessage !== null;
+  if (required) state.def.settings.set('required', emptyMessage);
+  else state.def.settings.delete('required');
+  state.controls.forEach((control) => { control.required = required; });
+  if (!required) setFieldError(wrap, '');
 }
 
 /**
@@ -1123,12 +1189,14 @@ function fieldSettings(field, cells) {
  *   or `{ key }` for the token's key in the data; default `h-captcha-response`), `datePicker`
  *   (`{ build, format }`: scripts/date-picker.js and the date's format, for date fields with
  *   `picker`), `onSubmit` (a function given the valid form's values and the form, instead of the
- *   action: it may answer a message to show, or a Promise of one), `quietEmpty` (true: an empty
- *   field left shows no message until the submit)
+ *   action: it may answer a message to show, or a Promise of one), `payload` (a function given
+ *   the values and the form, answering the request body to post instead of the values),
+ *   `quietEmpty` (true: an empty field left shows no message until the submit)
  * @returns {{form: HTMLFormElement, intro: HTMLElement|null}}
  */
 export function buildForm(block, definition) {
   const form = el('form', 'form-fields');
+  form.autocomplete = 'off';
   const intro = definition.intro ? el('div', 'form-intro') : null;
   const texts = {};
   let buttonText = translate('formSubmit');
@@ -1290,7 +1358,8 @@ export function buildForm(block, definition) {
       const res = await fetch(url, {
         method: definition.method || 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(values),
+        // the block's own request body from the values (`payload`), else the values as they are
+        body: JSON.stringify(definition.payload ? definition.payload(values, form) : values),
       });
       let data = null;
       try {
@@ -1304,7 +1373,11 @@ export function buildForm(block, definition) {
         showApiErrors(form, data);
         // a captcha token works once
         captcha?.reset();
-        const errorMessage = data?.serviceResponseMsg || data?.message || texts.error || translate('formError');
+        // the ppg-app APIs' refusal: { error: { code, message, details: { downstreamMessage } } }
+        const refusal = data?.error && typeof data.error === 'object' ? data.error : null;
+        const errorMessage = data?.serviceResponseMsg || data?.message
+          || refusal?.details?.downstreamMessage || refusal?.message
+          || texts.error || translate('formError');
         showStatus(errorMessage);
         const code = Number(data?.serviceResponseCode) || res.status;
         form.dispatchEvent(new CustomEvent('forms:error', { bubbles: true, detail: { status: code, data, form } }));
@@ -1316,7 +1389,8 @@ export function buildForm(block, definition) {
           },
         ]);
         // and GA4's all_error, with the API's own code when it gives one
-        trackAllError(errorMessage, data?.errorCode || data?.serviceResponseCode || '');
+        trackAllError(errorMessage, data?.errorCode || data?.serviceResponseCode
+          || refusal?.details?.downstreamCode || refusal?.code || '');
         return;
       }
       form.dispatchEvent(new CustomEvent('forms:success', { bubbles: true, detail: { data, values, form } }));

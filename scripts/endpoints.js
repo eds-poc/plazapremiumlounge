@@ -43,6 +43,10 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
+  // the countries with their phone codes (GET ?languageCode=en-uk, zh-cn …)
+  countries: '/api/v1/web/ppg-app/GetCountries',
+  // the Signup Form submit (account registration; POST, JSON: blocks/signup-form payload())
+  signUp: '/api/v1/web/ppg-app/Register',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
 };
@@ -50,22 +54,14 @@ const BOOKING_ENDPOINTS = {
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
   properties: '/api/v1/web/app_demo/GetAllProperties',
-  // countries with their phone codes, for the forms' country and phone fields
-  countries: '/api/v1/web/app_demo/GetCountries',
-  // the Signup Form submit (account registration)
-  signUp: '/api/v1/web/app_demo/Register',
   // the Newsletter submit: a placeholder path until the newsletter API exists
   newsletter: '/api/v1/web/app_demo/Newsletter',
   // the Contact Form submit: a placeholder path until the contact API exists
   contact: '/api/v1/web/app_demo/Contact',
-  // the Booking Form (group-form) submit, and the areas of service of a location (POST, JSON:
-  // locationOfService, languageCode; answer: { items: [{ value, text }] }): placeholder paths until
-  // the group booking APIs exist
+  // the Booking Form (group-form) submit: a placeholder path until the group booking API exists
   groupBooking: '/api/v1/web/app_demo/GroupBooking',
-  // the lounge booking request (the Booking Form): a placeholder path
-  // until its API exists; its areas come from groupBookingAreas with form: 'bookingRequest'
+  // the lounge booking request (the Booking Form): a placeholder path until its API exists
   bookingRequest: '/api/v1/web/app_demo/BookingRequest',
-  groupBookingAreas: '/api/v1/web/app_demo/GetGroupBookingAreas',
   // the forgot password modal's submit (POST, JSON: lastName, email)
   forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
