@@ -4,7 +4,6 @@
  * table); its styles are in blocks/header/header.css. See docs/cookie-consent.md. "I agree" sends
  * the data layer's link click "i agree" (scripts/adobe-datalayer.js).
  */
-// eslint-disable-next-line import/no-cycle
 import { pushEvent } from './adobe-datalayer.js';
 import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 

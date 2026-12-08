@@ -2,9 +2,22 @@
  * Utilities: small general helpers shared by blocks and scripts (no page state), e.g. date and
  * time conversions, reading authored cells, and fetching JSON with a timeout.
  */
-// (auth.js imports from this file, through member.js: getToken is only called in fetchJson)
-// eslint-disable-next-line import/no-cycle
-import { getToken } from './auth.js';
+// (this file imports nothing: auth.js imports from it, so the login token is read here, not there)
+
+// where the login token (a JWT) is kept (the login modal stores it, see setToken in auth.js)
+export const TOKEN_KEY = 'token';
+
+/**
+ * The stored login token, or '' (none, or no storage).
+ * @returns {string}
+ */
+export function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
 
 /**
  * Text, trimmed, its runs of spaces made one.

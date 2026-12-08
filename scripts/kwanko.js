@@ -17,7 +17,6 @@
  * Without the metadata (or with an address that isn't https), nothing loads and no tag is sent.
  */
 import { getMetadata, loadScript } from './aem.js';
-// eslint-disable-next-line import/no-cycle
 import { isHomePath } from './auth.js';
 
 // UniJS, once loaded (or failed, or not set up): page tags wait for it

@@ -17,9 +17,6 @@ const CURRENCIES_TIMEOUT_MS = 10000;
 const CURRENCIES_KEY = 'ppl-currencies';
 
 const FIELD_TYPES = ['text', 'email', 'password', 'tel', 'number', 'checkbox'];
-// autofill hints by type, or by label for name fields
-const AUTOCOMPLETE = { email: 'email', password: 'current-password', tel: 'tel' };
-const NAME_HINTS = [[/last name|surname|family name/i, 'family-name'], [/first name|given name/i, 'given-name']];
 let formCount = 0;
 
 /**
@@ -68,6 +65,8 @@ function buildField({
   input.type = type;
   input.id = id;
   input.name = name;
+  // no browser autofill on the site's forms
+  input.autocomplete = 'off';
   const labelEl = document.createElement('label');
   labelEl.htmlFor = id;
   labelEl.textContent = label;
@@ -80,8 +79,6 @@ function buildField({
   }
   labelEl.className = 'form-label';
   input.className = 'form-input';
-  const hint = AUTOCOMPLETE[type] || NAME_HINTS.find(([re]) => re.test(label))?.[1];
-  if (hint) input.autocomplete = hint;
   if (options.has('placeholder')) input.placeholder = options.get('placeholder');
   if (options.has('required')) {
     input.required = true;
@@ -267,6 +264,7 @@ export default function decorate(block) {
     return name;
   };
   const form = document.createElement('form');
+  form.autocomplete = 'off';
   form.className = 'form-form';
   form.noValidate = true;
   let afterSubmit = false;
