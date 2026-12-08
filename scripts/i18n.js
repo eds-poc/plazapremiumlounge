@@ -423,6 +423,27 @@ const TEXTS = {
   bookingUnavailable: {
     en: 'Currently Unavailable', zh: '目前无法预订', 'zh-HK': '目前無法預訂', ja: '現在ご利用いただけません', pt: 'Atualmente indisponível',
   },
+  // a room service's Rooms field (Private Resting Area, PPL2 staging's label) and its note when the
+  // guests don't fill the rooms (written here: staging checks it on its server)
+  propertyRooms: {
+    en: 'Rooms', zh: '房间数', 'zh-HK': '房間數', ja: '部屋数', pt: 'Quartos',
+  },
+  // a room service's guests at the rooms' limit, on + (PPL2 staging's English; the others written
+  // here)
+  propertyMaxGuests: {
+    en: 'Max total person number for selected service and product is {n}',
+    zh: '所选服务及产品的总人数上限为 {n}',
+    'zh-HK': '所選服務及產品的總人數上限為 {n}',
+    ja: '選択したサービスと商品の合計人数の上限は {n} 名です',
+    pt: 'O número máximo total de pessoas para o serviço e o produto selecionados é {n}',
+  },
+  propertyRoomsGuests: {
+    en: 'Please choose at least {n} guest(s) for {rooms} room(s).',
+    zh: '{rooms} 间房间至少需要选择 {n} 位宾客。',
+    'zh-HK': '{rooms} 間房間至少需要選擇 {n} 位賓客。',
+    ja: '{rooms} 部屋の場合、ゲストを {n} 名以上選択してください。',
+    pt: 'Escolha pelo menos {n} hóspede(s) para {rooms} quarto(s).',
+  },
   // a product that's nearly full (the source's English; the other languages are translations)
   bookingFillingUp: {
     en: 'Filling Up', zh: '即将满额', 'zh-HK': '即將滿額', ja: '残りわずか', pt: 'Quase lotado',

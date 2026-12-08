@@ -134,7 +134,8 @@ const ADAPTERS = {
       return {
         catalogueCode: item.catalogueCode,
         startDate: toStartDateTime(item.date, item.time),
-        quantity: 1,
+        // (one, or a room service's rooms: Private Resting Area)
+        quantity: Math.max(1, Number.parseInt(item.quantity, 10) || 1),
         guestsCount: {
           adult: String(Number.parseInt(item.adult, 10)),
           child: String(Number.parseInt(item.children, 10) || 0),
@@ -157,7 +158,7 @@ const ADAPTERS = {
         start: toStartDateTime(item.date, item.time),
         adults: Number.parseInt(item.adult, 10) || 1,
         children: Number.parseInt(item.children, 10) || 0,
-        quantity: 1,
+        quantity: Math.max(1, Number.parseInt(item.quantity, 10) || 1),
         total: Number(item.price),
       };
     },

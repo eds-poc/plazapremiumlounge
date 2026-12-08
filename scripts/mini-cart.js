@@ -18,12 +18,10 @@ import {
   removePromo,
 } from './cart.js';
 import { getCurrency } from './currency.js';
-// eslint-disable-next-line import/no-cycle
 import { PAGE_VIEW, pushEvent } from './adobe-datalayer.js';
 import {
   BRAND, listLabel, pushEcommerce, trackAllError, trackCartAdd, trackCartRemove, viewSource,
 } from './gtag-datalayer.js';
-// eslint-disable-next-line import/no-cycle
 import { hideLoader, holdLoader, showLoader } from './scripts.js';
 import {
   clean, daysUntil, toCheckInDate, toUtcDateTime,
