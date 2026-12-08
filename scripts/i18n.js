@@ -719,6 +719,43 @@ const TEXTS = {
   cartConfirm: {
     en: 'Confirm', zh: '确认', 'zh-HK': '確認', ja: '確認', pt: 'Confirmar',
   },
+  // Book Your Visit's upgrade cards (the source's texts: its add-on and upgrade modal's)
+  addOnsUpgrade: {
+    en: 'Upgrade', zh: '升级', 'zh-HK': '升級', ja: 'アップグレード', pt: 'Upgrade',
+  },
+  // an add-on out of stock (PPL2 staging's sold-out button; the other languages written here)
+  addOnsSoldOut: {
+    en: 'Sold Out', zh: '已售罄', 'zh-HK': '已售罄', ja: '売り切れ', pt: 'Esgotado',
+  },
+  // the add-ons service couldn't be read (Book Your Visit's Additional Services; with Try again)
+  addOnsError: {
+    en: 'We couldn’t load the additional services.', zh: '无法加载额外服务。', 'zh-HK': '無法載入額外服務。', ja: '追加サービスを読み込めませんでした。', pt: 'Não foi possível carregar os serviços adicionais.',
+  },
+  // the add-on pop-up's Add: the stock checked again first (written here)
+  addOnsNowSoldOut: {
+    en: 'Sorry, this service has just sold out.', zh: '抱歉，此服务刚刚售罄。', 'zh-HK': '抱歉，此服務剛剛售罄。', ja: '申し訳ありません。このサービスは売り切れました。', pt: 'Desculpe, este serviço acabou de esgotar.',
+  },
+  addOnsOnlyLeft: {
+    en: 'Only {n} left for this time.', zh: '此时段仅剩 {n} 份。', 'zh-HK': '此時段僅剩 {n} 份。', ja: 'この時間帯の残りは {n} 点です。', pt: 'Restam apenas {n} para este horário.',
+  },
+  addOnsPriceChanged: {
+    en: 'The price has changed. Please check it and add again.', zh: '价格已变更，请确认后再次添加。', 'zh-HK': '價格已變更，請確認後再次新增。', ja: '料金が変更されました。ご確認のうえ、もう一度追加してください。', pt: 'O preço mudou. Verifique e adicione novamente.',
+  },
+  // an add-on in the cart the service doesn't offer at the chosen time (its row's note), and Book
+  // Your Visit's Check Out stopping on it (written here)
+  addOnsUnavailable: {
+    en: 'Not available at this time', zh: '此时段不提供', 'zh-HK': '此時段不提供', ja: 'この時間帯はご利用いただけません', pt: 'Indisponível neste horário',
+  },
+  bookingAddOnsUnavailable: {
+    en: 'Not available at the chosen time: {names}. Please remove it or choose another time.',
+    zh: '所选时间不提供：{names}。请移除或选择其他时间。',
+    'zh-HK': '所選時間不提供：{names}。請移除或選擇其他時間。',
+    ja: '選択した時間にはご利用いただけません：{names}。削除するか、別の時間を選択してください。',
+    pt: 'Indisponível no horário escolhido: {names}. Remova ou escolha outro horário.',
+  },
+  addOnsLearnMore: {
+    en: 'Learn more', zh: '了解更多', 'zh-HK': '了解更多', ja: '詳しくはこちら', pt: 'Saiba mais',
+  },
   // a lounge's add-ons (the source's View more options; waiting for the add-ons API)
   cartViewMoreOptions: {
     en: 'View more options', zh: '查看更多选项', 'zh-HK': '查看更多選項', ja: 'その他のオプションを見る', pt: 'Ver mais opções',

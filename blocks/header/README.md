@@ -90,6 +90,8 @@ to stay in view, as on the source (also when the window is resized while it's op
 - **Checkout header:** page metadata `header` = `checkout` (with `transparent` too if needed:
   `transparent, checkout`). The bar leaves out Book Now and the cart icon, as the source's guest
   checkout; the rest stays.
+- **No cart icon:** page metadata `header` = `no-cart`. The bar leaves out only the cart icon and
+  keeps Book Now, as the source's Book Your Visit (the page where the cart is edited).
 - **Another nav:** page metadata `nav` = the path of another nav page.
 
 ## Notes

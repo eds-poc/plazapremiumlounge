@@ -1370,9 +1370,12 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
     setLoading(true);
     form.setAttribute('aria-busy', 'true');
     try {
-      // a room service: one room's price (the service prices a unit, for one guest; the rooms
-      // take any other field as no room count), times the rooms, as the cart then charges them
-      const asked = room ? { ...request, guests: { adult: 1, child: 0 } } : request;
+      // a room service: the rooms chosen as `SelectedRoomQuantity` (the service refuses a room
+      // service's price without it), and one room's price (it prices a unit, for one guest,
+      // whatever the rooms), times the rooms, as the cart then charges them
+      const asked = room
+        ? { ...request, guests: { adult: 1, child: 0 }, SelectedRoomQuantity: room.count }
+        : request;
       delete asked.rooms;
       price = await requestPrice(asked, controller.signal);
       if (controller.signal.aborted) return;

@@ -42,6 +42,11 @@ const BOOKING_ENDPOINTS = {
   currencies: '/api/v1/web/ppg-app/currencies',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
+  // the add-ons and upgrades for a lounge visit in the cart (Book Your Visit; POST, JSON:
+  // productCode, locationCode, propertyCode, currencyCode, serviceCode, iataCode, startDateTime
+  // "YYYY-MM-DD HH:mm:ss", guests { adult, child }); answers { addons: [...], upsell: [...] }
+  // (see blocks/add-ons/README.md)
+  addOnsList: '/api/v1/web/ppg-app/add-ons-list',
 };
 
 // endpoint paths, joined to the API domain

@@ -44,14 +44,31 @@ const SIDE_WORDS = {
 };
 
 /**
+ * The sides a text names (Departures first).
+ * @param {string} value
+ * @returns {string[]}
+ */
+function sidesIn(value) {
+  const text = (value || '').toLowerCase();
+  return Object.keys(SIDE_WORDS)
+    .filter((side) => SIDE_WORDS[side].some((word) => text.includes(word)));
+}
+
+/**
  * Whether a lounge is a Departures or an Arrivals one, from its location ("Near Gate 1,
- * Departures, Hong Kong International Airport"), as the source's; '' when it says neither.
+ * Departures, Hong Kong International Airport"), as the source's. A location that says neither
+ * (e.g. Plaza Premium First's "Near Gate 1, East Hall", after an upgrade): the booking system's
+ * note on the lounge ("… located in the restricted area of the Departures Level …"), when it names
+ * one side only. '' when neither tells.
  * @param {string} place
+ * @param {string} [note] The cart line's `note` (the product's disclaimer)
  * @returns {'departure'|'arrival'|''}
  */
-export function loungeSide(place) {
-  const text = (place || '').toLowerCase();
-  return Object.keys(SIDE_WORDS).find((side) => SIDE_WORDS[side].some((word) => text.includes(word))) || '';
+export function loungeSide(place, note = '') {
+  const [side] = sidesIn(place);
+  if (side) return side;
+  const noted = sidesIn(note);
+  return noted.length === 1 ? noted[0] : '';
 }
 
 let badges = 0;
@@ -116,7 +133,7 @@ export function buildLine(line, currency, index, uid = '0') {
   const pass = line.kind === 'pass';
   const box = el('div', `checkout-summary-line${pass ? ' checkout-summary-line-pass' : ''}`);
   const head = el('div', 'checkout-summary-line-head');
-  const side = pass ? '' : loungeSide(line.place);
+  const side = pass ? '' : loungeSide(line.place, line.note);
   if (side) head.append(buildBadge(side));
   head.append(el('h3', 'checkout-summary-name', pass ? line.product || line.name : line.name || line.product));
   box.append(head);

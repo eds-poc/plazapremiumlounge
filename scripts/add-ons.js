@@ -1,22 +1,26 @@
 /*
- * A lounge booking's add-ons (Book Your Visit's Additional Services): what can be added to the
- * cart's lounge visit, read from the add-ons service, ready to show.
+ * A lounge booking's add-ons and upgrades (Book Your Visit's Additional Services and "Upgrade Your
+ * Lounge Experience"): what can be added to the cart's lounge visit, or what it can become, read
+ * from the booking system's add-ons API (scripts/endpoints.js `addOnsList`), ready to show.
  *
- * The source is in one place, `requestAddOns`: for now the client API's sample answer
- * (blocks/add-ons/sample-add-ons.json; its API needs a client key that can't be in the site), later
- * the add-ons API with the same request. The request is built from the cart's lounge line
- * (`addOnsRequest`), as the client API's: { serviceCode, productCode, iataCode, currencyCode,
- * propertyCode, startDateTime, promocode }.
+ * The request is built from the cart's lounge line (`addOnsRequest`): { productCode, locationCode,
+ * propertyCode, currencyCode, serviceCode, iataCode, startDateTime "YYYY-MM-DD HH:mm:ss",
+ * guests: { adult, child } }. The answer: `{ addons: [...], upsell: [...], addOnsCount,
+ * upsellCount, entity: "addOns" }` (blocks/add-ons/README.md).
  *
- * The answer: `{ addons: [...], upsell: [...] }`. Each add-on has its prices, one per lounge (its
- * catalogue code names the lounge: PRD3772-Add-On-PRPRTY816-…); the one shown is the booked
- * lounge's when there is one, else the first available, as the source's page (`pickPrice`).
- * Upgrades (`upsell`) aren't shown yet.
+ * - An add-on has its prices, one per lounge (its catalogue code names the lounge:
+ *   PRD3876-Add-On-PRPRTY813-…); the one shown is the booked lounge's when there is one in stock,
+ *   else the first in stock, as the source's page (`pickPrice`).
+ * - An upgrade (`upsell`, another lounge or a longer stay) can have several price plans; the one
+ *   shown and put in the cart is the lowest in stock (`pickUpgradePrice`; the booking team's own
+ *   rule is still to be confirmed). Its totalPrice is for the request's guests, as the cart then
+ *   charges it.
  */
+import apiUrl from './endpoints.js';
 
-// the client API's sample answer, until the add-ons API is there
-const SAMPLE = `${window.hlx?.codeBasePath || ''}/blocks/add-ons/sample-add-ons.json`;
 const TIMEOUT_MS = 20000;
+// the answers already read on this page, by request (a time chosen again isn't asked again)
+const answers = new Map();
 
 /**
  * The text a field holds, trimmed.
@@ -28,42 +32,102 @@ function text(value) {
 }
 
 /**
- * The add-ons request for the cart's lounge line, as the client API takes it.
- * @param {Object} line The cart's lounge line (scripts/cart.js readLine)
- * @param {{currency?: string, promoCode?: string}} cart
- * @returns {{serviceCode: string, productCode: string, iataCode: string, currencyCode: string,
- *   propertyCode: string, startDateTime: string, promocode: string}}
+ * The add-ons request for the cart's lounge line, as the add-ons API takes it.
+ * @param {Object} line The cart's lounge line (scripts/cart.js readLine), its `start` as chosen
+ * @param {{currency?: string}} cart
+ * @returns {{productCode: string, locationCode: string, propertyCode: string,
+ *   currencyCode: string, serviceCode: string, iataCode: string, startDateTime: string,
+ *   guests: {adult: number, child: number}}}
  */
 export function addOnsRequest(line, cart = {}) {
   return {
-    serviceCode: '',
     productCode: text(line?.productCode),
-    iataCode: text(line?.iataCode),
-    currencyCode: text(cart.currency),
+    locationCode: text(line?.locationCode),
     propertyCode: text(line?.propertyCode),
+    currencyCode: text(cart.currency),
+    serviceCode: text(line?.serviceCode),
+    iataCode: text(line?.iataCode),
     startDateTime: text(line?.start),
-    promocode: text(cart.promoCode),
+    guests: {
+      adult: Number.parseInt(line?.adults, 10) || 1,
+      child: Number.parseInt(line?.children, 10) || 0,
+    },
   };
 }
 
 /**
- * The add-ons service's answer for a request. Now the sample answer (the request isn't sent);
- * with the add-ons API, a POST of the request as JSON to its endpoint (scripts/endpoints.js).
+ * One POST of the request to the add-ons API. Rejects on an HTTP error, a time-out, or the
+ * service's error answer; a rejection says whether it's the request's fault (`invalid`):
+ * - the request refused: { errorCode, message } as a 200 (e.g. DCPE002 "invalid productCode"), or
+ *   a 400 { error: { code: "UPSTREAM_REQUEST_REJECTED", details: { downstreamCode: "DCPE090",
+ *   downstreamMessage, … } } } (e.g. a start already past)
+ * - a passing failure: a 400 { code, error: "There was an error processing your request." }
  * @param {Object} request See addOnsRequest
  * @returns {Promise<Object>}
  */
-async function requestAddOns(request) {
+async function postAddOns(request) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    // (the request is what the add-ons API will take; the sample is the same for every request)
-    if (!request) throw new Error('no request');
-    const resp = await fetch(SAMPLE, { signal: controller.signal });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    return await resp.json();
+    const resp = await fetch(apiUrl('addOnsList'), {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+      signal: controller.signal,
+    });
+    const json = await resp.json().catch(() => null);
+    const refusal = json?.errorCode ? json : json?.error?.details?.downstreamCode && json.error;
+    if (refusal) {
+      const code = refusal.errorCode || refusal.details.downstreamCode;
+      const message = refusal.message || refusal.details?.downstreamMessage || '';
+      throw Object.assign(new Error(`${code}: ${message}`), { invalid: true });
+    }
+    if (!resp.ok || !json || json.error) throw new Error(`HTTP ${resp.status}`);
+    return json;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * The add-ons API's answer for a request, read once per page and request. The service sometimes
+ * answers a request it takes with a passing error ("There was an error processing your request."):
+ * asked once more then; its refusal of the request isn't. A failure isn't kept (Try again asks
+ * again); a refusal is, as the same request gets the same one. `fresh`: asked again whatever was
+ * kept (the stock now, e.g. before an add), the new answer kept in its place.
+ * @param {Object} request See addOnsRequest
+ * @param {boolean} [fresh]
+ * @returns {Promise<Object>}
+ */
+function requestAddOns(request, fresh = false) {
+  const key = JSON.stringify(request);
+  if (fresh) answers.delete(key);
+  if (!answers.has(key)) {
+    const asked = postAddOns(request)
+      .catch((error) => {
+        if (error.invalid) throw error;
+        return postAddOns(request);
+      })
+      .catch((error) => {
+        if (!error.invalid) answers.delete(key);
+        throw error;
+      });
+    answers.set(key, asked);
+  }
+  return answers.get(key);
+}
+
+/**
+ * Whether a price can be offered: a catalogue code, a total (after the rate plan's discounts) and
+ * stock.
+ * @param {Object} p
+ * @returns {boolean}
+ */
+function inStock(p) {
+  return !!text(p?.catalogueCode)
+    && Number.isFinite(Number(p?.totalPrice))
+    && p?.isInventoryAvailable !== false
+    && (p?.availableInventory === undefined || Number(p.availableInventory) > 0);
 }
 
 /**
@@ -74,12 +138,21 @@ async function requestAddOns(request) {
  * @returns {Object|undefined}
  */
 export function pickPrice(prices, propertyCode) {
-  const usable = (prices || []).filter((p) => text(p?.catalogueCode)
-    && Number.isFinite(Number(p?.totalPrice))
-    && p?.isInventoryAvailable !== false
-    && (p?.availableInventory === undefined || Number(p.availableInventory) > 0));
+  const usable = (prices || []).filter(inStock);
   const own = propertyCode && usable.find((p) => text(p.catalogueCode).includes(`-${propertyCode}-`));
   return own || usable[0];
+}
+
+/**
+ * The price plan an upgrade shows and puts in the cart: the lowest in stock (above 0; the service
+ * prices a request without guests at 0). The answer lists the plans in no fixed order.
+ * @param {Object[]} prices The upgrade's prices
+ * @returns {Object|undefined}
+ */
+export function pickUpgradePrice(prices) {
+  const usable = (prices || []).filter((p) => inStock(p) && Number(p.totalPrice) > 0);
+  const lowest = (low, p) => (!low || Number(p.totalPrice) < Number(low.totalPrice) ? p : low);
+  return usable.reduce(lowest, undefined);
 }
 
 /**
@@ -98,23 +171,64 @@ function imageUrl(path) {
 }
 
 /**
- * One add-on as the page shows it, or null without an available price.
+ * The first image of a list, by its sequence when it has one (else as listed).
+ * @param {Object[]} images
+ * @returns {string}
+ */
+function firstImage(images) {
+  const list = (Array.isArray(images) ? images : [])
+    .map((image, i) => ({ image, order: Number.parseInt(image?.sequence, 10) || i + 1 }))
+    .filter(({ image }) => text(image?.path))
+    .sort((a, b) => a.order - b.order);
+  return imageUrl(list[0]?.image.path);
+}
+
+/**
+ * A price's currency (its adult rate's, else its first rate's).
+ * @param {Object} price
+ * @returns {string}
+ */
+function currencyOf(price) {
+  const rates = Array.isArray(price?.baseRate) ? price.baseRate : [];
+  const rate = rates.find((r) => r?.groups === 'adult') || rates[0];
+  return text(rate?.currency).toUpperCase();
+}
+
+/**
+ * The price a sold-out add-on is shown with (no price in stock): the booked lounge's, else the
+ * first, whatever their stock (a catalogue code and a total).
+ * @param {Object[]} prices
+ * @param {string} propertyCode
+ * @returns {Object|undefined}
+ */
+function pickSoldOutPrice(prices, propertyCode) {
+  const priced = (prices || []).filter((p) => text(p?.catalogueCode)
+    && Number.isFinite(Number(p?.totalPrice)));
+  const own = propertyCode && priced.find((p) => text(p.catalogueCode).includes(`-${propertyCode}-`));
+  return own || priced[0];
+}
+
+/**
+ * One add-on as the page shows it, or null without a price at all. An add-on not available
+ * (`availability` false) or without a price in stock (`isInventoryAvailable` false, or no
+ * `availableInventory` left) is sold out (`soldOut`: shown, not selectable, its maximum 0).
  * @param {Object} item The service's add-on
  * @param {string} propertyCode The booked lounge's
  * @returns {Object|null}
  */
 export function readAddOn(item, propertyCode) {
-  if (item?.availability === false) return null;
-  const price = pickPrice(item?.prices, propertyCode);
+  const available = item?.availability !== false && pickPrice(item?.prices, propertyCode);
+  const price = available || pickSoldOutPrice(item?.prices, propertyCode);
   if (!price) return null;
+  const soldOut = !available;
   const amount = Number(price.totalPrice);
   const inventory = Number(price.availableInventory);
-  const max = Number(item.masNoOfProductsAllowed) || 1;
+  const max = soldOut ? 0 : Number(item.masNoOfProductsAllowed) || 1;
   return {
     productCode: text(item.productCode),
     name: text(item.productDisplayName) || text(item.productName),
     description: String(item.shortProductDescription || item.productDescription || '').trim(),
-    image: imageUrl(item.images?.find((i) => text(i?.path))?.path),
+    image: firstImage(item.images),
     serviceCode: text(item.serviceCode),
     serviceName: text(item.serviceDisplayName) || text(item.serviceName),
     sequence: Number.isFinite(Number(item.serviceSequence))
@@ -122,28 +236,68 @@ export function readAddOn(item, propertyCode) {
     // "Per Unit" (a quantity) or "Per Person"
     perPerson: /person/i.test(text(item.basedOn) || text(item.serviceType)),
     quantityLabel: text(item.quantityLabel),
-    // (at most what the product allows and what's in stock)
+    soldOut,
+    // (at most what the product allows and what's in stock; 0 sold out)
     max: Number.isFinite(inventory) && inventory > 0 ? Math.min(max, inventory) : max,
     catalogueCode: text(price.catalogueCode),
     price: amount,
-    currency: text(price.baseRate?.[0]?.currency).toUpperCase(),
+    currency: currencyOf(price),
     flightRequired: item.isFlightNumberMandatory === true,
     loginRequired: item.isStLoginMandatory === true,
   };
 }
 
 /**
- * The add-ons for the cart's lounge visit, ready to show (in the service's order of services).
- * Rejects when the service can't be read.
- * @param {Object} request See addOnsRequest
- * @returns {Promise<Object[]>}
+ * One upgrade as the page shows it (the lounge it's at: its photo, name, location, features and
+ * description; the product; the price for the visit's guests), or null without an available price.
+ * @param {Object} item The service's upsell
+ * @returns {Object|null}
  */
-export async function fetchAddOns(request) {
-  const answer = await requestAddOns(request);
+export function readUpgrade(item) {
+  if (item?.availability === false) return null;
+  const price = pickUpgradePrice(item?.prices);
+  if (!price) return null;
+  const catalogueCode = text(price.catalogueCode);
+  // the lounge: the one its catalogue code names (PRD3138-Regular-PRPRTY817-…), else the first
+  const code = catalogueCode.match(/-(PRPRTY\d+)-/i)?.[1] || '';
+  const properties = (Array.isArray(item.locations) ? item.locations : [])
+    .flatMap((l) => (Array.isArray(l?.properties) ? l.properties : []));
+  const lounge = properties.find((p) => text(p?.code) === code) || properties[0] || {};
+  return {
+    productCode: text(item.productCode),
+    product: text(item.productDisplayName) || text(item.productName),
+    catalogueCode,
+    price: Number(price.totalPrice),
+    currency: currencyOf(price),
+    perPerson: /person/i.test(text(item.basedOn) || text(item.serviceType)),
+    propertyCode: text(lounge.code) || code,
+    name: text(lounge.propertyDisplayName) || text(lounge.name),
+    place: text(lounge.shortLocation),
+    // the upgrade's own photo (as the source's card), else its lounge's
+    image: firstImage(item.images) || firstImage(lounge.images),
+    features: (Array.isArray(lounge.featureList) ? lounge.featureList : [])
+      .map(text).filter(Boolean),
+    description: String(lounge.description || '').trim(),
+  };
+}
+
+/**
+ * The add-ons and upgrades for the cart's lounge visit, ready to show (the add-ons in the service's
+ * order of services, the upgrades as listed). Rejects when the service can't be read.
+ * @param {Object} request See addOnsRequest
+ * @param {{fresh?: boolean}} [options] `fresh`: the service asked again (not the answer kept)
+ * @returns {Promise<{addons: Object[], upgrades: Object[]}>}
+ */
+export async function fetchAddOns(request, { fresh = false } = {}) {
+  const answer = await requestAddOns(request, fresh);
   const items = Array.isArray(answer?.addons) ? answer.addons : [];
-  return items
-    .map((item, order) => ({ order, addOn: readAddOn(item, request.propertyCode) }))
-    .filter(({ addOn }) => addOn)
-    .sort((a, b) => (a.addOn.sequence - b.addOn.sequence) || (a.order - b.order))
-    .map(({ addOn }) => addOn);
+  const upsell = Array.isArray(answer?.upsell) ? answer.upsell : [];
+  return {
+    addons: items
+      .map((item, order) => ({ order, addOn: readAddOn(item, request.propertyCode) }))
+      .filter(({ addOn }) => addOn)
+      .sort((a, b) => (a.addOn.sequence - b.addOn.sequence) || (a.order - b.order))
+      .map(({ addOn }) => addOn),
+    upgrades: upsell.map(readUpgrade).filter(Boolean),
+  };
 }
