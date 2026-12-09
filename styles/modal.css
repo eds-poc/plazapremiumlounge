@@ -225,3 +225,67 @@ dialog.modal.confirm .confirm-actions .button {
     max-width: var(--confirm-wide-width);
   }
 }
+
+/* the System Alert for an inactive membership (scripts/member-status.js), as the source's:
+   centred on the screen, its text centred, a 48px maroon exclamation, the 20px heading, the
+   two buttons (uppercase) side by side, and the resend result under them (green when sent) */
+dialog.modal.member-alert {
+  margin: auto;
+}
+
+dialog.modal.member-alert .modal-body {
+  text-align: center;
+}
+
+dialog.modal.member-alert .member-alert-icon {
+  margin-bottom: var(--spacing-5);
+  color: var(--color-brand-primary);
+  line-height: 0;
+}
+
+dialog.modal.member-alert .member-alert-heading {
+  margin: 0 0 var(--spacing-5);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+}
+
+dialog.modal.member-alert .member-alert-text {
+  margin: 0 0 var(--spacing-7);
+}
+
+dialog.modal.member-alert .member-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  justify-content: center;
+}
+
+dialog.modal.member-alert .member-alert-actions .button {
+  padding: var(--spacing-5) var(--spacing-7);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+}
+
+dialog.modal.member-alert .member-alert-actions .button:disabled {
+  border-color: transparent;
+  background-color: var(--color-surface-warm);
+  color: var(--color-text-subtle);
+  cursor: default;
+}
+
+dialog.modal.member-alert .member-alert-result {
+  margin: var(--spacing-5) 0 0;
+}
+
+dialog.modal.member-alert .member-alert-result:empty {
+  display: none;
+}
+
+dialog.modal.member-alert .member-alert-result.is-error {
+  color: var(--color-error);
+}
+
+/* one-off: the source's (Bootstrap) success green */
+dialog.modal.member-alert .member-alert-result.is-success {
+  color: #198754;
+}

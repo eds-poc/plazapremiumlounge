@@ -49,6 +49,9 @@ const BOOKING_ENDPOINTS = {
   signUp: '/api/v1/web/ppg-app/Register',
   // the Contact Form submit (POST, JSON: blocks/contact-form payload(); hCaptcha's captchaToken)
   contact: '/api/v1/web/ppg-app/contact-us',
+  // an inactive member's verification email sent again (POST, JSON: mbrEmailId; Authorization:
+  // Bearer <jwt>; scripts/member-status.js)
+  resendActivationLink: '/api/v1/web/ppg-app/ResendActivationLink',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
   // the properties (lounges) of a city (GET ?cityCode=, optionally &iataCode=, &languageCode=)

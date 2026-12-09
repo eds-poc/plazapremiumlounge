@@ -3,7 +3,9 @@
  * submit (blocks/form/form.js loads this script on the first send). The button is busy until the
  * answer is in; a refusal's message shows under the button.
  * - `action: login`: `{ username, password }` to the Login API. A success answers the token in its
- *   `Authorization: Bearer <jwt>` response header (read from response.headers): a
+ *   `Authorization: Bearer <jwt>` response header (read from response.headers; else the body's
+ *   `jwt`), and the member's `memberStatusCode`: other than 1028, the membership is inactive and
+ *   the System Alert shows (scripts/member-status.js). Otherwise a
  *   `jwt` that is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
  *   stored, the member's details for analytics are kept (scripts/member.js), the data layers get
  *   the login (Adobe's "login success", GA4's `login`: trackLogin), and the page
@@ -21,6 +23,7 @@ import { isTokenValid, redirectTarget, setToken } from './auth.js';
 import { pushEvent } from './adobe-datalayer.js';
 import { pushGtagEvent, trackAllError } from './gtag-datalayer.js';
 import { storeMember } from './member.js';
+import { isInactiveMember, showInactiveMember } from './member-status.js';
 
 /**
  * GA4's `login` (window.dataLayer, scripts/gtag-datalayer.js) after a successful login: how (by
@@ -100,19 +103,21 @@ function refusalOf(data) {
 }
 
 /**
- * A login answer's token, from its headers (response.headers): `Authorization: Bearer <jwt>` (the
- * ppg-app Login), the `Bearer ` prefix optional. The browser can only read the header when the
- * answer lists it in `Access-Control-Expose-Headers`; a successful answer without a readable one
- * says so in the console.
+ * A login answer's token: its `Authorization` header (response.headers, `Bearer ` optional), else
+ * the body's `jwt` (or `access_token`), for when the browser can't read the header (it must be
+ * listed in Access-Control-Expose-Headers). A successful answer with neither says so in the
+ * console.
  * @param {Response} res
+ * @param {*} data The answer's body
  * @returns {string}
  */
-function loginTokenOf(res) {
-  const header = (res.headers.get('authorization') || '').trim();
-  const token = header.replace(/^Bearer\s+/i, '').trim();
+function loginTokenOf(res, data) {
+  const header = (res.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const body = [data?.jwt, data?.access_token].find((value) => typeof value === 'string' && value);
+  const token = header || (body || '').trim();
   if (res.ok && !token) {
     // eslint-disable-next-line no-console
-    console.warn('Login: no readable Authorization header in the answer (it must be listed in Access-Control-Expose-Headers)');
+    console.warn('Login: no token in the answer (neither a readable Authorization header nor jwt)');
   }
   return token;
 }
@@ -137,10 +142,18 @@ function login(form) {
   const password = form.querySelector('input[type="password"]');
   if (!password) return Promise.resolve();
   return send(form, 'login', { username: valueOf(form, 'email'), password: password.value }, ({ res, data }, show) => {
-    const token = loginTokenOf(res);
+    const token = loginTokenOf(res, data);
     if (res.ok && token && isTokenValid(token)) {
       setToken(token);
       password.value = '';
+      // an inactive membership (a memberStatusCode other than 1028): the System Alert instead of
+      // the logged-in page (Continue logs out again; scripts/member-status.js)
+      if (isInactiveMember(data)) {
+        showInactiveMember({
+          token, email: valueOf(form, 'email'), trigger: form.querySelector('button[type="submit"]'),
+        });
+        return Promise.resolve();
+      }
       // the member's details for analytics, kept before the page moves on (the button stays
       // busy meanwhile; at most a few seconds, then the page moves on without them)
       return storeMember(token).then((member) => {
