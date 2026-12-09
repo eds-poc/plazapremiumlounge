@@ -20,7 +20,7 @@ const BOOKING_ENDPOINTS = {
   // creates a cart with the products and answers its cartId; GET ?cartId=&locale= reads it;
   // DELETE ?cartId= deletes (empties) it
   cart: '/api/v1/web/ppg-app/cart',
-  // the login modal's submit (POST, JSON: username, password): the JWT in the answer's
+  // the login modal's submit (POST, JSON: username, password, rememberMe): the JWT in the answer's
   // Authorization header; the body is { memberStatusCode, membershipID }
   login: '/api/v1/web/ppg-app/Login',
   // properties for lists of regions, countries, airports and property codes (POST, JSON body;

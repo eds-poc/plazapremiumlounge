@@ -2,11 +2,11 @@
  * Account forms: the Form blocks whose button row has an `action:`, sent as JSON to their API on
  * submit (blocks/form/form.js loads this script on the first send). The button is busy until the
  * answer is in; a refusal's message shows under the button.
- * - `action: login`: `{ username, password }` to the Login API. A success answers the token in its
- *   `Authorization: Bearer <jwt>` response header (read from response.headers; else the body's
- *   `jwt`), and the member's `memberStatusCode`: other than 1028, the membership is inactive and
- *   the System Alert shows (scripts/member-status.js). Otherwise a
- *   `jwt` that is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
+ * - `action: login`: `{ username, password, rememberMe }` to the Login API. A success answers the
+ *   token in its `Authorization: Bearer <jwt>` response header (read from response.headers;
+ *   else the body's `jwt`), and the member's `memberStatusCode`: other than 1028, the membership
+ *   is inactive and the System Alert shows (scripts/member-status.js). Otherwise a `jwt` that
+ *   is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
  *   stored, the member's details for analytics are kept (scripts/member.js), the data layers get
  *   the login (Adobe's "login success", GA4's `login`: trackLogin), and the page
  *   reloads, its header then logged in (or the visitor goes to the page in the
@@ -133,7 +133,8 @@ function valueOf(form, type) {
 }
 
 /**
- * Login: the email as `username` and the password; logged in by a valid JWT, from the answer's
+ * Login: the email as `username`, the password and `rememberMe` (the Remember me checkbox, true or
+ * false); logged in by a valid JWT, from the answer's
  * Authorization header (the page reloads, so the header shows the account badge).
  * @param {HTMLFormElement} form
  * @returns {Promise<void>}
@@ -141,7 +142,10 @@ function valueOf(form, type) {
 function login(form) {
   const password = form.querySelector('input[type="password"]');
   if (!password) return Promise.resolve();
-  return send(form, 'login', { username: valueOf(form, 'email'), password: password.value }, ({ res, data }, show) => {
+  // Remember me (the form's one checkbox, whatever its label's language): rememberMe true / false
+  const rememberMe = !!form.querySelector('input[type="checkbox"]')?.checked;
+  const body = { username: valueOf(form, 'email'), password: password.value, rememberMe };
+  return send(form, 'login', body, ({ res, data }, show) => {
     const token = loginTokenOf(res, data);
     if (res.ok && token && isTokenValid(token)) {
       setToken(token);
