@@ -152,6 +152,9 @@ const FORMS = {
   // button stay in the second column
   'booking-request': {
     action: 'bookingRequest',
+    // once sent: the success dialog over the emptied form, as the group booking's ("Submission
+    // Successful!", as the source)
+    successDialog: true,
     keepCaptcha: true,
     // only the countries with areas of service (as the source)
     areasOnly: true,

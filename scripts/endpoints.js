@@ -66,14 +66,17 @@ const BOOKING_ENDPOINTS = {
   // the Booking Form (group-form) submit: a group booking request (POST, JSON: the group form's
   // payload(), blocks/booking-form)
   groupBooking: '/api/v1/web/ppg-app/groupBooking',
+  // the lounge booking request, the Make a Booking page's Booking Form (POST, JSON: the form's
+  // fields by key, e.g. locationOfService, locationOfServiceCity, emailAddress, noOfAdults,
+  // serviceStartDate "2026-12-10", serviceStartTime "10:00", and h-captcha-response, a fresh
+  // token from the site key paired with the API's hCaptcha secret)
+  bookingRequest: '/api/v1/web/ppg-app/formSubmit',
 };
 
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
   // the Newsletter submit: a placeholder path until the newsletter API exists
   newsletter: '/api/v1/web/app_demo/Newsletter',
-  // the lounge booking request (the Booking Form): a placeholder path until its API exists
-  bookingRequest: '/api/v1/web/app_demo/BookingRequest',
   // the forgot password modal's submit (POST, JSON: lastName, email)
   forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
