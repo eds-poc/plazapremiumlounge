@@ -8,8 +8,8 @@ The booking request forms of the live site:
   `groupBooking` endpoint.
 
 Authors write the texts and the lists; the block's code sets the field types, the keys sent, the
-rules, the two-column layout and where the form is sent (both endpoints are placeholders until the
-APIs exist). It works as the Contact Form: the same rows, checks and captcha.
+rules, the two-column layout and where the form is sent (the lounge booking request goes to the
+booking API's `formSubmit`; the group booking's endpoint is a placeholder until its API exists). It works as the Contact Form: the same rows, checks and captcha.
 
 On the page: a **Title (center, intro-wide)** with the heading and the intro text, a **Divider**,
 then this block.
@@ -72,9 +72,16 @@ second column, side by side when it has room (as the source).
 | `subscribeNewsletter` | Newsletter checkbox |
 | `consent` ✱ | Privacy checkbox |
 
-## The APIs (placeholders)
+## The APIs
 
-- **bookingRequest**, **groupBooking** (POST, JSON): the fields above by key, and
+- **bookingRequest**: the booking API's `formSubmit` (`/api/v1/web/ppg-app/formSubmit`, POST,
+  JSON): the Booking Form's fields above by key (e.g. `locationOfService`, `locationOfServiceCity`,
+  `servicesRequired` `LoungeUse;`, `noOfAdults` `1`, `serviceStartDate` `2026-12-10`,
+  `serviceStartTime` `10:00`, `remark`, `consent`), and `h-captcha-response`: a fresh token from
+  the site key in the config sheet (`hcaptcha-site-key`), which has to be the one paired with the
+  API's hCaptcha secret (hCaptcha's test key's token is refused). Without a token it answers 400
+  `CAPTCHA_REQUIRED`.
+- **groupBooking** (POST, JSON, a placeholder): the group-form's fields above by key, and
   `h-captcha-response`.
 - **groupBookingAreas** (POST, JSON `{ locationOfService, languageCode }`, plus
   `form: "bookingRequest"` from the Booking Form): answers `{ items: [{ value, text }] }`. Until it

@@ -42,6 +42,11 @@ const BOOKING_ENDPOINTS = {
   currencies: '/api/v1/web/ppg-app/currencies',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
+  // the lounge booking request, the Make a Booking page's Booking Form (POST, JSON: the form's
+  // fields by key, e.g. locationOfService, locationOfServiceCity, emailAddress, noOfAdults,
+  // serviceStartDate "2026-12-10", serviceStartTime "10:00", and h-captcha-response, a fresh
+  // token from the site key paired with the API's hCaptcha secret)
+  bookingRequest: '/api/v1/web/ppg-app/formSubmit',
 };
 
 // endpoint paths, joined to the API domain
@@ -59,9 +64,8 @@ const ENDPOINTS = {
   // locationOfService, languageCode; answer: { items: [{ value, text }] }): placeholder paths until
   // the group booking APIs exist
   groupBooking: '/api/v1/web/app_demo/GroupBooking',
-  // the lounge booking request (the Booking Form): a placeholder path
-  // until its API exists; its areas come from groupBookingAreas with form: 'bookingRequest'
-  bookingRequest: '/api/v1/web/app_demo/BookingRequest',
+  // (the lounge booking request is on the booking API domain: bookingRequest above; its areas
+  // still come from groupBookingAreas with form: 'bookingRequest')
   groupBookingAreas: '/api/v1/web/app_demo/GetGroupBookingAreas',
   // the login modal's submit (POST, JSON: username, password); answers with a JWT
   login: '/api/v1/web/app_demo/Login',
