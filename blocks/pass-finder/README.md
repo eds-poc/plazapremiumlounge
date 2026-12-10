@@ -50,6 +50,11 @@ page adds only the heading and the codes the service is asked with.
   catalogue code, name and price). The cart takes it as a pass (see
   [docs/cart.md](../../docs/cart.md)). While the pass is in the cart, its buttons read **Add More**.
   `?selectedPassID=` adds a pass from the address.
+- **A pass only for members** (the passes service's `isStLoginMandatory`): a guest's Add to Cart
+  opens the login modal instead; once they've logged in, the pass goes in. Logging out takes it
+  out of the cart (see [docs/cart.md](../../docs/cart.md)). Its Learn more pop-up is the source's
+  dark one: navy, white text, no dashed line, and a teal **Exclusive To Smart Traveller Only**
+  button (it adds as Add to Cart does).
 
 ## Not authored here
 

@@ -10,9 +10,12 @@
  * the source's after a removal).
  */
 import { getMetadata, loadCSS } from './aem.js';
+import { isLoggedIn, openLoginModal } from './auth.js';
 import { DEFAULT_SITE, getSiteFolder, translate } from './i18n.js';
 import { formatAmount, loungeDetails } from './cart-summary.js';
-import { getCart, getCartId, onCartChange } from './cart-state.js';
+import {
+  forgetForLogin, getCart, getCartId, keepForLogin, onCartChange,
+} from './cart-state.js';
 import {
   PROMO_DROPPED_EVENT, addToCart, applyPromo, checkAdd, convertCart, refreshCart, removeFromCart,
   removePromo,
@@ -1068,6 +1071,24 @@ function trackAddToCart(item, cart) {
 }
 
 /**
+ * Keeps the pass and opens the login modal; forgotten if closed without a login.
+ * @param {Object} item The product, as its type's adapter in cart.js takes it
+ * @param {HTMLElement|null} from The button that asked
+ */
+async function askLogin(item, from) {
+  keepForLogin(item);
+  await openLoginModal(from);
+  // (listening only now: opening the modal closes the one it replaces, e.g. Learn more; close
+  // doesn't bubble, so it's caught on the way down)
+  const forget = (e) => {
+    if (!e.target.matches?.('dialog.modal') || document.querySelector('dialog.modal[open]')) return;
+    document.removeEventListener('close', forget, true);
+    if (!isLoggedIn()) forgetForLogin();
+  };
+  document.addEventListener('close', forget, true);
+}
+
+/**
  * Adds a product and shows the answer, as the source: the site's loader while the booking system
  * answers (the button that asked off), then the mini cart (or, with `next`, that cart page, e.g.
  * the lounge page's Reserve Now: Book Your Visit), "Checkout Cart" (its View Cart opens the mini
@@ -1082,6 +1103,11 @@ function trackAddToCart(item, cart) {
 export async function addAndShow(item, trigger, { next = '' } = {}) {
   // (the event may come from anything: only an element is a trigger)
   const from = trigger instanceof Element ? trigger.closest('button, a') || trigger : null;
+  // a members-only pass from a guest: log in first (added after: scripts.js addAfterLogin)
+  if (item.loginRequired && !isLoggedIn()) {
+    await askLogin(item, from);
+    return;
+  }
   const stack = !!from?.closest('dialog[open]');
   setBusy(from, true);
   showLoader();

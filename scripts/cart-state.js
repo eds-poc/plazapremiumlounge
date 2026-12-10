@@ -24,6 +24,9 @@ const DATA_LIFETIME_MS = 2 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // what earlier versions kept (the cookie and the data in localStorage), moved once
 const OLD_COOKIE = 'cartid';
+// a pass waiting for a login (this tab, through the login's reload), and for how long
+const AFTER_LOGIN_KEY = 'ppl-cart-after-login';
+const AFTER_LOGIN_MS = 15 * 60 * 1000;
 
 // when the browser's storage is blocked (or full), the cart is kept for this page only
 const memory = new Map();
@@ -131,6 +134,32 @@ function readEntry() {
     return null;
   }
   return entry;
+}
+
+/**
+ * Keeps a product to add once the visitor has logged in (see takeAfterLogin).
+ * @param {Object} item The product, as its type's adapter in cart.js takes it
+ */
+export function keepForLogin(item) {
+  write('sessionStorage', AFTER_LOGIN_KEY, { item, expires: Date.now() + AFTER_LOGIN_MS });
+}
+
+/**
+ * Forgets the product kept for a login (the visitor closed the login modal without logging in).
+ */
+export function forgetForLogin() {
+  remove('sessionStorage', AFTER_LOGIN_KEY);
+}
+
+/**
+ * The product kept for a login, taken (so it's added once), or null (none, or past its time).
+ * @returns {Object|null}
+ */
+export function takeAfterLogin() {
+  const kept = read('sessionStorage', AFTER_LOGIN_KEY);
+  if (!kept) return null;
+  remove('sessionStorage', AFTER_LOGIN_KEY);
+  return kept.expires > Date.now() && kept.item ? kept.item : null;
 }
 
 /**

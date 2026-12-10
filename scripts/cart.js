@@ -8,11 +8,13 @@
  * cart-state.js.
  */
 import { getMetadata } from './aem.js';
+import { isLoggedIn } from './auth.js';
 import apiUrl from './endpoints.js';
 import {
   DAY_MINUTES, chooseSlot, nextDay, nowAt, readTimeZone, toStartDateTime, toTime,
 } from './booking.js';
 import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
+import { fetchJson, getToken } from './utility.js';
 import {
   forgetCart, getCart, getCartId, saveCart,
 } from './cart-state.js';
@@ -48,42 +50,12 @@ function apiLanguage() {
 }
 
 /**
- * Fetches the cart service's JSON (a POST with `body`, or `method` with it: PUT; or `method`
- * alone, e.g. DELETE), giving up after
- * the timeout. A failure (HTTP, network, not JSON, or the service's error object: `{ errorCode,
- * message }`, or nested as `{ error: { … } }`) rejects with an Error carrying `status` and the
- * service's error as `service`.
- * @param {URL} url
- * @param {Object} [body]
- * @param {string} [method]
- * @returns {Promise<Object>}
+ * The visitor's login for cart calls (the cart API keeps members-only passes only with it); none
+ * for a guest.
+ * @returns {Object<string, string>}
  */
-async function fetchJson(url, body, method) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CART_TIMEOUT_MS);
-  try {
-    const resp = await fetch(url, {
-      signal: controller.signal,
-      ...(method && { method }),
-      ...(body && {
-        method: method || 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
-    });
-    if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
-    const json = await resp.json();
-    const failure = json?.errorCode ? json : json?.error && typeof json.error === 'object' && json.error;
-    if (failure) {
-      throw Object.assign(new Error(`${failure.errorCode || failure.code || 'error'}: ${failure.message || ''}`), { status: resp.status, service: failure });
-    }
-    return json;
-  } catch (error) {
-    if (error.status === undefined) error.status = 0;
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
+function loginHeader() {
+  return isLoggedIn() ? { Authorization: `Bearer ${getToken()}` } : {};
 }
 
 /**
@@ -401,7 +373,7 @@ export async function refreshCart(cartId) {
   // (a background read: the cart may be taken out before it answers)
   const current = () => cartId || getCartId() === id;
   try {
-    const cart = readCart(await fetchJson(url));
+    const cart = readCart(await fetchJson(url, CART_TIMEOUT_MS, { headers: loginHeader() }));
     if (!current()) return getCart();
     if (!cart.lines.length) {
       forgetCart();
@@ -430,7 +402,9 @@ export async function refreshCart(cartId) {
 function putProducts(cartId, currency, products, order) {
   const url = apiUrl('cart');
   url.searchParams.set('cartId', cartId);
-  return fetchJson(url, { currency, products, ...order }, 'PUT');
+  return fetchJson(url, CART_TIMEOUT_MS, {
+    body: { currency, products, ...order }, method: 'PUT', headers: loginHeader(),
+  });
 }
 
 /**
@@ -488,7 +462,9 @@ const PROMO_REASONS = { BKNG048: 'invalid', BKNG043: 'not-eligible', BKNG001: 'g
  */
 async function sendPromo(cartId, promocode) {
   try {
-    await fetchJson(apiUrl('cartPromo'), { cartId, promocode }, 'PUT');
+    await fetchJson(apiUrl('cartPromo'), CART_TIMEOUT_MS, {
+      body: { cartId, promocode }, method: 'PUT', headers: loginHeader(),
+    });
     return { status: 'applied' };
   } catch (error) {
     // eslint-disable-next-line no-console
@@ -619,8 +595,9 @@ export function addToCart(item) {
         await putProducts(cartId, currency, passProducts(lines), order);
         await keepPromo(cartId, cart.promoCode);
       } else {
-        const answer = await fetchJson(apiUrl('cart'), {
-          currency, products: [adapter.toProduct(item)], ...order,
+        const answer = await fetchJson(apiUrl('cart'), CART_TIMEOUT_MS, {
+          body: { currency, products: [adapter.toProduct(item)], ...order },
+          headers: loginHeader(),
         });
         cartId = text(answer?.cartId);
         if (!cartId) throw new Error('no cartId');
@@ -660,7 +637,7 @@ export async function deleteCart(cartId = getCartId()) {
   const url = apiUrl('cart');
   url.searchParams.set('cartId', cartId);
   try {
-    await fetchJson(url, undefined, 'DELETE');
+    await fetchJson(url, CART_TIMEOUT_MS, { method: 'DELETE', headers: loginHeader() });
   } catch (error) {
     if (!['CRT_ERR_004', 'BKNG001'].includes(error.service?.errorCode)) {
       // eslint-disable-next-line no-console
