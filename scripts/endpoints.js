@@ -20,7 +20,7 @@ const BOOKING_ENDPOINTS = {
   // creates a cart with the products and answers its cartId; GET ?cartId=&locale= reads it;
   // DELETE ?cartId= deletes (empties) it
   cart: '/api/v1/web/ppg-app/cart',
-  // the login modal's submit (POST, JSON: username, password): the JWT in the answer's
+  // the login modal's submit (POST, JSON: username, password, rememberMe): the JWT in the answer's
   // Authorization header; the body is { memberStatusCode, membershipID }
   login: '/api/v1/web/ppg-app/Login',
   // properties for lists of regions, countries, airports and property codes (POST, JSON body;
@@ -47,6 +47,11 @@ const BOOKING_ENDPOINTS = {
   countries: '/api/v1/web/ppg-app/GetCountries',
   // the Signup Form submit (account registration; POST, JSON: blocks/signup-form payload())
   signUp: '/api/v1/web/ppg-app/Register',
+  // the Contact Form submit (POST, JSON: blocks/contact-form payload(); hCaptcha's captchaToken)
+  contact: '/api/v1/web/ppg-app/contact-us',
+  // an inactive member's verification email sent again (POST, JSON: mbrEmailId; Authorization:
+  // Bearer <jwt>; scripts/member-status.js)
+  resendActivationLink: '/api/v1/web/ppg-app/ResendActivationLink',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
   // the properties (lounges) of a city (GET ?cityCode=, optionally &iataCode=, &languageCode=)
@@ -69,8 +74,6 @@ const BOOKING_ENDPOINTS = {
 const ENDPOINTS = {
   // the Newsletter submit: a placeholder path until the newsletter API exists
   newsletter: '/api/v1/web/app_demo/Newsletter',
-  // the Contact Form submit: a placeholder path until the contact API exists
-  contact: '/api/v1/web/app_demo/Contact',
   // the Booking Form (group-form) submit: a placeholder path until the group booking API exists
   groupBooking: '/api/v1/web/app_demo/GroupBooking',
   // the forgot password modal's submit (POST, JSON: lastName, email)
