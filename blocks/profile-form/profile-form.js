@@ -1,5 +1,5 @@
 import {
-  buildForm, fieldElement, findCountryByName, getCountries,
+  buildForm, fieldElement, findCountryByName, getCountries, showSuccessDialog,
 } from '../../scripts/forms.js';
 import apiUrl from '../../scripts/endpoints.js';
 import { authHeaders, logout } from '../../scripts/auth.js';
@@ -197,8 +197,8 @@ async function saveProfile(values, errorText) {
  * filled from GetProfile with the logged-in token. Two boxes side by side (the one-cell rows before
  * the first field and before Contact Number are their titles), the membership number and points as
  * text, the newsletter checkbox and Save below. Save sends the profile to UpdateProfile (see
- * saveProfile); the form keeps its values, and the `success` row (else the site's text) shows above
- * it.
+ * saveProfile); the form keeps its values, and the `success` row (else the site's text) shows in a
+ * "Thank you!" dialog.
  * @param {Element} block The Profile Form block element
  */
 export default function decorate(block) {
@@ -220,13 +220,13 @@ export default function decorate(block) {
     fields: FIELDS,
     submit: { classes: ['primary'] },
     // Save: the profile to UpdateProfile; a refusal's message shows at the top of the form
-    onSubmit: async (values) => {
+    // saved: the form keeps its values and a "Thank you!" dialog shows the message, as the source's
+    onSubmit: async (values, sent) => {
       message.hidden = true;
       const { saved, message: refusal } = await saveProfile(values, errorText);
       if (saved) {
-        message.replaceChildren(successText || translate('profileSaved'));
-        message.hidden = false;
-        message.scrollIntoView({ block: 'nearest' });
+        const text = document.createTextNode(successText || translate('profileSaved'));
+        showSuccessDialog(sent, [text], { title: translate('profileSavedTitle') });
       }
       return refusal;
     },

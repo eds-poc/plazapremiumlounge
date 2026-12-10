@@ -31,11 +31,11 @@ profile." with Try again.
 | nationality | Nationality | Select | yes | The Nationality field is required. |
 | isReceivePromotion | Send me the latest news and deals … [Privacy Policy](/privacy-policy) … |  |  |  |
 | submit | Save |  |  |  |
-| success | Your profile has been updated. |  |  |  |
+| success | Your profile has been updated! |  |  |  |
 | error | We couldn't update your profile. Please try again. |  |  |  |
 
 - **One-cell rows**: the box titles; the second one (before `phone`) starts the second box.
-- **success, error** (optional): the message above the form after a save, and the one at the top of
+- **success, error** (optional): the message in the "Thank you!" dialog after a save, and the one at the top of
   the form when the save fails (the API's own message comes first). Without them, the site's texts
   in the page's language.
 - **Field | Label | Placeholder | Required | Error**, as in the other form blocks.
@@ -80,6 +80,7 @@ Save posts the profile to `/api/v1/web/ppg-app/UpdateProfile` (`updateProfile` i
 - `countryPhoneCode`: the code's digits as a number (+971 is 971); `countryOfResidence` and
   `nationality`: the countries service's `countryId`, null without one; `ageRange`: null without one.
 - First name, last name and birthday aren't sent (not editable).
-- Saved: the form keeps its values and the `success` text shows above it. Refused (an HTTP error, or
+- Saved: the form keeps its values and a dialog shows "Thank you!" over the `success` text (else
+  "Your profile has been updated!"), centred, as the source's. Refused (an HTTP error, or
   `{ error: { code, message, details } }`): its message at the top of the form, and GA4's
   `all_error`. A refused token (401) logs out and goes home.
