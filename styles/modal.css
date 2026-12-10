@@ -7,6 +7,9 @@ dialog.modal {
   /* the source (Bootstrap) modal header line */
   --modal-header-line: var(--color-border-subtle);
 
+  /* the source's (Bootstrap) success green, e.g. the System Alert's "sent" message */
+  --modal-success: #198754;
+
   box-sizing: border-box;
   width: calc(100% - 16px);
   max-width: 500px;
@@ -285,7 +288,6 @@ dialog.modal.member-alert .member-alert-result.is-error {
   color: var(--color-error);
 }
 
-/* one-off: the source's (Bootstrap) success green */
 dialog.modal.member-alert .member-alert-result.is-success {
-  color: #198754;
+  color: var(--modal-success);
 }

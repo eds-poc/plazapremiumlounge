@@ -104,7 +104,7 @@ function refusalOf(data) {
 
 /**
  * A login answer's token: its `Authorization` header (response.headers, `Bearer ` optional), else
- * the body's `jwt` (or `access_token`), for when the browser can't read the header (it must be
+ * the body's `jwt`, for when the browser can't read the header (it must be
  * listed in Access-Control-Expose-Headers). A successful answer with neither says so in the
  * console.
  * @param {Response} res
@@ -113,8 +113,7 @@ function refusalOf(data) {
  */
 function loginTokenOf(res, data) {
   const header = (res.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  const body = [data?.jwt, data?.access_token].find((value) => typeof value === 'string' && value);
-  const token = header || (body || '').trim();
+  const token = header || (typeof data?.jwt === 'string' ? data.jwt.trim() : '');
   if (res.ok && !token) {
     // eslint-disable-next-line no-console
     console.warn('Login: no token in the answer (neither a readable Authorization header nor jwt)');
