@@ -151,6 +151,20 @@ dialog.modal.square .modal-header .modal-title {
   font-size: 21px;
 }
 
+/* a form's success popup (scripts/forms.js, the group booking's): as the source's
+   (modal-dialog-centered, a Bootstrap h4 title, the message's 20px margin below it) */
+dialog.modal.form-success-popup {
+  margin: auto;
+}
+
+dialog.modal.form-success-popup .modal-header .modal-title {
+  font-size: 21px;
+}
+
+dialog.modal.form-success-popup .form-success {
+  margin: 0 0 var(--spacing-7);
+}
+
 /* the leave-site popup (scripts/leave-site.js): the source's Cancel Redirect button centred below
    the text */
 dialog.modal.leave-site .leave-site-actions {

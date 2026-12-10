@@ -361,6 +361,10 @@ const TEXTS = {
   formSubmit: {
     en: 'Submit', zh: '提交', 'zh-HK': '提交', ja: '送信', pt: 'Enviar',
   },
+  // the title of a form's success popup (the source's group booking "Submission Successful!")
+  formSuccessTitle: {
+    en: 'Submission Successful!', zh: '提交成功！', 'zh-HK': '提交成功！', ja: '送信が完了しました', pt: 'Envio realizado com sucesso!',
+  },
   formSending: {
     en: 'Sending…', zh: '提交中…', 'zh-HK': '提交中…', ja: '送信中…', pt: 'Enviando…',
   },

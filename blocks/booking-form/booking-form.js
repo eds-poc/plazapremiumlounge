@@ -128,6 +128,8 @@ const FORMS = {
   'group-form': {
     action: 'groupBooking',
     payload: groupPayload,
+    // after a send, the form stays (emptied) and the message shows in a popup, as the source's
+    successPopup: true,
     minPeople: 10,
     fields: {
       ...PERSON,
@@ -204,6 +206,7 @@ export default function decorate(block) {
     action: config.action,
     // the group booking's own body (the booking request: the values as they are)
     ...(config.payload && { payload: config.payload }),
+    ...(config.successPopup && { successPopup: true }),
     captcha: true,
     // the dates on the site's calendar, from today (as the Booking Widget's)
     datePicker: { build: buildDatePicker, format: formatDate },
@@ -257,6 +260,10 @@ export default function decorate(block) {
       // with areas, a choice is required, checked with the other fields
       if (list.length) setFieldRequired(areaField, areaMessage || '');
     }).catch(() => { /* no areas: the field stays empty and optional */ });
+  });
+  // the form emptied (after a send): no country, so no areas
+  fieldElement(form, 'locationOfService')?.addEventListener('reset', () => {
+    location.dispatchEvent(new Event('change'));
   });
 
   // the group booking: at least 10 people, adults and children together (as the visitor chooses,

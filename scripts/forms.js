@@ -1172,6 +1172,27 @@ function fieldSettings(field, cells) {
 }
 
 /**
+ * A form's success message in the site's popup (scripts/modal-dialog.js), as the source's group
+ * booking: "Submission Successful!" in its bar, the message under it; only its close button
+ * closes it (as the source's data-bs-backdrop="static" data-bs-keyboard="false").
+ * @param {string} successText The authored `success` text
+ * @param {HTMLElement} [trigger] Where focus goes back when it closes (the form's button)
+ */
+async function showSuccessPopup(successText, trigger) {
+  const { openModal } = await import('./modal-dialog.js');
+  const title = el('h2', 'form-success-title');
+  title.textContent = translate('formSuccessTitle');
+  const text = el('p', 'form-success');
+  text.setAttribute('role', 'status');
+  text.textContent = successText;
+  openModal({
+    key: `form-success:${successText}`,
+    trigger,
+    content: () => Object.assign([title, text], { static: true, styles: ['form-success-popup'] }),
+  });
+}
+
+/**
  * Builds a form block's form: one authored row per field (Field | Label | Placeholder | Required |
  * Error), the field's name in the first cell, matched to the block's definition; one-cell rows are
  * text (before the first field, in `intro` when the definition asks for it); the rows `submit`,
@@ -1191,7 +1212,9 @@ function fieldSettings(field, cells) {
  *   `picker`), `onSubmit` (a function given the valid form's values and the form, instead of the
  *   action: it may answer a message to show, or a Promise of one), `payload` (a function given
  *   the values and the form, answering the request body to post instead of the values),
- *   `quietEmpty` (true: an empty field left shows no message until the submit)
+ *   `quietEmpty` (true: an empty field left shows no message until the submit), `successPopup`
+ *   (true: after a send, the form stays, emptied, and the `success` text shows in a popup instead
+ *   of replacing the form)
  * @returns {{form: HTMLFormElement, intro: HTMLElement|null}}
  */
 export function buildForm(block, definition) {
@@ -1400,7 +1423,12 @@ export function buildForm(block, definition) {
         window.location.assign(localPath(definition.redirect));
         return;
       }
-      if (texts.success) {
+      if (texts.success && definition.successPopup) {
+        // the form stays, emptied, for another request (a captcha token works once); the
+        // message in a popup, as the source's group booking
+        captcha?.reset();
+        showSuccessPopup(texts.success, form.querySelector('button[type="submit"]'));
+      } else if (texts.success) {
         const done = el('p', 'form-success');
         done.setAttribute('role', 'status');
         done.textContent = texts.success;
