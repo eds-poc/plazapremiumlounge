@@ -1414,7 +1414,10 @@ export function buildForm(block, definition) {
             title.textContent = translate('formSuccessTitle');
             const done = el('p', 'form-success');
             done.textContent = texts.success;
-            return [title, done];
+            const nodes = [title, done];
+            // (centred, its title bold: styles/modal.css)
+            nodes.styles = ['form-success-modal'];
+            return nodes;
           },
         });
       } else if (texts.success) {

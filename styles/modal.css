@@ -219,3 +219,17 @@ dialog.modal.confirm .confirm-actions .button {
     max-width: var(--confirm-wide-width);
   }
 }
+
+/* a form's success pop-up (scripts/forms.js `successPopup`, e.g. Make a Booking's "Submission
+   Successful!"), as the source's: centred in the window, its title bold, 25px under the message */
+dialog.modal.form-success-modal {
+  margin-block: auto;
+}
+
+dialog.modal.form-success-modal .modal-header .modal-title {
+  font-weight: var(--font-weight-bold);
+}
+
+dialog.modal.form-success-modal .form-success {
+  margin: 0 0 var(--spacing-8);
+}
