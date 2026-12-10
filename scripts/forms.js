@@ -1124,11 +1124,14 @@ let successDialogs = 0;
 
 /**
  * The thank-you dialog after a successful send: "Thank You!" (in the page's language) over the
- * authored success message, its links kept (scripts/modal-dialog.js, loaded on first use).
+ * authored success message, its links kept (scripts/modal-dialog.js, loaded on first use). With
+ * `options` (the definition's `successDialog` as an object): its own `title`, `static` (only its
+ * close button closes it, as the source's data-bs-backdrop="static"), extra `styles` classes.
  * @param {HTMLFormElement} form
  * @param {Node[]} nodes The success row's message
+ * @param {{title?: string, static?: boolean, styles?: string[]}} [options]
  */
-async function showSuccessDialog(form, nodes) {
+async function showSuccessDialog(form, nodes, options = {}) {
   if (!form.dataset.successDialog) {
     successDialogs += 1;
     form.dataset.successDialog = `form-success-${successDialogs}`;
@@ -1139,7 +1142,7 @@ async function showSuccessDialog(form, nodes) {
     trigger: form.querySelector('button[type="submit"]'),
     content: () => {
       const title = el('h4');
-      title.textContent = translate('formThankYou');
+      title.textContent = options.title || translate('formThankYou');
       const copies = nodes.map((node) => node.cloneNode(true));
       // a message written as plain text (no paragraph) goes in one
       let content = [title, ...copies];
@@ -1149,7 +1152,8 @@ async function showSuccessDialog(form, nodes) {
         content = [title, text];
       }
       // centred on the screen (styles/modal.css)
-      content.styles = ['form-success'];
+      content.styles = ['form-success', ...(options.styles || [])];
+      if (options.static) content.static = true;
       return content;
     },
   });
@@ -1228,7 +1232,8 @@ function fieldSettings(field, cells) {
  *   the values and the form, answering the request body to post instead of the values),
  *   `quietEmpty` (true: an empty field left shows no message until the submit), `successDialog`
  *   (true: after a successful send the form is emptied and the success message shows in a Thank
- *   You! dialog)
+ *   You! dialog; or `{ title, static, styles }`: its own title, only its close button closing it,
+ *   extra dialog classes)
  * @returns {{form: HTMLFormElement, intro: HTMLElement|null}}
  */
 export function buildForm(block, definition) {
@@ -1441,11 +1446,12 @@ export function buildForm(block, definition) {
         window.location.assign(localPath(definition.redirect));
         return;
       }
-      // `successDialog`: the form stays (emptied, a fresh captcha) and a "Thank You!" dialog shows
-      // the success message
+      // `successDialog`: the form stays (emptied, a fresh captcha) and a "Thank You!" dialog (or
+      // the block's own, `successDialog` as an object) shows the success message
       if (definition.successDialog && texts.success) {
         captcha?.reset();
-        showSuccessDialog(form, texts.successNodes);
+        const options = typeof definition.successDialog === 'object' ? definition.successDialog : {};
+        showSuccessDialog(form, texts.successNodes, options);
         return;
       }
       if (texts.success) {

@@ -63,14 +63,15 @@ const BOOKING_ENDPOINTS = {
   bookingList: '/api/v1/web/ppg-app/GetBookingList',
   // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>)
   getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
+  // the Booking Form (group-form) submit: a group booking request (POST, JSON: the group form's
+  // payload(), blocks/booking-form)
+  groupBooking: '/api/v1/web/ppg-app/groupBooking',
 };
 
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
   // the Newsletter submit: a placeholder path until the newsletter API exists
   newsletter: '/api/v1/web/app_demo/Newsletter',
-  // the Booking Form (group-form) submit: a placeholder path until the group booking API exists
-  groupBooking: '/api/v1/web/app_demo/GroupBooking',
   // the lounge booking request (the Booking Form): a placeholder path until its API exists
   bookingRequest: '/api/v1/web/app_demo/BookingRequest',
   // the forgot password modal's submit (POST, JSON: lastName, email)

@@ -74,10 +74,28 @@ second column, side by side when it has room (as the source).
 | `subscribeNewsletter` | Newsletter checkbox |
 | `consent` ✱ | Privacy checkbox |
 
-## The APIs (placeholders)
+## The APIs
 
-- **bookingRequest**, **groupBooking** (POST, JSON): the fields above by key, and
-  `h-captcha-response`.
+- **groupBooking** (POST, JSON, `/api/v1/web/ppg-app/groupBooking`): the group form's own body,
+  the dropdowns' and the services' choices as shown:
+
+  ```json
+  {
+    "Title": "Mr", "FirstName": "Alex", "LastName": "Guest", "EmailAddress": "guest@example.com",
+    "ContactNumber": "85212345678", "LocationOfService": "Hong Kong SAR, China",
+    "LocationOfServiceCity": "Hong Kong (HKG)", "ServiceRequired": "Lounge Use, Private Resting Area",
+    "NoOfAdults": 10, "NoOfChildren": 0, "ServiceStartDate": "2026-12-10", "ServiceStartTime": "18:00",
+    "LengthOfStay": "3.5 hours", "Remarks": "", "SubscribeNewsletter": true,
+    "captchaToken": "<hCaptcha token>"
+  }
+  ```
+
+  - `Title` without its dot ("Mr." is `Mr`); `LocationOfService` the country's name, and
+    `LocationOfServiceCity` the area's name ('' for a country without areas); `ServiceRequired`
+    the ticked services' labels, comma-separated; `LengthOfStay` with its unit.
+  - The consent isn't sent (it's required on the page).
+- **bookingRequest** (POST, JSON; a placeholder until its API exists): the fields above by key,
+  and `h-captcha-response`.
 
 ## The countries and the areas of service
 
@@ -99,7 +117,8 @@ language's pages; an empty cell shows the `en-uk` name. The rows' order is the d
 | --- | --- | --- | --- | --- | --- | --- |
 | HK | HongKong(HKG) | Hong Kong (HKG) | 香港 (HKG) | 香港 (HKG) | 香港 (HKG) | Hong Kong (HKG) |
 
-- **Value** is what's sent as `locationOfServiceCity`, the same in every language.
+- **Value** is what the lounge booking request sends as `locationOfServiceCity`, the same in every
+  language; the group booking sends the area's name in the page's language.
 - The lounge booking request lists only the countries that have areas; the group booking lists every
   country of the service. A country without areas leaves Area of Service empty and optional.
 - A new area is a new row; it shows once the sheet is previewed (and on the live site once it's

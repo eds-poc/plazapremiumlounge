@@ -361,6 +361,10 @@ const TEXTS = {
   formSubmit: {
     en: 'Submit', zh: '提交', 'zh-HK': '提交', ja: '送信', pt: 'Enviar',
   },
+  // the title of the group booking's success dialog (the source's "Submission Successful!")
+  formSuccessTitle: {
+    en: 'Submission Successful!', zh: '提交成功！', 'zh-HK': '提交成功！', ja: '送信が完了しました', pt: 'Envio realizado com sucesso!',
+  },
   // the System Alert after logging in with an inactive membership (scripts/member-status.js)
   memberAlertTitle: {
     en: 'System Alert', zh: '系统提示', 'zh-HK': '系統提示', ja: 'システムアラート', pt: 'Alerta do Sistema',

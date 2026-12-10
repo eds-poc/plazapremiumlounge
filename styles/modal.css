@@ -160,6 +160,16 @@ dialog.modal.form-success {
   margin: auto;
 }
 
+/* the group booking's (blocks/booking-form): as the source's, a Bootstrap h4 (21px) title and the
+   message's 20px margin below it */
+dialog.modal.group-booking-success .modal-header .modal-title {
+  font-size: 21px;
+}
+
+dialog.modal.group-booking-success .modal-body p {
+  margin: 0 0 var(--spacing-7);
+}
+
 /* the leave-site popup (scripts/leave-site.js): the source's Cancel Redirect button centred below
    the text */
 dialog.modal.leave-site .leave-site-actions {
