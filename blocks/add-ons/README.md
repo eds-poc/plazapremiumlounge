@@ -130,7 +130,16 @@ title shows in capitals. In `upgradeconfirm`, `{name}` is the lounge and the pro
     `shortProductDescription`, the first image, in `serviceSequence` order. **Sold out:**
     `availability` false, or no price in stock (`isInventoryAvailable` false or no
     `availableInventory` left): shown with **Sold Out** (see below). **Not shown:** an add-on
-    without any price, per-person add-ons (none in the API's answers yet).
+    without any price, per-person add-ons (Book Your Visit doesn't offer them yet; Edit Booking
+    does).
+  - **Also read for each add-on** (`readAddOn`, used by Edit Booking): `stock` (the chosen
+    price's `availableInventory`), `limit` (`masNoOfProductsAllowed`), and, per person, one
+    adult's and one child's price (`adultPrice`, `childPrice`). A per-person price's `baseRate`
+    `adult` and `child` rates are for all the request's adults and children (stage, 2026-12-09: 2
+    adults + 1 child → adult 500 = 2 × 250, child 250), so they're split by the request's
+    `guests`, rounded to the cent; a group with no guests is 0 (the service rates it 0 then).
+    This is the booking system's own rule (its add-on page code); the booking team is still to
+    confirm the edge cases.
   - **An upgrade** (`upsell[]`, `productType` Regular: a longer stay or another lounge) can have
     several price plans, listed in no fixed order. **The plan shown and put in the cart** is the
     lowest `totalPrice` in stock (`pickUpgradePrice`). This is a stand-in until the booking team

@@ -209,14 +209,35 @@ function pickSoldOutPrice(prices, propertyCode) {
 }
 
 /**
+ * A per-person price's price for one guest of a group (`adult`, `child`): the group's rate is
+ * for all its guests in the request (2 adults: twice one's), so it's split by their number; a
+ * group with no guests answers 0. Rounded to the cent.
+ * @param {Object} price The add-on's price plan
+ * @param {string} group
+ * @param {number} count The request's guests of that group
+ * @returns {number}
+ */
+function perGuest(price, group, count) {
+  const rates = Array.isArray(price?.baseRate) ? price.baseRate : [];
+  const amount = Number(rates.find((r) => r?.groups === group)?.price);
+  if (!(count > 0) || !Number.isFinite(amount)) return 0;
+  return Math.round((amount / count) * 100) / 100;
+}
+
+/**
  * One add-on as the page shows it, or null without a price at all. An add-on not available
  * (`availability` false) or without a price in stock (`isInventoryAvailable` false, or no
  * `availableInventory` left) is sold out (`soldOut`: shown, not selectable, its maximum 0).
+ * Besides: its stock (`stock`, the price plan's `availableInventory`, undefined when not given)
+ * and the product's own limit (`limit`, `masNoOfProductsAllowed`), and a per-person add-on's
+ * price for one adult and one child (`adultPrice`, `childPrice`: its rates split by the
+ * request's guests, see perGuest; 0 per unit).
  * @param {Object} item The service's add-on
  * @param {string} propertyCode The booked lounge's
+ * @param {{adult?: number, child?: number}} [guests] The request's guests
  * @returns {Object|null}
  */
-export function readAddOn(item, propertyCode) {
+export function readAddOn(item, propertyCode, guests = {}) {
   const available = item?.availability !== false && pickPrice(item?.prices, propertyCode);
   const price = available || pickSoldOutPrice(item?.prices, propertyCode);
   if (!price) return null;
@@ -224,6 +245,7 @@ export function readAddOn(item, propertyCode) {
   const amount = Number(price.totalPrice);
   const inventory = Number(price.availableInventory);
   const max = soldOut ? 0 : Number(item.masNoOfProductsAllowed) || 1;
+  const perPerson = /person/i.test(text(item.basedOn) || text(item.serviceType));
   return {
     productCode: text(item.productCode),
     name: text(item.productDisplayName) || text(item.productName),
@@ -234,13 +256,17 @@ export function readAddOn(item, propertyCode) {
     sequence: Number.isFinite(Number(item.serviceSequence))
       ? Number(item.serviceSequence) : Infinity,
     // "Per Unit" (a quantity) or "Per Person"
-    perPerson: /person/i.test(text(item.basedOn) || text(item.serviceType)),
+    perPerson,
     quantityLabel: text(item.quantityLabel),
     soldOut,
     // (at most what the product allows and what's in stock; 0 sold out)
     max: Number.isFinite(inventory) && inventory > 0 ? Math.min(max, inventory) : max,
+    stock: Number.isFinite(inventory) ? Math.max(0, inventory) : undefined,
+    limit: Number(item.masNoOfProductsAllowed) || undefined,
     catalogueCode: text(price.catalogueCode),
     price: amount,
+    adultPrice: perPerson ? perGuest(price, 'adult', Number(guests.adult) || 0) : 0,
+    childPrice: perPerson ? perGuest(price, 'child', Number(guests.child) || 0) : 0,
     currency: currencyOf(price),
     flightRequired: item.isFlightNumberMandatory === true,
     loginRequired: item.isStLoginMandatory === true,
@@ -294,7 +320,9 @@ export async function fetchAddOns(request, { fresh = false } = {}) {
   const upsell = Array.isArray(answer?.upsell) ? answer.upsell : [];
   return {
     addons: items
-      .map((item, order) => ({ order, addOn: readAddOn(item, request.propertyCode) }))
+      .map((item, order) => ({
+        order, addOn: readAddOn(item, request.propertyCode, request.guests),
+      }))
       .filter(({ addOn }) => addOn)
       .sort((a, b) => (a.addOn.sequence - b.addOn.sequence) || (a.order - b.order))
       .map(({ addOn }) => addOn),
