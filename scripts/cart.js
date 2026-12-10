@@ -8,6 +8,7 @@
  * cart-state.js.
  */
 import { getMetadata } from './aem.js';
+import { isTokenValid } from './auth.js';
 import apiUrl from './endpoints.js';
 import {
   DAY_MINUTES, chooseSlot, nextDay, nowAt, readTimeZone, toStartDateTime, toTime,
@@ -16,6 +17,7 @@ import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 import {
   forgetCart, getCart, getCartId, saveCart,
 } from './cart-state.js';
+import { getToken } from './utility.js';
 
 // the service answers in about 1-3s
 const CART_TIMEOUT_MS = 20000;
@@ -56,19 +58,22 @@ function apiLanguage() {
  * @param {URL} url
  * @param {Object} [body]
  * @param {string} [method]
+ * @param {Object<string, string>} [headers] More headers (e.g. the cart read's Authorization)
  * @returns {Promise<Object>}
  */
-async function fetchJson(url, body, method) {
+async function fetchJson(url, body, method, headers) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CART_TIMEOUT_MS);
   try {
     const resp = await fetch(url, {
       signal: controller.signal,
       ...(method && { method }),
-      ...(body && {
-        method: method || 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+      ...(body && { method: method || 'POST', body: JSON.stringify(body) }),
+      ...((body || headers) && {
+        headers: {
+          ...(body && { Accept: 'application/json', 'Content-Type': 'application/json' }),
+          ...headers,
+        },
       }),
     });
     if (!resp.ok) throw Object.assign(new Error(`HTTP ${resp.status}`), { status: resp.status });
@@ -386,7 +391,39 @@ export function readCart(json) {
 }
 
 /**
- * Reads the cart from the booking system (in the page's language) and keeps its summary. A cart
+ * The cart read's login header: the stored login token (read now, so a new login's is used at
+ * once) as `Authorization: Bearer <jwt>`, while it hasn't expired (isTokenValid); none for a
+ * guest or an expired token.
+ * @returns {Object<string, string>|undefined}
+ */
+function loginHeader() {
+  const token = getToken();
+  return token && isTokenValid(token) ? { Authorization: `Bearer ${token}` } : undefined;
+}
+
+/**
+ * The cart service's answer for the cart (GET), with the login header when there's one. The
+ * service refuses a token it doesn't take with a 401 (TKNEXP001: expired or unknown on its side,
+ * though not yet by its own expiry): the cart is then read once more without it, so it still shows.
+ * @param {URL} url
+ * @returns {Promise<Object>}
+ */
+async function getCartJson(url) {
+  const headers = loginHeader();
+  if (!headers) return fetchJson(url);
+  try {
+    return await fetchJson(url, undefined, undefined, headers);
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    // eslint-disable-next-line no-console
+    console.warn('cart: the login token was refused; the cart is read without it', error);
+    return fetchJson(url);
+  }
+}
+
+/**
+ * Reads the cart from the booking system (in the page's language) and keeps its summary. A
+ * logged-in visitor's read carries their login token (see getCartJson). A cart
  * the service no longer knows (BKNG001) is forgotten. Reading the cart this site has (no `cartId`
  * given) keeps the answer only if it is still that cart (not taken out meanwhile).
  * @param {string} [cartId] A cart just made, to keep
@@ -401,7 +438,7 @@ export async function refreshCart(cartId) {
   // (a background read: the cart may be taken out before it answers)
   const current = () => cartId || getCartId() === id;
   try {
-    const cart = readCart(await fetchJson(url));
+    const cart = readCart(await getCartJson(url));
     if (!current()) return getCart();
     if (!cart.lines.length) {
       forgetCart();

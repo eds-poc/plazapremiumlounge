@@ -65,6 +65,15 @@ the lounge's a week ahead, the pass's tomorrow).
   booking system's new price only); the tab shown again.
 - Two tabs (they follow and settle); the earlier cookie moved; blocked storage.
 
+`node auth-header.test.mjs [width]` — the cart read's login token (10 checks a width, 1440 and
+375), on the home page with the cart API emulated and the cart functions called in the page.
+- A guest's reads (the page's own and `refreshCart`): no `Authorization`.
+- An unexpired token: `Authorization: Bearer <jwt>`; a new login on the same page: its token on the
+  next read; an expired or broken token: none.
+- A token the service refuses (401, as stage's TKNEXP001): read again once without it, the cart
+  still read, the visitor still logged in.
+- POST, PUT and DELETE (logged in): no `Authorization`; the reads between them carry it.
+
 `node reserve-now.test.mjs` — the lounge page's Reserve Now with the cart (19 checks), on
 `/en-uk/find/lounge?propertycode=PRPRTY1219` (the lounge's services as they are; the cart and its
 promo code routed; for the promo check, the price answer with a code applied; the cookie banner

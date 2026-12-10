@@ -250,6 +250,15 @@ that isn't a web address: then Check Out is a button that only announces.)
   `propertyDisplayName`, `productDisplayName`, `shortLocation`, `locationName`, `startDate`,
   `guestsCount`, `quantity`, `itemPriceDetails.discounts[]` with `name` and `value`, …). The
   locale translates the lounge, location and service names.
+  - **The login token** (`refreshCart`, scripts/cart.js): a logged-in visitor's GET carries
+    `Authorization: Bearer <jwt>`, the stored login token (`getToken`), read for each request
+    (so a new login's at once), only while it hasn't expired (`isTokenValid`): a guest, or a
+    token past its expiry, reads without it. The service checks the token: one it doesn't take
+    (stage, 2026-12-10: an unknown or broken token) is a **401**
+    `{ error: { code: "UPSTREAM_REQUEST_REJECTED", details: { downstreamCode: "TKNEXP001" } } }`;
+    the cart is then read once more without it, so it still shows (the visitor stays logged in).
+    The preflight allows the header from any origin (`access-control-allow-headers: authorization`).
+    POST, PUT, DELETE and the promo calls carry no token.
 - **DELETE** `…/ppg-app/cart?cartId=…` → `{ code: "200", description: "Success" }`. It empties the
   cart (a GET then answers `products: []` and zero totals, which this site forgets), and answers
   Success again when repeated. An unknown cart: a 200 with `{ errorCode: "CRT_ERR_004" }`, taken
@@ -421,6 +430,10 @@ them with the booking widget tests' settings: `BW_HOST`, `PLAYWRIGHT`.
   - five failures and the network, a cart made but not read back
   - a stored cart (no request, the icon), expiry, BKNG001, another tab, zh-cn
   - axe (with `AXE_CORE`)
+- **`test/cart/auth-header.test.mjs`** (the cart read's login token, 10 checks a width at 1440
+  and 375; the cart API emulated): a guest's read without `Authorization`, an unexpired token's
+  `Bearer <jwt>`, a new login's token on the next read, none for an expired or broken token, a
+  refused token (401) read again without it, and POST, PUT and DELETE without it.
 - **`test/cart/passes.test.mjs`** (passes, on the passes page; the cart API emulated as stage
   answers):
   - Quick Buy, Pass Finder and Learn more: the POST body and start time, the mini cart's pass
