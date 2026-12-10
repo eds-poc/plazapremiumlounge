@@ -70,8 +70,8 @@ the lounge's a week ahead, the pass's tomorrow).
 - A guest's reads (the page's own and `refreshCart`): no `Authorization`.
 - An unexpired token: `Authorization: Bearer <jwt>`; a new login on the same page: its token on the
   next read; an expired or broken token: none.
-- A token the service refuses (401, as stage's TKNEXP001): read again once without it, the cart
-  still read, the visitor still logged in.
+- A token the service refuses (401, as stage's TKNEXP001): the read fails with status 401, asked
+  once (not again without the token); the stored cart and the login kept.
 - POST, PUT and DELETE (logged in): no `Authorization`; the reads between them carry it.
 
 `node reserve-now.test.mjs` — the lounge page's Reserve Now with the cart (19 checks), on

@@ -402,28 +402,9 @@ function loginHeader() {
 }
 
 /**
- * The cart service's answer for the cart (GET), with the login header when there's one. The
- * service refuses a token it doesn't take with a 401 (TKNEXP001: expired or unknown on its side,
- * though not yet by its own expiry): the cart is then read once more without it, so it still shows.
- * @param {URL} url
- * @returns {Promise<Object>}
- */
-async function getCartJson(url) {
-  const headers = loginHeader();
-  if (!headers) return fetchJson(url);
-  try {
-    return await fetchJson(url, undefined, undefined, headers);
-  } catch (error) {
-    if (error.status !== 401) throw error;
-    // eslint-disable-next-line no-console
-    console.warn('cart: the login token was refused; the cart is read without it', error);
-    return fetchJson(url);
-  }
-}
-
-/**
  * Reads the cart from the booking system (in the page's language) and keeps its summary. A
- * logged-in visitor's read carries their login token (see getCartJson). A cart
+ * logged-in visitor's read carries their login token (loginHeader); a token the service refuses
+ * (a 401, TKNEXP001: expired or unknown on its side) fails the read, as any other error. A cart
  * the service no longer knows (BKNG001) is forgotten. Reading the cart this site has (no `cartId`
  * given) keeps the answer only if it is still that cart (not taken out meanwhile).
  * @param {string} [cartId] A cart just made, to keep
@@ -438,7 +419,7 @@ export async function refreshCart(cartId) {
   // (a background read: the cart may be taken out before it answers)
   const current = () => cartId || getCartId() === id;
   try {
-    const cart = readCart(await getCartJson(url));
+    const cart = readCart(await fetchJson(url, undefined, undefined, loginHeader()));
     if (!current()) return getCart();
     if (!cart.lines.length) {
       forgetCart();

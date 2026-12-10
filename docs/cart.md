@@ -256,7 +256,8 @@ that isn't a web address: then Check Out is a button that only announces.)
     token past its expiry, reads without it. The service checks the token: one it doesn't take
     (stage, 2026-12-10: an unknown or broken token) is a **401**
     `{ error: { code: "UPSTREAM_REQUEST_REJECTED", details: { downstreamCode: "TKNEXP001" } } }`;
-    the cart is then read once more without it, so it still shows (the visitor stays logged in).
+    the read then fails (an Error with `status` 401), as any other cart read error, with no
+    second read without the token. The stored cart and the login are kept.
     The preflight allows the header from any origin (`access-control-allow-headers: authorization`).
     POST, PUT, DELETE and the promo calls carry no token.
 - **DELETE** `…/ppg-app/cart?cartId=…` → `{ code: "200", description: "Success" }`. It empties the
@@ -433,7 +434,8 @@ them with the booking widget tests' settings: `BW_HOST`, `PLAYWRIGHT`.
 - **`test/cart/auth-header.test.mjs`** (the cart read's login token, 10 checks a width at 1440
   and 375; the cart API emulated): a guest's read without `Authorization`, an unexpired token's
   `Bearer <jwt>`, a new login's token on the next read, none for an expired or broken token, a
-  refused token (401) read again without it, and POST, PUT and DELETE without it.
+  refused token (401) failing the read (asked once, not again without it), and POST, PUT and
+  DELETE without it.
 - **`test/cart/passes.test.mjs`** (passes, on the passes page; the cart API emulated as stage
   answers):
   - Quick Buy, Pass Finder and Learn more: the POST body and start time, the mini cart's pass

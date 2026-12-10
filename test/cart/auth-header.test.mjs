@@ -1,7 +1,7 @@
 // The cart read's login token (scripts/cart.js refreshCart): GET ?cartId= carries
 // `Authorization: Bearer <jwt>` while the stored login token (localStorage `token`) hasn't expired,
 // read at each request (a new login's at once); none for a guest or an expired token. A token the
-// service refuses (401, as stage's TKNEXP001) is dropped for a second read, so the cart still shows.
+// service refuses (401, as stage's TKNEXP001) fails the read (no second read without it).
 // The cart's other calls (POST, PUT, DELETE) carry no token, as before. On the home page, with the
 // cart API routed (passes, as the stage keeps them) and the cart functions called in the page.
 // Usage: node auth-header.test.mjs [width]
@@ -149,14 +149,23 @@ for (const width of widths) {
   lines = await refresh();
   check(`${width} a broken token: no Authorization`, !lastGet().auth && lines?.[0] === A, JSON.stringify(lastGet()));
 
-  // the service refuses the token (401, TKNEXP001): read once more without it
+  // the service refuses the token (401, TKNEXP001): the read fails (no second read without it);
+  // the cart and the login stay as they were
   await setToken(TOKEN_A);
   service.refuseToken(TOKEN_A);
   n = gets().length;
-  lines = await refresh();
-  const two = gets().slice(n);
+  const refused = await page.evaluate(async (module) => {
+    const { refreshCart } = await import(module);
+    try {
+      await refreshCart();
+      return { threw: false };
+    } catch (error) {
+      return { threw: true, status: error.status };
+    }
+  }, CART_MODULE);
+  const asked = gets().slice(n);
   const state = await page.evaluate(() => ({ token: localStorage.getItem('token'), id: JSON.parse(localStorage.getItem('ppl-cart-id') || 'null')?.id }));
-  check(`${width} the token refused (401): read again once without it, the cart still read, still logged in`, two.length === 2 && two[0].auth === `Bearer ${TOKEN_A}` && !two[1].auth && lines?.[0] === A && state.token === TOKEN_A && state.id === 'CRT_PAGE', JSON.stringify({ two, lines, state }));
+  check(`${width} the token refused (401): the read fails with status 401, asked once (with the token, not again without), the cart and the login kept`, refused.threw && refused.status === 401 && asked.length === 1 && asked[0].auth === `Bearer ${TOKEN_A}` && state.token === TOKEN_A && state.id === 'CRT_PAGE', JSON.stringify({ refused, asked, state }));
   service.refuseToken('');
 
   // the other cart calls (logged in): no Authorization, as before
