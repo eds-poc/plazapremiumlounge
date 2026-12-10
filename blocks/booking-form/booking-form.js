@@ -108,6 +108,8 @@ const FORMS = {
   // button stay in the second column
   'booking-request': {
     action: 'bookingRequest',
+    // once sent: the "Submission Successful!" pop-up over the emptied form (as the source)
+    successPopup: true,
     keepCaptcha: true,
     // only the countries with areas of service (as the source)
     areasOnly: true,
@@ -161,6 +163,7 @@ export default function decorate(block) {
   const { form } = buildForm(block, {
     fields: config.fields,
     action: config.action,
+    successPopup: !!config.successPopup,
     captcha: true,
     // the dates on the site's calendar, from today (as the Booking Widget's)
     datePicker: { build: buildDatePicker, format: formatDate },

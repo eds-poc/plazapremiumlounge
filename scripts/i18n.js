@@ -364,6 +364,10 @@ const TEXTS = {
   formSending: {
     en: 'Sending…', zh: '提交中…', 'zh-HK': '提交中…', ja: '送信中…', pt: 'Enviando…',
   },
+  // the success pop-up's title (a form with successPopup, e.g. the Make a Booking request)
+  formSuccessTitle: {
+    en: 'Submission Successful!', zh: '提交成功！', 'zh-HK': '提交成功！', ja: '送信が完了しました！', pt: 'Envio realizado com sucesso!',
+  },
   formError: {
     en: 'Something went wrong. Please try again.', zh: '出现问题，请重试。', 'zh-HK': '出現問題，請重試。', ja: '問題が発生しました。もう一度お試しください。', pt: 'Algo deu errado. Tente novamente.',
   },

@@ -1183,7 +1183,9 @@ function fieldSettings(field, cells) {
  * @param {object} definition The block's form:
  *   `fields` (by name: `{ type, key, required, settings, newColumn }`),
  *   `action`, `redirect` (a page name such as `sign-up-successful-page`, opened in the visitor's
- *   language site, or a path), `method`, `defaultWidth` ('full' or 'half'), `intro` (true: text
+ *   language site, or a path), `successPopup` (true: once sent, the authored `success` text in the
+ *   site's pop-up, titled "Submission Successful!", over the emptied form, not in its place),
+ *   `method`, `defaultWidth` ('full' or 'half'), `intro` (true: text
  *   rows before the first field go beside the form), `submit` (`{ classes, fullWidthMobile }`; its
  *   text is the authored `submit` row, else "Submit" in the visitor's language), `captcha` (true,
  *   or `{ key }` for the token's key in the data; default `h-captcha-response`), `datePicker`
@@ -1400,7 +1402,22 @@ export function buildForm(block, definition) {
         window.location.assign(localPath(definition.redirect));
         return;
       }
-      if (texts.success) {
+      if (texts.success && definition.successPopup) {
+        // the site's pop-up over the emptied form (as the source's "Submission Successful!"), the
+        // focus back on the button when it closes
+        const { openModal } = await import('./modal-dialog.js');
+        openModal({
+          key: `form-success-${form.id || definition.action}`,
+          trigger: form.querySelector('.form-submit button'),
+          content: () => {
+            const title = el('h2');
+            title.textContent = translate('formSuccessTitle');
+            const done = el('p', 'form-success');
+            done.textContent = texts.success;
+            return [title, done];
+          },
+        });
+      } else if (texts.success) {
         const done = el('p', 'form-success');
         done.setAttribute('role', 'status');
         done.textContent = texts.success;
