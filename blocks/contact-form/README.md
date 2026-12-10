@@ -2,7 +2,7 @@
 
 The contact us form (the live site's `/en-uk/contact-us`). Authors write the texts and the dropdown
 lists; the block's code sets the field types, the keys sent, the rules, the two-column layout and
-where the form is sent (the `contact` endpoint, a placeholder until the contact API exists).
+where the form is sent (the `contact` endpoint, `ppg-app/contact-us`; the body below).
 
 ## Table: 5 columns
 
@@ -49,7 +49,7 @@ As the live site, an hCaptcha checkbox before the button (the shared `scripts/ca
 on with `captcha: true` in the block's code): in the left half beside the button when the second
 column has room for both (wide screens), else above the button. It loads only when the form comes
 near the screen (once per page). A send waits for the tick; the token goes with the data as
-`h-captcha-response`, and a refused send resets the captcha (a token works once, for 120 seconds).
+`captchaToken`, and a refused send resets the captcha (a token works once, for 120 seconds).
 
 **The site key** (public) comes from the site's `config` sheet in Document Authoring (served at
 `/config.json`, next to `property-list-url`): a row with Key `hcaptcha-site-key` and the key as
@@ -63,9 +63,28 @@ Before go-live:
 1. **Key**: the live key (or a new one) in the config sheet's `hcaptcha-site-key` row, with our
    hostnames allowed in the hCaptcha dashboard (the `main--plazapremiumlounge--eds-poc.aem.page` /
    `.aem.live` sites, the branch previews being tested and the production domain).
-2. **Contact API**: it checks `h-captcha-response` with a form-encoded POST (not JSON) to
-   `https://api.hcaptcha.com/siteverify` with `secret`, `response`, `sitekey` (so a token from
-   another key can't be used) and the visitor's `remoteip`; it accepts only `success: true`, and
-   otherwise answers with a `serviceResponseCode` of 400 or more and a `serviceResponseMsg` (shown
-   at the top of the form). hCaptcha's `hostname` is only a statistic, not a check.
-3. **Endpoint**: the real `contact` path (and the production API domain) in `scripts/endpoints.js`.
+2. **Contact API**: it checks `captchaToken` with hCaptcha (a token from the test key is refused,
+   `CAPTCHA_VERIFICATION_FAILED`), and answers a refusal as `{ error: { code, message } }` (its
+   message shown at the top of the form).
+3. **Endpoint**: the production API domain in `scripts/endpoints.js`.
+
+## The body sent
+
+A `POST` to the `contact` endpoint (`payload()` in `contact-form.js`), exactly these keys:
+
+```json
+{
+  "location": "HK", "typeOfEnquiry": "General Enquiry", "title": "Mr.",
+  "firstName": "John", "lastName": "Doe", "contactNumber": "1111111112",
+  "countryOfResidence": 1, "email": "john.doe@example.com", "bookingReference": "AB123",
+  "subject": "General Enquiry", "message": "The message",
+  "subscribeNewsletter": false, "consent": true,
+  "captchaToken": "…", "hCaptchaToken": "…", "h-captcha-response": "…"
+}
+```
+
+- `location`: the chosen country's code (`Others` as authored). `countryOfResidence`: the country's
+  id, a number.
+- `typeOfEnquiry` and `subject`: the Type of Enquiry's value as authored.
+- `subscribeNewsletter` and `consent`: `true` / `false`.
+- `captchaToken`, `hCaptchaToken` and `h-captcha-response`: the same hCaptcha token.

@@ -633,6 +633,12 @@ button.button:disabled {
 }
 
 
+/* hidden from everyone (screen readers too), whatever a block's display: the id in :is() gives
+   it an id's weight, so it beats class rules without !important */
+:is(.hidden, #hidden) {
+  display: none;
+}
+
 /* text for screen readers only */
 .visually-hidden {
   position: absolute;
