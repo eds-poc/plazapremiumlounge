@@ -361,6 +361,36 @@ const TEXTS = {
   formSubmit: {
     en: 'Submit', zh: '提交', 'zh-HK': '提交', ja: '送信', pt: 'Enviar',
   },
+  // the System Alert after logging in with an inactive membership (scripts/member-status.js)
+  memberAlertTitle: {
+    en: 'System Alert', zh: '系统提示', 'zh-HK': '系統提示', ja: 'システムアラート', pt: 'Alerta do Sistema',
+  },
+  memberInactive: {
+    en: 'Your membership is inactive.', zh: '您的会籍尚未激活。', 'zh-HK': '您的會籍尚未啟用。', ja: '会員資格が有効になっていません。', pt: 'Sua associação está inativa.',
+  },
+  memberInactiveText: {
+    en: 'Please click on the verification link sent via email within 24 hours to verify your account and activate your membership.',
+    zh: '请在 24 小时内点击电子邮件中的验证链接，以验证您的账户并激活会籍。',
+    'zh-HK': '請於 24 小時內點擊電郵中的驗證連結，以驗證您的帳戶並啟用會籍。',
+    ja: '24時間以内にメールで送信された認証リンクをクリックして、アカウントを認証し、会員資格を有効にしてください。',
+    pt: 'Clique no link de verificação enviado por e-mail em até 24 horas para verificar sua conta e ativar sua associação.',
+  },
+  memberResend: {
+    en: 'Resend verification email', zh: '重新发送验证邮件', 'zh-HK': '重新發送驗證電郵', ja: '認証メールを再送信', pt: 'Reenviar e-mail de verificação',
+  },
+  memberContinue: {
+    en: 'Continue', zh: '继续', 'zh-HK': '繼續', ja: '続ける', pt: 'Continuar',
+  },
+  memberResendSent: {
+    en: 'Activation link has been sent successfully.', zh: '激活链接已成功发送。', 'zh-HK': '啟用連結已成功發送。', ja: '有効化リンクを送信しました。', pt: 'O link de ativação foi enviado com sucesso.',
+  },
+  memberResendError: {
+    en: 'We couldn’t send the activation link. Please try again.', zh: '无法发送激活链接，请重试。', 'zh-HK': '無法發送啟用連結，請重試。', ja: '有効化リンクを送信できませんでした。もう一度お試しください。', pt: 'Não foi possível enviar o link de ativação. Tente novamente.',
+  },
+  // the title of a form's thank-you dialog after a successful send (e.g. Contact Us)
+  formThankYou: {
+    en: 'Thank You!', zh: '谢谢！', 'zh-HK': '謝謝！', ja: 'ありがとうございます！', pt: 'Obrigado!',
+  },
   formSending: {
     en: 'Sending…', zh: '提交中…', 'zh-HK': '提交中…', ja: '送信中…', pt: 'Enviando…',
   },
