@@ -3,7 +3,6 @@
  * for all three: only the authored content differs. One cell: the image, the title (a heading)
  * and the text (paragraphs, links). The block fills its section in the brand maroon.
  */
-// eslint-disable-next-line import/no-cycle
 import { trackError } from '../../scripts/adobe-datalayer.js';
 import { trackAllError } from '../../scripts/gtag-datalayer.js';
 

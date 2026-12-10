@@ -8,7 +8,8 @@
  * for the address's `bookingid`, with the member's login token; every text is authored, a Key |
  * Text row each.
  */
-import { authHeaders, getToken, logout } from '../../scripts/auth.js';
+import { authHeaders, logout } from '../../scripts/auth.js';
+import { getToken } from '../../scripts/utility.js';
 import {
   bookingId, bookingLoader, groupItems, money, orderCurrency, readTexts, visitTime,
 } from '../../scripts/bookings.js';

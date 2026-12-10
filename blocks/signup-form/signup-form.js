@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-cycle
 import { PAGE_VIEW, pushEvent, setPageDetails } from '../../scripts/adobe-datalayer.js';
 import { buildForm } from '../../scripts/forms.js';
 import { pushGtagEvent } from '../../scripts/gtag-datalayer.js';
@@ -17,7 +16,7 @@ const FIELDS = {
     type: 'text', key: 'lastName', required: true, settings: { rule: 'name', 'max length': 200 },
   },
   countryOfResidence: {
-    type: 'country', key: 'countryOfResidence', required: true, settings: { value: 'countryId', 'value type': 'number' },
+    type: 'country', key: 'countryOfResidence', required: true, settings: { value: 'countryId' },
   },
   // the code (countryPhoneCode) and the number (phone), +1 (US) to start with, following the
   // country of residence; the number: numbers only (the number keypad on phones), at most 12
@@ -26,7 +25,7 @@ const FIELDS = {
     key: 'phone',
     required: true,
     settings: {
-      'prefix key': 'countryPhoneCode', 'prefix default': '+1 (US)', 'value type': 'number', rule: 'digits', 'max length': 12,
+      'prefix key': 'countryPhoneCode', 'prefix default': '+1 (US)', rule: 'digits', 'max length': 12,
     },
   },
   email: {
@@ -46,6 +45,37 @@ const FIELDS = {
     type: 'checkbox', key: 'isAgree', required: true, settings: { 'value type': 'boolean' },
   },
 };
+
+// the Register API's channel for this site
+const CHANNEL = 'ibe-ppl';
+
+/**
+ * The Register API's body (ppg-app Register): every value as a string, the phone code's digits
+ * only ("+91" → "91"), the checkboxes as "true" / "false", and `isGDPR` with the Terms &
+ * Conditions and Privacy Policy acceptance.
+ * @param {object} values The form's values (collectValues)
+ * @returns {object}
+ */
+function payload(values) {
+  const text = (value) => (value === undefined || value === null ? '' : String(value));
+  const flag = (value) => String(value === true || value === 'true');
+  return {
+    email: text(values.email),
+    confirmEmail: text(values.confirmEmail),
+    password: text(values.password),
+    confirmPassword: text(values.confirmPassword),
+    firstName: text(values.firstName),
+    lastName: text(values.lastName),
+    title: text(values.title),
+    countryOfResidence: text(values.countryOfResidence),
+    countryPhoneCode: text(values.countryPhoneCode).replace(/\D/g, ''),
+    phone: text(values.phone),
+    isAgree: flag(values.isAgree),
+    isGDPR: flag(values.isAgree),
+    isReceivePromotion: flag(values.isReceivePromotion),
+    channel: CHANNEL,
+  };
+}
 
 /**
  * The data layer's "page load" page view for the sign up page: the page's name and site section,
@@ -143,7 +173,8 @@ async function trackSignupSuccess(data) {
 /**
  * GA4's `sign_up` (window.dataLayer, scripts/gtag-datalayer.js), once the Register API has
  * accepted the sign up: how (by email), the new Smart Traveller member's ID (the answer's
- * membershipID, '' without one) and their residence country's code ('' for now).
+ * membershipID, '' without one) and their residence country's code (the answer's
+ * residentCountryCode, '' without one).
  * @param {Object} data The Register API's answer
  */
 function trackSignUp(data) {
@@ -151,7 +182,7 @@ function trackSignUp(data) {
     method: 'email',
     user_id: data?.membershipID ? String(data.membershipID) : '',
     user_properties: {
-      residence_country_code: '',
+      residence_country_code: data?.residentCountryCode || '',
     },
   });
 }
@@ -167,6 +198,7 @@ export default function decorate(block) {
   const { form } = buildForm(block, {
     fields: FIELDS,
     action: 'signUp',
+    payload,
     // the confirmation page in the visitor's language site (/zh-cn/… on /zh-cn/sign-up)
     redirect: 'sign-up-successful-page',
     defaultWidth: 'half',

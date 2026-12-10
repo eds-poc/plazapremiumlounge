@@ -2,13 +2,15 @@
  * Account forms: the Form blocks whose button row has an `action:`, sent as JSON to their API on
  * submit (blocks/form/form.js loads this script on the first send). The button is busy until the
  * answer is in; a refusal's message shows under the button.
- * - `action: login`: `{ username, password }` to the Login API. A success answers `{ jwt, … }`: a
+ * - `action: login`: `{ username, password }` to the Login API. A success answers the token in its
+ *   `Authorization: Bearer <jwt>` response header (read from response.headers): a
  *   `jwt` that is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
  *   stored, the member's details for analytics are kept (scripts/member.js), the data layers get
  *   the login (Adobe's "login success", GA4's `login`: trackLogin), and the page
  *   reloads, its header then logged in (or the visitor goes to the page in the
- *   address's `redirectUrl`, the members' page they came from). A refusal answers `{ errorCode,
- *   message }` or `{ error }`.
+ *   address's `redirectUrl`, the members' page they came from). A refusal answers `{ error: {
+ *   code, message, details: { downstreamCode, downstreamMessage } } }` (the ppg-app Login; the
+ *   older `{ errorCode, message }` and `{ error }` are read too: refusalOf).
  * - `action: forgot-password`: `{ lastName, email }` to the ForgotPassword API. A refusal answers
  *   `{ resetCode: 'E…', resetMsg }` (with HTTP 200) or `{ error, fields }`; otherwise the email is
  *   sent: the fields give way to the success message (the row's `success:`, else the default).
@@ -77,6 +79,45 @@ function send(form, endpoint, body, done) {
 }
 
 /**
+ * A refusal's message and code, in either of the services' answers: `{ errorCode, message }` or
+ * `{ error: 'text' }` (app_demo), or `{ error: { code, message, details: { downstreamCode,
+ * downstreamMessage } } }` (ppg-app, e.g. Login: the member service's own message and code first).
+ * @param {*} data The answer
+ * @returns {{message: string, code: string}}
+ */
+function refusalOf(data) {
+  const { error } = data || {};
+  if (error && typeof error === 'object') {
+    return {
+      message: String(error.details?.downstreamMessage || error.message || ''),
+      code: String(error.details?.downstreamCode || error.code || ''),
+    };
+  }
+  return {
+    message: String(data?.message || (typeof error === 'string' ? error : '') || ''),
+    code: String(data?.errorCode || ''),
+  };
+}
+
+/**
+ * A login answer's token, from its headers (response.headers): `Authorization: Bearer <jwt>` (the
+ * ppg-app Login), the `Bearer ` prefix optional. The browser can only read the header when the
+ * answer lists it in `Access-Control-Expose-Headers`; a successful answer without a readable one
+ * says so in the console.
+ * @param {Response} res
+ * @returns {string}
+ */
+function loginTokenOf(res) {
+  const header = (res.headers.get('authorization') || '').trim();
+  const token = header.replace(/^Bearer\s+/i, '').trim();
+  if (res.ok && !token) {
+    // eslint-disable-next-line no-console
+    console.warn('Login: no readable Authorization header in the answer (it must be listed in Access-Control-Expose-Headers)');
+  }
+  return token;
+}
+
+/**
  * The value of the form's field of a type (by type, so whatever its label in each language).
  * @param {HTMLFormElement} form
  * @param {string} type
@@ -87,8 +128,8 @@ function valueOf(form, type) {
 }
 
 /**
- * Login: the email as `username` and the password; logged in by a valid `jwt` (the page reloads,
- * so the header shows the account badge).
+ * Login: the email as `username` and the password; logged in by a valid JWT, from the answer's
+ * Authorization header (the page reloads, so the header shows the account badge).
  * @param {HTMLFormElement} form
  * @returns {Promise<void>}
  */
@@ -96,7 +137,7 @@ function login(form) {
   const password = form.querySelector('input[type="password"]');
   if (!password) return Promise.resolve();
   return send(form, 'login', { username: valueOf(form, 'email'), password: password.value }, ({ res, data }, show) => {
-    const token = typeof data?.jwt === 'string' ? data.jwt : '';
+    const token = loginTokenOf(res);
     if (res.ok && token && isTokenValid(token)) {
       setToken(token);
       password.value = '';
@@ -117,7 +158,8 @@ function login(form) {
       });
     }
     // a refusal (its message), or an answer whose token is missing, broken or expired
-    show((!token && (data?.message || data?.error)) || translate('loginError'), false, data?.errorCode);
+    const refusal = refusalOf(data);
+    show((!token && refusal.message) || translate('loginError'), false, refusal.code);
     return Promise.resolve();
   });
 }
