@@ -166,7 +166,7 @@ dialog.modal.group-booking-success .modal-header .modal-title {
   font-size: 21px;
 }
 
-dialog.modal.group-booking-success .modal-body > p {
+dialog.modal.group-booking-success .modal-body p {
   margin: 0 0 var(--spacing-7);
 }
 
