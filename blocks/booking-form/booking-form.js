@@ -3,6 +3,7 @@ import {
 } from '../../scripts/forms.js';
 import buildDatePicker from '../../scripts/date-picker.js';
 import { formatDate } from '../../scripts/booking.js';
+import { CAPTCHA_KEY } from '../../scripts/captcha.js';
 import { DEFAULT_SITE, getSiteFolder } from '../../scripts/i18n.js';
 
 /*
@@ -82,11 +83,51 @@ const countryCodeOf = (country) => String(country?.countryCode ?? '').trim().toU
 const countryNameOf = (country) => String(country?.countryName ?? '').trim();
 const option = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
 
+/**
+ * The group booking API's body (ppg-app groupBooking): the dropdowns' and the services' choices as
+ * shown ("Hong Kong SAR, China", "Sydney (SYD)", "Lounge Use, Shower"), the title without its dot
+ * ("Mr." is "Mr"), the people as numbers, the length of stay with its unit ("3.5 hours") and the
+ * captcha's token.
+ * @param {object} values The form's values (collectValues), with the captcha's token
+ * @param {HTMLFormElement} form
+ * @returns {object}
+ */
+function groupPayload(values, form) {
+  const text = (value) => (value === undefined || value === null ? '' : String(value).trim());
+  // a dropdown's choice as shown ('' without one)
+  const shown = (key) => {
+    const choice = fieldElement(form, key)?.querySelector('select')?.selectedOptions[0];
+    return choice?.value ? choice.textContent.trim() : '';
+  };
+  // the ticked services' labels (the label for each box)
+  const services = [...(fieldElement(form, 'servicesRequired')?.querySelectorAll('input:checked') || [])]
+    .map((box) => (box.labels?.[0]?.textContent || box.value).trim());
+  return {
+    Title: text(values.title).replace(/\.$/, ''),
+    FirstName: text(values.firstName),
+    LastName: text(values.lastName),
+    EmailAddress: text(values.emailAddress),
+    ContactNumber: text(values.contactNumber),
+    LocationOfService: shown('locationOfService'),
+    LocationOfServiceCity: shown('locationOfServiceCity'),
+    ServiceRequired: services.join(', '),
+    NoOfAdults: Number(values.noOfAdults) || 0,
+    NoOfChildren: Number(values.noOfChildren) || 0,
+    ServiceStartDate: text(values.serviceStartDate),
+    ServiceStartTime: text(values.serviceStartTime),
+    LengthOfStay: text(values.lengthOfStay) ? `${text(values.lengthOfStay)} hours` : '',
+    Remarks: text(values.remarks),
+    SubscribeNewsletter: values.subscribeNewsletter === true,
+    captchaToken: text(values[CAPTCHA_KEY]),
+  };
+}
+
 const FORMS = {
   // option group-form, the source /en-uk/group-booking: at least 10 people, a start and a length
   // of stay; the captcha and the button under the two columns
   'group-form': {
     action: 'groupBooking',
+    payload: groupPayload,
     minPeople: 10,
     fields: {
       ...PERSON,
@@ -161,6 +202,8 @@ export default function decorate(block) {
   const { form } = buildForm(block, {
     fields: config.fields,
     action: config.action,
+    // the group booking's own body (the booking request: the values as they are)
+    ...(config.payload && { payload: config.payload }),
     captcha: true,
     // the dates on the site's calendar, from today (as the Booking Widget's)
     datePicker: { build: buildDatePicker, format: formatDate },
