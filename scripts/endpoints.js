@@ -58,6 +58,9 @@ const BOOKING_ENDPOINTS = {
   bookingList: '/api/v1/web/ppg-app/GetBookingList',
   // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>)
   getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
+  // the logged-in member's profile saved (POST, JSON: the Profile Form's payload(); Authorization:
+  // Bearer <jwt>)
+  updateProfile: '/api/v1/web/ppg-app/UpdateProfile',
 };
 
 // endpoint paths, joined to the API domain

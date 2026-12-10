@@ -376,6 +376,12 @@ const TEXTS = {
   profileLoadError: {
     en: 'We couldn’t load your profile.', zh: '无法加载您的资料。', 'zh-HK': '無法載入您的資料。', ja: 'プロフィールを読み込めませんでした。', pt: 'Não foi possível carregar seu perfil.',
   },
+  profileSaved: {
+    en: 'Your profile has been updated.', zh: '您的资料已更新。', 'zh-HK': '您的資料已更新。', ja: 'プロフィールを更新しました。', pt: 'Seu perfil foi atualizado.',
+  },
+  profileSaveError: {
+    en: 'We couldn’t update your profile. Please try again.', zh: '无法更新您的资料，请重试。', 'zh-HK': '無法更新您的資料，請重試。', ja: 'プロフィールを更新できませんでした。もう一度お試しください。', pt: 'Não foi possível atualizar seu perfil. Tente novamente.',
+  },
   profilePoints: {
     en: '{points} (valid until {date})', zh: '{points}（有效期至 {date}）', 'zh-HK': '{points}（有效期至 {date}）', ja: '{points}（{date} まで有効）', pt: '{points} (válido até {date})',
   },
