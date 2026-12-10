@@ -9,8 +9,9 @@ The booking request forms of the live site:
 
 Authors write the texts and the lists; the block's code sets the field types, the keys sent, the
 rules, the two-column layout and where the form is sent (the lounge booking request goes to the
-booking API's `formSubmit`; the group booking's endpoint is a placeholder until its API exists).
-It works as the Contact Form: the same rows, checks and captcha.
+booking API's `formSubmit`, the group booking to its `groupBooking`). It works as the Contact Form:
+the same rows, checks and captcha. Once sent, both show the "Submission Successful!" dialog with
+the authored success message over the emptied form.
 
 On the page: a **Title (center, intro-wide)** with the heading and the intro text, a **Divider**,
 then this block.
@@ -77,6 +78,24 @@ second column, side by side when it has room (as the source).
 
 ## The APIs
 
+- **groupBooking** (POST, JSON, `/api/v1/web/ppg-app/groupBooking`): the group form's own body,
+  the dropdowns' and the services' choices as shown:
+
+  ```json
+  {
+    "Title": "Mr", "FirstName": "Alex", "LastName": "Guest", "EmailAddress": "guest@example.com",
+    "ContactNumber": "85212345678", "LocationOfService": "Hong Kong SAR, China",
+    "LocationOfServiceCity": "Hong Kong (HKG)", "ServiceRequired": "Lounge Use, Private Resting Area",
+    "NoOfAdults": 10, "NoOfChildren": 0, "ServiceStartDate": "2026-12-10", "ServiceStartTime": "18:00",
+    "LengthOfStay": "3.5 hours", "Remarks": "", "SubscribeNewsletter": true,
+    "captchaToken": "<hCaptcha token>"
+  }
+  ```
+
+  - `Title` without its dot ("Mr." is `Mr`); `LocationOfService` the country's name, and
+    `LocationOfServiceCity` the area's name ('' for a country without areas); `ServiceRequired`
+    the ticked services' labels, comma-separated; `LengthOfStay` with its unit.
+  - The consent isn't sent (it's required on the page).
 - **bookingRequest**: the booking API's `formSubmit` (`/api/v1/web/ppg-app/formSubmit`, POST,
   JSON): the Booking Form's fields above by key (e.g. `locationOfService`, `locationOfServiceCity`,
   `servicesRequired` `LoungeUse;`, `noOfAdults` `1`, `serviceStartDate` `2026-12-10`,
@@ -84,8 +103,6 @@ second column, side by side when it has room (as the source).
   the site key in the config sheet (`hcaptcha-site-key`), which has to be the one paired with the
   API's hCaptcha secret (hCaptcha's test key's token is refused). Without a token it answers 400
   `CAPTCHA_REQUIRED`.
-- **groupBooking** (POST, JSON, a placeholder): the group-form's fields above by key, and
-  `h-captcha-response`.
 
 ## The countries and the areas of service
 
@@ -107,7 +124,8 @@ language's pages; an empty cell shows the `en-uk` name. The rows' order is the d
 | --- | --- | --- | --- | --- | --- | --- |
 | HK | HongKong(HKG) | Hong Kong (HKG) | 香港 (HKG) | 香港 (HKG) | 香港 (HKG) | Hong Kong (HKG) |
 
-- **Value** is what's sent as `locationOfServiceCity`, the same in every language.
+- **Value** is what the lounge booking request sends as `locationOfServiceCity`, the same in every
+  language; the group booking sends the area's name in the page's language.
 - The lounge booking request lists only the countries that have areas; the group booking lists every
   country of the service. A country without areas leaves Area of Service empty and optional.
 - A new area is a new row; it shows once the sheet is previewed (and on the live site once it's

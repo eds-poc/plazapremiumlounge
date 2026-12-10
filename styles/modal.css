@@ -160,14 +160,14 @@ dialog.modal.form-success {
   margin: auto;
 }
 
-/* its title in the bold weight and 25px under the message, as the source's form success dialogs
-   (measured on Make a Booking's "Submission Successful!") */
-dialog.modal.form-success .modal-header .modal-title {
-  font-weight: var(--font-weight-bold);
+/* the group booking's (blocks/booking-form): as the source's, a Bootstrap h4 (21px) title and the
+   message's 20px margin below it */
+dialog.modal.group-booking-success .modal-header .modal-title {
+  font-size: 21px;
 }
 
-dialog.modal.form-success .modal-body > p:last-child {
-  margin-bottom: var(--spacing-8);
+dialog.modal.group-booking-success .modal-body p {
+  margin: 0 0 var(--spacing-7);
 }
 
 /* the leave-site popup (scripts/leave-site.js): the source's Cancel Redirect button centred below
