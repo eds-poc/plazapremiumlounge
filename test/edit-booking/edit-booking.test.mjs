@@ -1,0 +1,332 @@
+// Edit Booking (blocks/edit-booking): its additional services from the add-ons API
+// (ppg-app/add-ons-list, scripts/add-ons.js fetchAddOns), on the local /en-uk/edit-booking page with
+// a login token. GetOrderDetail, GetServices and add-ons-list are routed: the add-ons API with the
+// stage's real answers (fixtures/: PRPRTY813 Gate 35, per unit; PRPRTY814 Gate 60, per person;
+// 2 adults + 1 child, 2026-12-10), varied per request where a check needs it.
+// Usage: node edit-booking.test.mjs [width]   (AXE_CORE=…/axe.min.js adds the axe check)
+import { readFileSync } from 'node:fs';
+import { PW, UA } from '../booking-widget/harness.mjs';
+
+const { chromium } = await import(PW);
+const HOST = process.env.BW_HOST || 'http://localhost:3000';
+const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
+const GATE35 = fixture('add-ons-list-prprty813.json');
+const GATE60 = fixture('add-ons-list-prprty814.json');
+const widths = process.argv[2] ? [Number(process.argv[2])] : [1440, 375];
+const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
+let failed = 0;
+const check = (name, ok, info = '') => { if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ` — ${info}` : ''}`); };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+const json = (body, status = 200) => ({
+  status, contentType: 'application/json', headers: cors, body: JSON.stringify(body),
+});
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const THIRD = /googletagmanager|adobedtm|netcore|facebook|stackadapt|yimg|hansel|consentag\.eu|ctnsnet|bing|denomatic|affilired|lkh\.plaza|cookielaw|hcaptcha|zdassets/;
+
+// a JWT as the login API gives one (the browser checks its form and times, not its signature)
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const now = Math.floor(Date.now() / 1000);
+const TOKEN = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({
+  sub: 'test', name: 'Test Member', iat: now - 60, exp: now + 3600,
+})}.${b64({ sig: 'x' })}`;
+// the booking's day: a week ahead in Hong Kong
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(new Date(Date.now() + 7 * 864e5));
+const XO = 'PRD3877';
+const LUGGAGE = 'PRD3734';
+
+/** GetOrderDetail's answer: a lounge visit (and its booked add-ons) at a Hong Kong lounge. */
+function order({
+  property, product, catalogue, addOns = [],
+}) {
+  const base = {
+    propertyCode: property,
+    iataCode: 'HKG',
+    serviceCode: 'SRVC1619',
+    startDate: `${DAY} 14:00:00`,
+    shortLocation: 'Near Gate 35, Departures',
+    locationName: 'Hong Kong International Airport',
+    propertyName: 'Plaza Premium Lounge (Near Gate 35, Departures)',
+    guestsCount: { adult: '2', child: '1' },
+    propertyLeadTime: '1',
+  };
+  const price = (total) => ({ productTotalPrice: { totalPrice: total }, baseRate: [{ price: total, currency: 'HKD' }] });
+  return {
+    orderId: 'HKBC-TEST1',
+    timeZone: '(GMT+8:00) Asia/Hong_Kong, Hong Kong Standard Time',
+    serviceResponseCode: '200',
+    orderItems: [
+      {
+        ...base,
+        productCode: product,
+        productDisplayName: 'Lounge Use - 3 Hours',
+        serviceType: 'LOUNGE',
+        catalogueCode: catalogue,
+        quantity: 1,
+        itemPriceDetails: price(1755),
+      },
+      ...addOns.map((a) => ({
+        ...base,
+        productCode: a.code,
+        productDisplayName: a.name,
+        serviceType: 'ADDON',
+        basedOn: 'Per Unit',
+        quantity: a.quantity,
+        itemPriceDetails: price(108 * a.quantity),
+      })),
+    ],
+  };
+}
+
+/** GetServices: the lounge service with two products (the booked one, and another). */
+const services = (booked) => ({
+  items: [{
+    serviceCode: 'SRVC1619',
+    serviceType: 'LOUNGE',
+    availableProducts: [
+      { productCode: booked, displayName: 'Lounge Use - 3 Hours' },
+      { productCode: 'PRD9998', displayName: 'Lounge Use - 5 Hours' },
+    ],
+  }],
+});
+
+/**
+ * The page with its routes. `addons(request, n)` answers the add-ons API's n-th call: a route
+ * fulfilment (or a promise of one); by default the visit's fixture.
+ */
+async function open({
+  width, booking, answer, addons,
+}) {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, userAgent: UA });
+  page.setDefaultTimeout(15000);
+  page.errors = [];
+  page.addonRequests = [];
+  page.other = [];
+  page.on('pageerror', (e) => page.errors.push(`pageerror ${e.message}`));
+  await page.route(THIRD, (r) => r.abort());
+  await page.route(/GetOrderDetail/, (r) => (r.request().method() === 'OPTIONS'
+    ? r.fulfill({ status: 204, headers: cors }) : r.fulfill(json(booking))));
+  await page.route(/GetServices/, (r) => (r.request().method() === 'OPTIONS'
+    ? r.fulfill({ status: 204, headers: cors })
+    : r.fulfill(json(services(booking.orderItems[0].productCode)))));
+  await page.route(/ppg-app\/add-ons-list/, async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const body = JSON.parse(r.request().postData());
+    page.addonRequests.push(body);
+    const given = addons ? await addons(body, page.addonRequests.length) : null;
+    return r.fulfill(given || json(answer));
+  });
+  // the old placeholder and sample (nothing should ask for them now)
+  await page.route(/GetAddOns|sample-addons\.json/, (r) => {
+    page.other.push(r.request().url());
+    return r.fulfill(json({ items: [] }));
+  });
+  await page.addInitScript((t) => localStorage.setItem('token', t), TOKEN);
+  await page.goto(`${HOST}/en-uk/edit-booking?bookingid=HKBC-TEST1`, { waitUntil: 'load', timeout: 60000 });
+  await page.locator('.cookie-consent button').first().click({ timeout: 5000 }).catch(() => {});
+  await page.waitForSelector('.edit-booking .edit-booking-body:not([hidden])', { timeout: 30000 });
+  await page.waitForTimeout(1200);
+  return page;
+}
+
+/** The add-ons section: each row's name and its button's text, and the note. */
+const section = (page) => page.evaluate(() => {
+  const s = document.querySelector('.edit-booking-addons');
+  return {
+    hidden: s.hidden,
+    rows: [...s.querySelectorAll('.edit-booking-addon')].map((li) => `${li.querySelector('.edit-booking-addon-name').textContent}|${li.querySelector('.edit-booking-addon-button').textContent}`),
+    note: s.querySelector('.edit-booking-addons-note')?.textContent.trim() || '',
+  };
+});
+const rowNames = (s) => s.rows.map((r) => r.split('|')[0]);
+
+/** Opens an add-on's popup (by its name). */
+async function openAddOn(page, name) {
+  await page.locator('.edit-booking-addon', { hasText: name }).locator('.edit-booking-addon-button').click();
+  await page.waitForSelector('dialog.modal[open] .edit-booking-addon-popup');
+}
+const popup = (page) => page.evaluate(() => {
+  const d = document.querySelector('dialog.modal[open]');
+  return {
+    title: d.querySelector('h2')?.textContent,
+    labels: [...d.querySelectorAll('.edit-booking-quantity-label')].map((l) => l.textContent),
+    qty: [...d.querySelectorAll('.edit-booking-qty')].map((q) => Number(q.value || q.textContent)),
+    plusDisabled: [...d.querySelectorAll('.edit-booking-step:last-child')].map((b) => b.disabled),
+    total: d.querySelector('.edit-booking-total')?.textContent,
+    unit: d.querySelector('.edit-booking-addon-unit')?.textContent || '',
+    image: !!d.querySelector('.edit-booking-addon-image'),
+    description: (d.querySelector('.edit-booking-addon-description')?.textContent || '').slice(0, 30),
+  };
+});
+const plus = (page, i, times = 1) => page.evaluate(([n, k]) => {
+  const b = document.querySelectorAll('dialog.modal[open] .edit-booking-stepper')[n].querySelectorAll('.edit-booking-step')[1];
+  for (let j = 0; j < k; j += 1) b.click();
+}, [i, times]);
+const closePopup = (page) => page.evaluate(() => document.querySelector('dialog.modal[open]')?.close());
+// the form's time and service (also on phones, where the rows' popups set the same state)
+const setTime = (page, time) => page.evaluate((t) => {
+  const s = document.querySelector('.edit-booking-time select');
+  s.value = t;
+  s.dispatchEvent(new Event('change', { bubbles: true }));
+}, time);
+const setService = (page, code) => page.evaluate((c) => {
+  const s = [...document.querySelectorAll('.edit-booking-form select')].find((x) => [...x.options].some((o) => o.value === c));
+  s.value = c;
+  s.dispatchEvent(new Event('change', { bubbles: true }));
+}, code);
+
+const gate35 = () => order({
+  property: 'PRPRTY813',
+  product: 'PRD3874',
+  catalogue: 'PRD3874-Regular-PRPRTY813-LOUNGE-LCTN517-RTPLN3741',
+  addOns: [{ code: XO, name: 'Plaza Premium Lounge XO Sauce (100g)', quantity: 1 }],
+});
+const soldOut = (answer, code) => {
+  const a = structuredClone(answer);
+  a.addons.forEach((x) => { if (x.productCode === code) x.availability = false; });
+  return a;
+};
+
+for (const width of widths) {
+  /* eslint-disable no-await-in-loop */
+  // 1. Gate 35: the booked XO Sauce (1) and Luggage Wrapping on sale
+  const page = await open({
+    width,
+    booking: gate35(),
+    answer: GATE35,
+    addons: async (body) => {
+      // 16:00 nothing on sale; 19:00 slow (an older answer, ignored), 20:00 as usual; the 5-hour
+      // product: Luggage Wrapping sold out
+      if (body.startDateTime.endsWith('16:00:00')) return json({ ...GATE35, addons: [], addOnsCount: 0 });
+      if (body.startDateTime.endsWith('19:00:00')) {
+        await wait(2500);
+        return json({ ...GATE35, addons: [] });
+      }
+      if (body.productCode === 'PRD9998') return json(soldOut(GATE35, LUGGAGE));
+      return null;
+    },
+  });
+  const first = page.addonRequests[0];
+  check(`${width} the request: the booking's product, lounge, location (from its catalogue code), currency, service, airport, start and guests`, JSON.stringify(first) === JSON.stringify({
+    productCode: 'PRD3874', locationCode: 'LCTN517', propertyCode: 'PRPRTY813', currencyCode: 'HKD', serviceCode: 'SRVC1619', iataCode: 'HKG', startDateTime: `${DAY} 14:00:00`, guests: { adult: 2, child: 1 },
+  }), JSON.stringify(first));
+  check(`${width} no call to the old GetAddOns placeholder or the sample file`, !page.other.length, page.other.join(' '));
+  let s = await section(page);
+  check(`${width} the list: the booked XO Sauce (Edit) and Luggage Wrapping on sale (Add)`, !s.hidden && s.rows.some((r) => /XO Sauce.*\|Edit$/.test(r)) && s.rows.some((r) => /Luggage Wrapping.*\|Add$/.test(r)) && s.rows.length === 2, JSON.stringify(s));
+
+  // per unit: Luggage Wrapping, the booked lounge's plan (HKD 80.75), up to its limit 10 (stock 30)
+  await openAddOn(page, 'Luggage Wrapping');
+  let p = await popup(page);
+  check(`${width} Luggage Wrapping's popup: Quantity, its unit label, image and description from the API`, p.labels.join() === 'Quantity' && p.unit === 'Pieces' && p.image && p.description.length > 0, JSON.stringify(p));
+  await plus(page, 0, 12);
+  p = await popup(page);
+  check(`${width} Luggage Wrapping: + stops at the product's limit 10 (stock 30); total 10 × HKD 80.75`, p.qty[0] === 10 && p.plusDisabled[0] && p.total === 'HKD 807.50', JSON.stringify(p));
+  await closePopup(page);
+  // the booked XO Sauce: stock 15 + the 1 booked, capped at 10
+  await openAddOn(page, 'XO Sauce');
+  p = await popup(page);
+  check(`${width} XO Sauce (booked 1): opens at 1, HKD 108.00`, p.qty[0] === 1 && p.total === 'HKD 108.00', JSON.stringify(p));
+  await plus(page, 0, 12);
+  p = await popup(page);
+  check(`${width} XO Sauce: + stops at 10 (the product's limit; stock 15 + 1 booked)`, p.qty[0] === 10 && p.plusDisabled[0], JSON.stringify(p));
+  await closePopup(page);
+  // add 2 Luggage Wrapping: Submit & Review lists it
+  await openAddOn(page, 'Luggage Wrapping');
+  await plus(page, 0, 2);
+  await page.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await page.waitForTimeout(300);
+  s = await section(page);
+  await page.locator('.edit-booking-submit').click();
+  await page.waitForSelector('dialog.modal[open] .edit-booking-changes');
+  const changes = await page.evaluate(() => [...document.querySelectorAll('dialog.modal[open] .edit-booking-changes li')].map((li) => li.textContent));
+  check(`${width} added 2 Luggage Wrapping: its row says Edit; Submit & Review lists "0 → 2"`, s.rows.some((r) => /Luggage Wrapping.*\|Edit$/.test(r)) && changes.some((c) => /Luggage Wrapping.*0 → 2/.test(c)), JSON.stringify([s.rows, changes]));
+  await closePopup(page);
+
+  // a time change asks again with the new start
+  let n = page.addonRequests.length;
+  await setTime(page, '1500');
+  await page.waitForTimeout(800);
+  check(`${width} time 15:00: asked again with the new start`, page.addonRequests.length === n + 1 && page.addonRequests.at(-1).startDateTime === `${DAY} 15:00:00`, JSON.stringify(page.addonRequests.at(-1)));
+  // the Service changed: asked again for its product; Luggage Wrapping sold out there leaves
+  // (with its quantity), the booked XO Sauce stays
+  n = page.addonRequests.length;
+  await setService(page, 'PRD9998');
+  await page.waitForTimeout(800);
+  s = await section(page);
+  check(`${width} Service changed: asked again for its product (PRD9998)`, page.addonRequests.length === n + 1 && page.addonRequests.at(-1).productCode === 'PRD9998', JSON.stringify(page.addonRequests.at(-1)));
+  check(`${width} sold out there and not booked: Luggage Wrapping left out; the booked XO Sauce stays`, JSON.stringify(rowNames(s)) === JSON.stringify(['Plaza Premium Lounge XO Sauce (100g)']), JSON.stringify(s));
+  const sum = await page.evaluate(() => document.querySelector('.edit-booking-summary').textContent);
+  check(`${width} the summary no longer lists Luggage Wrapping`, !/Luggage/.test(sum), sum.slice(0, 200));
+  // back to the booked product: Luggage Wrapping on sale again (Add: its quantity went with it)
+  await setService(page, 'PRD3874');
+  await page.waitForTimeout(800);
+  s = await section(page);
+  check(`${width} back to the booked product: Luggage Wrapping on sale again, at Add`, s.rows.some((r) => /Luggage Wrapping.*\|Add$/.test(r)), JSON.stringify(s));
+  // 16:00, none on sale for a booking with add-ons: the note, the booked one kept
+  await setTime(page, '1600');
+  await page.waitForTimeout(800);
+  s = await section(page);
+  check(`${width} none on sale (16:00): the addonsUnavailable note, the booked XO Sauce kept`, /unable to process your modification/i.test(s.note) && JSON.stringify(rowNames(s)) === JSON.stringify(['Plaza Premium Lounge XO Sauce (100g)']), JSON.stringify(s));
+  // an older answer after a newer request: ignored (19:00 slow with none, then 20:00)
+  await setTime(page, '1900');
+  await page.waitForTimeout(150);
+  await setTime(page, '2000');
+  await page.waitForTimeout(3200);
+  s = await section(page);
+  check(`${width} 19:00's slow answer (none) after 20:00's: ignored, 20:00's list stays`, !s.note && s.rows.some((r) => /Luggage Wrapping/.test(r)), JSON.stringify(s));
+  check(`${width} no page errors`, !page.errors.length, page.errors.join(' | '));
+
+  // axe on the add-ons section and an add-on's popup (this change's part of the page; the steps
+  // band's contrast and the phone rows' list are older findings, outside it)
+  if (process.env.AXE_CORE) {
+    await page.addScriptTag({ path: process.env.AXE_CORE });
+    const run = () => page.evaluate(async () => {
+      // eslint-disable-next-line no-undef
+      const r = await axe.run({ include: [['.edit-booking-addons'], ['dialog.modal[open]']] }, { runOnly: ['wcag2a', 'wcag2aa'] });
+      return r.violations.map((v) => `${v.id}: ${v.nodes.map((x) => x.target.join(' ')).join('; ')}`);
+    });
+    let violations = await run();
+    await openAddOn(page, 'Luggage Wrapping');
+    violations = violations.concat(await run());
+    await closePopup(page);
+    check(`${width} axe: no violations (the add-ons section, an add-on's popup)`, !violations.length, violations.join(' | '));
+  }
+  await page.close();
+
+  // 2. the add-ons API down (a failure, asked twice): the booked add-on only
+  const down = await open({
+    width, booking: gate35(), answer: GATE35, addons: async () => json({ code: 500, error: 'There was an error processing your request.' }, 400),
+  });
+  s = await section(down);
+  check(`${width} the add-ons API failing: the booked XO Sauce only`, JSON.stringify(rowNames(s)) === JSON.stringify(['Plaza Premium Lounge XO Sauce (100g)']) && !s.note, JSON.stringify(s));
+  await down.close();
+
+  // 3. Gate 60: per person (2 adults, 1 child), nothing booked
+  const pp = await open({
+    width,
+    booking: order({ property: 'PRPRTY814', product: 'PRD3769', catalogue: 'PRD3769-Regular-PRPRTY814-LOUNGE-LCTN517-RTPLN3771' }),
+    answer: GATE60,
+  });
+  s = await section(pp);
+  check(`${width} Gate 60: Shower and Sakura (per person) on sale, at Add`, s.rows.length === 2 && s.rows.every((r) => r.endsWith('|Add')) && s.rows.some((r) => /Shower/.test(r)), JSON.stringify(s));
+  await openAddOn(pp, 'Shower');
+  p = await popup(pp);
+  check(`${width} Shower's popup: Adults and Children steppers, none chosen`, p.labels.length === 2 && p.qty.join() === '0,0' && p.total === 'HKD 0.00', JSON.stringify(p));
+  await pp.locator('dialog.modal[open] .edit-booking-all input').check();
+  await pp.waitForTimeout(200);
+  p = await popup(pp);
+  check(`${width} All guests: 2 adults × HKD 250 + 1 child × HKD 250 = HKD 750.00 (the API's 500 for 2 adults, 250 for 1 child, split)`, p.qty.join() === '2,1' && p.total === 'HKD 750.00', JSON.stringify(p));
+  await closePopup(pp);
+  await openAddOn(pp, 'Sakura');
+  await pp.locator('dialog.modal[open] .edit-booking-all input').check();
+  await pp.waitForTimeout(200);
+  p = await popup(pp);
+  check(`${width} Sakura, All guests: 2 adults × HKD 108 + the child free = HKD 216.00`, p.qty.join() === '2,1' && p.total === 'HKD 216.00', JSON.stringify(p));
+  const request = pp.addonRequests[0];
+  check(`${width} Gate 60's request: its product and lounge, the guests`, request.productCode === 'PRD3769' && request.propertyCode === 'PRPRTY814' && request.guests.adult === 2 && request.guests.child === 1, JSON.stringify(request));
+  check(`${width} no page errors (per person)`, !pp.errors.length, pp.errors.join(' | '));
+  await pp.close();
+  /* eslint-enable no-await-in-loop */
+}
+await browser.close();
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

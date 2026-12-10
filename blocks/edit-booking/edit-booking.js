@@ -1,9 +1,8 @@
 import apiUrl from '../../scripts/endpoints.js';
-import { authHeaders } from '../../scripts/auth.js';
+import { fetchAddOns } from '../../scripts/add-ons.js';
 import { getToken } from '../../scripts/utility.js';
 import { translate } from '../../scripts/i18n.js';
 import { openModal } from '../../scripts/modal-dialog.js';
-import { isPreview, toUrl } from '../../scripts/properties.js';
 import buildBookingSteps from '../../scripts/booking-steps.js';
 import safeDescription from '../../scripts/safe-description.js';
 import {
@@ -86,29 +85,17 @@ function minutesOf(time) {
 }
 
 /**
- * An API value as a number, or undefined when it isn't one (empty, missing, text).
- * @param {*} value
- * @returns {number|undefined}
- */
-function toNumber(value) {
-  if (value === '' || value === null || value === undefined) return undefined;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : undefined;
-}
-
-/**
- * A POST to an API endpoint (JSON both ways; with the login token when `login`): its answer, or a
- * rejection when it fails, answers an error or is cancelled.
+ * A POST to an API endpoint (JSON both ways): its answer, or a rejection when it fails, answers an
+ * error or is cancelled.
  * @param {string} name An endpoints.js key
  * @param {object} body
  * @param {AbortSignal} signal
- * @param {boolean} [login]
  * @returns {Promise<object>}
  */
-function postJson(name, body, signal, login = false) {
+function postJson(name, body, signal) {
   return fetch(apiUrl(name), {
     method: 'POST',
-    headers: { ...(login ? authHeaders() : {}), 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal,
   }).then((res) => {
@@ -121,7 +108,8 @@ function postJson(name, body, signal, login = false) {
  * Decorates the Edit Booking block: a member's booking to change (the source Edit Your Booking
  * page), from GetOrderDetail for the address's `bookingid`, with the member's login token: the
  * date, the start time and the service (the lounge's products for that time, GetServices), and
- * the additional services (the booked ones and the ones on sale for that time, GetAddOns), with a
+ * the additional services (the booked ones and the ones on sale for that time and service, the
+ * add-ons API), with a
  * summary that follows the choices. Once something changed, Submit & Review Changes asks for a
  * confirmation; saving waits for the booking change API (the confirmation's button stays
  * disabled). Authors write the texts (Key | Text rows, see README).
@@ -192,7 +180,8 @@ export default function decorate(block) {
     let services = [bookedService];
 
     // the additional services by product code: the booked ones (their price as booked), then the
-    // ones on sale for the chosen time (GetAddOns: their prices, stock, description and image)
+    // ones on sale for the chosen time and service (the add-ons API: their prices, stock,
+    // description and image)
     const addOnCode = (addOn) => addOn.productCode || addOn.productDisplayName;
     const catalog = new Map(booked.map((addOn) => {
       const qty = Number(addOn.quantity) || 1;
@@ -513,9 +502,13 @@ export default function decorate(block) {
         wrap.append(minus, value, plus);
         return { line, set, get: () => Number(value.value) };
       };
-      // per unit: up to the stock left plus the booked quantity (99 when the stock isn't known)
-      const stock = () => (entry.stock === undefined
-        ? 99 : entry.stock + qtyOf(code, original.addOns));
+      // per unit: up to the stock left plus the booked quantity (99 when the stock isn't known),
+      // and no more than the product allows (`limit`; never below what's booked)
+      const stock = () => {
+        const bookedQty = qtyOf(code, original.addOns);
+        const left = entry.stock === undefined ? 99 : entry.stock + bookedQty;
+        return entry.limit ? Math.max(bookedQty, Math.min(entry.limit, left)) : left;
+      };
       const lines = perPerson
         ? [stepper(text('adults'), () => adults), stepper(text('children'), () => children)]
         : [stepper(text('quantity'), stock)];
@@ -596,14 +589,78 @@ export default function decorate(block) {
       extras.hidden = !catalog.size && !note;
     };
 
-    // the lounge's products and add-ons for the chosen day and time (a newer request cancels an
-    // older one). On a failure the lists stay as they are (the booked service, the booked add-ons)
+    const startOf = () => `${state.day} ${state.time.slice(0, 2)}:${state.time.slice(2)}:00`;
+    // the booking's location (the add-ons request's): its own field, else the one its catalogue
+    // code names (PRD3341-Regular-PRPRTY816-LOUNGE-LCTN517-RTPLN3480); the API takes none too
+    const locationCode = String(item.locationCode || '').trim()
+      || String(item.catalogueCode || '').match(/-(LCTN\d+)-/i)?.[1] || '';
+
+    // the add-ons on sale for the chosen day, time and service (the add-ons API, as Book Your
+    // Visit: scripts/add-ons.js), for the booking's guests. An older answer that comes after a
+    // newer request is ignored. The booked ones and those on sale are listed; one sold out and
+    // not booked isn't. On a failure the list stays as it is (the booked add-ons)
+    let addOnsAsked = 0;
+    const loadAddOns = () => {
+      addOnsAsked += 1;
+      const asked = addOnsAsked;
+      const productCode = state.service === 'booked' ? String(item.productCode || '') : state.service;
+      fetchAddOns({
+        productCode,
+        locationCode,
+        propertyCode: String(item.propertyCode || ''),
+        currencyCode: currency,
+        serviceCode: String(item.serviceCode || ''),
+        iataCode: String(item.iataCode || ''),
+        startDateTime: startOf(),
+        guests: { adult: adults, child: children },
+      }).then(({ addons }) => {
+        if (asked !== addOnsAsked) return;
+        const list = addons.filter((x) => x.productCode
+          && (!x.soldOut || catalog.get(x.productCode)?.booked));
+        // the ones on sale before, not booked and no longer on sale, leave (and their quantity)
+        [...catalog].forEach(([code, entry]) => {
+          if (!entry.booked && !list.some((x) => x.productCode === code)) {
+            catalog.delete(code);
+            state.addOns.delete(code);
+            addOnPopups.delete(code);
+          }
+        });
+        list.forEach((x) => {
+          const entry = catalog.get(x.productCode) || { booked: false };
+          Object.assign(entry, {
+            name: x.name || entry.name || x.productCode,
+            basedOn: x.perPerson ? 'Per Person' : 'Per Unit',
+            // (per unit: the plan's price for one; per person: one adult's and one child's)
+            unitPrice: x.perPerson ? (entry.unitPrice || 0) : x.price,
+            adultPrice: x.perPerson ? x.adultPrice : (entry.adultPrice || 0),
+            childPrice: x.perPerson ? x.childPrice : (entry.childPrice || 0),
+            stock: x.soldOut ? 0 : x.stock,
+            limit: x.limit,
+            currency: x.currency,
+            description: x.description,
+            image: x.image,
+            unitLabel: x.quantityLabel,
+            // (for the booking change, when its API is in)
+            catalogueCode: x.catalogueCode,
+          });
+          catalog.set(x.productCode, entry);
+        });
+        // none on sale for a booking with add-ons: the source's note that they can't be changed
+        addOnsUnavailable = !list.length && booked.length > 0;
+        renderAddOns();
+        refresh();
+      }).catch(() => { /* the booked add-ons only */ });
+    };
+
+    // the lounge's products for the chosen day and time (a newer request cancels an older one),
+    // and its add-ons. On a failure the lists stay as they are (the booked service, the booked
+    // add-ons)
     let pending;
     const loadOptions = () => {
       pending?.abort();
       pending = new AbortController();
       const { signal } = pending;
-      const startDateTime = `${state.day} ${state.time.slice(0, 2)}:${state.time.slice(2)}:00`;
+      const startDateTime = startOf();
       const where = {
         propertyCode: item.propertyCode, iataCode: item.iataCode, currencyCode: currency,
       };
@@ -622,48 +679,22 @@ export default function decorate(block) {
         }
         if (!products.length) return;
         services = products;
+        const before = state.service;
         if (!services.some((p) => p.code === state.service)) state.service = services[0].code;
         serviceSelects.forEach(fillServices);
         refresh();
+        // the service moved to another product: its add-ons
+        if (state.service !== before) loadAddOns();
       }).catch(() => { /* the list as it is */ });
 
-      // until the add-ons API exists: on the preview and local sites only, sample add-ons (the
-      // two staging shows, blocks/edit-booking/sample-addons.json) so the section can be reviewed
-      postJson('getAddOns', { orderId, startDateTime, ...where }, signal, true).catch((error) => {
-        if (!isPreview() || signal.aborted) throw error;
-        return fetch(`${window.hlx.codeBasePath}/blocks/edit-booking/sample-addons.json`, { signal })
-          .then((res) => (res.ok ? res.json() : Promise.reject(error)));
-      }).then((json) => {
-        const list = (Array.isArray(json?.items) ? json.items : []).filter((x) => x.productCode);
-        // the ones on sale before, not booked and no longer on sale, leave (and their quantity)
-        [...catalog].forEach(([code, entry]) => {
-          if (!entry.booked && !list.some((x) => x.productCode === code)) {
-            catalog.delete(code);
-            state.addOns.delete(code);
-            addOnPopups.delete(code);
-          }
-        });
-        list.forEach((x) => {
-          const entry = catalog.get(x.productCode) || { booked: false };
-          Object.assign(entry, {
-            name: String(x.displayName || entry.name || x.productCode),
-            basedOn: String(x.basedOn || entry.basedOn || ''),
-            unitPrice: toNumber(x.unitPrice) ?? (entry.unitPrice || 0),
-            adultPrice: toNumber(x.adultUnitPrice) ?? (entry.adultPrice || 0),
-            childPrice: toNumber(x.childUnitPrice) ?? (entry.childPrice || 0),
-            stock: toNumber(x.availableInventory),
-            currency: String(x.currency || ''),
-            description: String(x.description || ''),
-            image: toUrl(x.image),
-            unitLabel: String(x.unitLabel || ''),
-          });
-          catalog.set(x.productCode, entry);
-        });
-        // none on sale for a booking with add-ons: the source's note that they can't be changed
-        addOnsUnavailable = !list.length && booked.length > 0;
-        renderAddOns();
-        refresh();
-      }).catch(() => { /* the booked add-ons only */ });
+      loadAddOns();
+    };
+    // the service changed (the form or the phone's popup): its add-ons
+    const setService = (value) => {
+      if (value === state.service) return;
+      state.service = value;
+      refresh();
+      loadAddOns();
     };
 
     // a day changed: a start time no longer bookable moves to the first that is
@@ -684,7 +715,7 @@ export default function decorate(block) {
 
     date.input.addEventListener('change', () => setDay(date.input.value));
     time.addEventListener('change', () => setTime(time.value));
-    service.addEventListener('change', () => { state.service = service.value; refresh(); });
+    service.addEventListener('change', () => setService(service.value));
 
     // the phone popups: date, time, service
     const popDate = el('input', 'form-input edit-booking-popup-date');
@@ -710,7 +741,7 @@ export default function decorate(block) {
       const title = text('lengthOfStay') || text('service');
       popup('service', title, () => [
         field(title, popService),
-        confirmButton(() => { state.service = popService.value; refresh(); }),
+        confirmButton(() => setService(popService.value)),
       ], rowService.edit);
     });
 
