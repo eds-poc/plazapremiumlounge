@@ -178,7 +178,11 @@ export function buildSummaryBox(cart, { uid = '0', redraw, root }) {
   lines.append(...cart.lines.map((line, i) => buildLine(line, currency, i, uid)));
   const sums = el('div', 'checkout-summary-totals');
   if (totals.discounts?.length || totals.promo > 0) {
-    sums.append(totalRow('checkout-summary-service', `${translate('cartServiceTotal')}:`, formatAmount(totals.base, currency)));
+    // as the source's: the lounge line's totalBasePrice (its add-ons not included); for passes,
+    // the cart's
+    const lounge = cart.lines.find((line) => line.kind !== 'pass');
+    const serviceTotal = lounge ? lounge.basePrice : totals.base;
+    sums.append(totalRow('checkout-summary-service', `${translate('cartServiceTotal')}:`, formatAmount(serviceTotal, currency)));
     (totals.discounts || []).forEach((d) => sums.append(totalRow('checkout-summary-discount', `${d.name}:`, `- ${formatAmount(d.value, currency)}`)));
     if (totals.promo > 0) sums.append(totalRow('checkout-summary-discount checkout-summary-promo-discount', translate('cartPromoDiscount', { code: cart.promoCode || '' }), `- ${formatAmount(totals.promo, currency)}`));
   }
