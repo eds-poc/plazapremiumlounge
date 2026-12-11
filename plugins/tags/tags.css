@@ -137,14 +137,46 @@
   text-align: center;
 }
 
-/* Tag item */
+/* Tag item — indented by its depth in the tree (project change) */
 .tag-item {
-  padding: 8px 16px;
+  padding: 8px 16px 8px calc(16px + var(--tag-depth, 0) * 20px);
   border-bottom: 1px solid var(--s2-gray-50);
   transition: background-color 0.2s;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+}
+
+/* Expand/collapse caret for a tag with child tags (project change) */
+.tag-node-toggle,
+.tag-node-spacer {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tag-node-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--s2-gray-700);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tag-node-toggle:hover,
+.tag-node-toggle:focus-visible {
+  background-color: var(--s2-gray-100);
+}
+
+.tag-node-toggle:disabled {
+  cursor: default;
+  background: none;
 }
 
 .tag-item:hover {

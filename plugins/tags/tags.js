@@ -27,33 +27,40 @@ import {
   INVALID_TAXONOMY_LOCATION,
 } from './taxonomy.js';
 import { getTagValue, matchSelectedTags } from './values.js';
+import { buildTagTree, withAncestors, ancestorPathsOf } from './tree.js';
 
 /**
- * Renders the (already-filtered) tag list, grouped under a collapsible
- * heading per namespace, preserving the order namespaces first appear in.
- * A namespace renders expanded when it isn't in `collapsedNamespaces`, or
- * regardless of that, whenever `isSearching` is true — so an active search
- * always surfaces matches inside a namespace the author had collapsed,
- * without losing their manual collapse state once the search is cleared.
+ * Project change: renders the (already-filtered) tag list as a collapsible
+ * tree under a collapsible heading per namespace, preserving sheet order.
+ * A tag with child tags gets a caret that expands/collapses them; the tag
+ * itself stays selectable. Tags start collapsed (only each namespace's top
+ * level shows) unless they're in `expandedNodes`; while `isSearching`, every
+ * namespace and tag is expanded so matches show in place, and the author's
+ * own expand/collapse state comes back once the search is cleared.
  * @param {Element} resultsContainer
  * @param {Object[]} tags Tags to render, each carrying its own `index`
  *   into the full tag list (used as the `selectedTags` key)
  * @param {Set<number>} selectedTags
  * @param {Set<string>} collapsedNamespaces Namespaces the author collapsed
+ * @param {Set<string>} expandedNodes Paths of tags the author expanded
  * @param {boolean} isSearching
  * @param {Function} onToggleTag Called with a tag's `index` and the
  *   checkbox's new checked state when it's toggled
  * @param {Function} onToggleNamespace Called with a namespace name when
  *   its heading is clicked
+ * @param {Function} onToggleNode Called with a tag's path when its caret
+ *   is clicked
  */
 function renderTagList(
   resultsContainer,
   tags,
   selectedTags,
   collapsedNamespaces,
+  expandedNodes,
   isSearching,
   onToggleTag,
   onToggleNamespace,
+  onToggleNode,
 ) {
   resultsContainer.innerHTML = '';
 
@@ -65,13 +72,100 @@ function renderTagList(
     return;
   }
 
-  const namespaces = new Map();
-  tags.forEach((tag) => {
-    if (!namespaces.has(tag.namespace)) namespaces.set(tag.namespace, []);
-    namespaces.get(tag.namespace).push(tag);
-  });
+  const { namespaces, childrenOf } = buildTagTree(tags);
 
-  namespaces.forEach((namespaceTags, namespace) => {
+  const renderTag = (tag, depth) => {
+    const children = childrenOf.get(tag.path) || [];
+    const nodeExpanded = isSearching || expandedNodes.has(tag.path);
+
+    const tagItem = document.createElement('div');
+    tagItem.className = 'tag-item';
+    tagItem.style.setProperty('--tag-depth', depth);
+
+    if (children.length) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'tag-node-toggle';
+      toggle.textContent = nodeExpanded ? '▾' : '▸';
+      toggle.setAttribute('aria-expanded', String(nodeExpanded));
+      toggle.setAttribute('aria-label', `${nodeExpanded ? 'Collapse' : 'Expand'} ${tag.tag}`);
+      toggle.disabled = isSearching;
+      toggle.addEventListener('click', () => onToggleNode(tag.path));
+      tagItem.appendChild(toggle);
+    } else {
+      const spacer = document.createElement('span');
+      spacer.className = 'tag-node-spacer';
+      tagItem.appendChild(spacer);
+    }
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'tag-checkbox';
+    checkbox.checked = selectedTags.has(tag.index);
+    checkbox.addEventListener('change', (e) => onToggleTag(tag.index, e.target.checked));
+
+    const tagInfo = document.createElement('div');
+    tagInfo.className = 'tag-info';
+
+    const tagValueRow = document.createElement('div');
+    tagValueRow.className = 'tag-value-row';
+    tagInfo.appendChild(tagValueRow);
+
+    const tagValue = document.createElement('span');
+    tagValue.textContent = tag.tag;
+    tagValue.className = 'tag-value';
+    tagValueRow.appendChild(tagValue);
+
+    if (children.length) {
+      const count = document.createElement('span');
+      count.className = 'tag-category-badge';
+      count.textContent = String(children.length);
+      count.title = `${children.length} tag${children.length === 1 ? '' : 's'} inside`;
+      tagValueRow.appendChild(count);
+    }
+
+    if (tag.description) {
+      // Descriptions open in a click-to-toggle popover (Popover API + CSS
+      // anchor positioning) rather than a hover-only `title`, which never
+      // shows on touch.
+      const descId = `tag-description-${tag.index}`;
+      const anchorName = `--tag-description-anchor-${tag.index}`;
+
+      const tagDescriptionIcon = document.createElement('button');
+      tagDescriptionIcon.type = 'button';
+      tagDescriptionIcon.className = 'tag-description-icon';
+      tagDescriptionIcon.textContent = 'ⓘ';
+      tagDescriptionIcon.setAttribute('popovertarget', descId);
+      tagDescriptionIcon.setAttribute('aria-label', `Show description for ${tag.tag}`);
+      tagDescriptionIcon.style.setProperty('anchor-name', anchorName);
+      // The rest of the row toggles the checkbox on click — this button
+      // should only open its popover.
+      tagDescriptionIcon.addEventListener('click', (e) => e.stopPropagation());
+      tagValueRow.appendChild(tagDescriptionIcon);
+
+      const tagDescriptionPopover = document.createElement('div');
+      tagDescriptionPopover.id = descId;
+      tagDescriptionPopover.className = 'tag-description-popover';
+      tagDescriptionPopover.setAttribute('popover', 'auto');
+      tagDescriptionPopover.textContent = tag.description;
+      tagDescriptionPopover.style.setProperty('position-anchor', anchorName);
+      tagDescriptionPopover.addEventListener('click', (e) => e.stopPropagation());
+      tagValueRow.appendChild(tagDescriptionPopover);
+    }
+
+    tagInfo.addEventListener('click', () => {
+      checkbox.checked = !checkbox.checked;
+      checkbox.dispatchEvent(new Event('change'));
+    });
+
+    tagItem.appendChild(checkbox);
+    tagItem.appendChild(tagInfo);
+    resultsContainer.appendChild(tagItem);
+
+    if (nodeExpanded) children.forEach((child) => renderTag(child, depth + 1));
+  };
+
+  namespaces.forEach((rootTags, namespace) => {
     const expanded = isSearching || !collapsedNamespaces.has(namespace);
 
     if (namespace) {
@@ -95,80 +189,7 @@ function renderTagList(
 
     if (!expanded) return;
 
-    namespaceTags.forEach((tag) => {
-      const tagItem = document.createElement('div');
-      tagItem.className = 'tag-item';
-
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.className = 'tag-checkbox';
-      checkbox.checked = selectedTags.has(tag.index);
-      checkbox.addEventListener('change', (e) => onToggleTag(tag.index, e.target.checked));
-
-      const tagInfo = document.createElement('div');
-      tagInfo.className = 'tag-info';
-
-      const tagValueRow = document.createElement('div');
-      tagValueRow.className = 'tag-value-row';
-      tagInfo.appendChild(tagValueRow);
-
-      const tagValue = document.createElement('span');
-      tagValue.textContent = tag.tag;
-      tagValue.className = 'tag-value';
-      tagValueRow.appendChild(tagValue);
-
-      if (tag.category) {
-        const tagCategory = document.createElement('span');
-        tagCategory.textContent = tag.category;
-        tagCategory.className = 'tag-category-badge';
-        tagValueRow.appendChild(tagCategory);
-      }
-
-      if (tag.description) {
-        // Descriptions read too similarly to the category badge as plain
-        // text, so they're tucked behind a click-to-open popover instead of
-        // always showing inline — still in the DOM (and still searchable
-        // via applySearchFilter's tag.description check below), just not
-        // visually competing with the category. Uses the Popover API +
-        // CSS anchor positioning (both recent-baseline) rather than a
-        // hover-only `title` tooltip, since `title` never shows on touch
-        // and a button that visibly does nothing on click/tap reads as
-        // broken — acceptable here since this is an authoring tool, not
-        // the served site itself.
-        const descId = `tag-description-${tag.index}`;
-        const anchorName = `--tag-description-anchor-${tag.index}`;
-
-        const tagDescriptionIcon = document.createElement('button');
-        tagDescriptionIcon.type = 'button';
-        tagDescriptionIcon.className = 'tag-description-icon';
-        tagDescriptionIcon.textContent = 'ⓘ';
-        tagDescriptionIcon.setAttribute('popovertarget', descId);
-        tagDescriptionIcon.setAttribute('aria-label', `Show description for ${tag.tag}`);
-        tagDescriptionIcon.style.setProperty('anchor-name', anchorName);
-        // The rest of the row toggles the checkbox on click — this button
-        // should only open its popover.
-        tagDescriptionIcon.addEventListener('click', (e) => e.stopPropagation());
-        tagValueRow.appendChild(tagDescriptionIcon);
-
-        const tagDescriptionPopover = document.createElement('div');
-        tagDescriptionPopover.id = descId;
-        tagDescriptionPopover.className = 'tag-description-popover';
-        tagDescriptionPopover.setAttribute('popover', 'auto');
-        tagDescriptionPopover.textContent = tag.description;
-        tagDescriptionPopover.style.setProperty('position-anchor', anchorName);
-        tagDescriptionPopover.addEventListener('click', (e) => e.stopPropagation());
-        tagValueRow.appendChild(tagDescriptionPopover);
-      }
-
-      tagInfo.addEventListener('click', () => {
-        checkbox.checked = !checkbox.checked;
-        checkbox.dispatchEvent(new Event('change'));
-      });
-
-      tagItem.appendChild(checkbox);
-      tagItem.appendChild(tagInfo);
-      resultsContainer.appendChild(tagItem);
-    });
+    rootTags.forEach((tag) => renderTag(tag, 0));
   });
 }
 
@@ -240,6 +261,8 @@ function displayTaxonomy(taxonomyData, actions) {
 
   const selectedTags = new Set();
   const collapsedNamespaces = new Set();
+  // Project change: tags with children start collapsed; paths here are open.
+  const expandedNodes = new Set();
   let lastVisibleTags = tags;
 
   const readSelectionBtn = document.createElement('sl-button');
@@ -310,6 +333,7 @@ function displayTaxonomy(taxonomyData, actions) {
       visibleTags,
       selectedTags,
       collapsedNamespaces,
+      expandedNodes,
       isSearching,
       (index, checked) => {
         if (checked) {
@@ -325,6 +349,14 @@ function displayTaxonomy(taxonomyData, actions) {
           collapsedNamespaces.delete(namespace);
         } else {
           collapsedNamespaces.add(namespace);
+        }
+        render(lastVisibleTags);
+      },
+      (path) => {
+        if (expandedNodes.has(path)) {
+          expandedNodes.delete(path);
+        } else {
+          expandedNodes.add(path);
         }
         render(lastVisibleTags);
       },
@@ -357,7 +389,11 @@ function displayTaxonomy(taxonomyData, actions) {
       const matchedIndexes = matchSelectedTags(text, tags);
 
       selectedTags.clear();
-      matchedIndexes.forEach((index) => selectedTags.add(index));
+      matchedIndexes.forEach((index) => {
+        selectedTags.add(index);
+        // Open the tree down to each ticked tag so it's visible.
+        ancestorPathsOf(tags[index]).forEach((path) => expandedNodes.add(path));
+      });
       render(lastVisibleTags);
       updateSendButton();
       updateSelectedSummary();
@@ -377,7 +413,8 @@ function displayTaxonomy(taxonomyData, actions) {
       || tag.category.toLowerCase().includes(term)
       || tag.description.toLowerCase().includes(term)
     ));
-    render(filtered);
+    // Project change: keep each match's parents so it shows in place in the tree.
+    render(term.length === 0 ? filtered : withAncestors(filtered, tags));
   }
 
   searchInput.addEventListener('input', applySearchFilter);
@@ -394,6 +431,7 @@ function displayTaxonomy(taxonomyData, actions) {
   resetBtn.addEventListener('click', () => {
     selectedTags.clear();
     collapsedNamespaces.clear();
+    expandedNodes.clear();
     searchInput.value = '';
     searchClearBtn.hidden = true;
     render(tags);

@@ -14,6 +14,12 @@ It lives in `/plugins/tags/` because `tools/` is listed in `.hlxignore` and is n
 - **Read Selection** matches whole comma-separated tags (value or path) instead of
   substrings, so a short value is not ticked because it appears inside a longer path.
   It also accepts the HTML selection the new editor returns.
+- **Collapsible tree:** tags are shown nested under their parent tag (e.g.
+  `hong-kong` > `hong-kong` > `hong-kong-international-airport` > lounges), each
+  level with its own expand/collapse caret and a count of the tags inside. The list
+  opens collapsed to each namespace's top level; searching shows the matches in
+  place with their parents, Read Selection opens the tree down to each ticked tag,
+  and Reset collapses it again. Parent tags stay selectable. See `tree.js`.
 - `flattenTaxonomyTags` in `taxonomy.js` keeps each row's extra columns (`extra`).
 
 ## Registration
