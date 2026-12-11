@@ -1,8 +1,8 @@
 // Property List's optional `iata-code` row (an airport listing page), on the local Hong Kong city page
-// (/en-uk/find/china-regions/hong-kong/hong-kong) with GetAllProperties routed to the test service's
-// real answer for HKHKG (fixtures/; HKG lounges, the HKKW rail station's lounge and the city's pass).
-// The test service answers the whole city whatever the iataCode, as the route does. The row is added
-// to the page's block for the airport cases. The city: 12 HKG lounges, 1 HKKW lounge, 1 pass.
+// (/en-uk/find/china-regions/hong-kong/hong-kong) with GetAllProperties routed to the stage service's
+// real answer for HKHKG (ppg-app, fixtures/: 12 HKG lounges, 1 HKKW rail station lounge, 1 pass). As
+// the service, the route answers an iataCode with that airport's lounges only (no pass). The row is
+// added to the page's block for the airport cases.
 // Usage: node iata-code.test.mjs [width]
 import { readFileSync } from 'node:fs';
 import { PW, UA } from '../booking-widget/harness.mjs';
@@ -31,9 +31,12 @@ async function open(width, { iata = null, query = '' } = {}) {
   await page.route(THIRD, (r) => r.abort());
   await page.route(/GetAllProperties/, (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    page.asked.push(new URL(r.request().url()).searchParams);
+    const params = new URL(r.request().url()).searchParams;
+    page.asked.push(params);
+    const askedIata = (params.get('iataCode') || '').toUpperCase();
+    const items = askedIata ? CITY.items.filter((i) => i.iataCode === askedIata && i.propertyTypeCode === 'LOUNGE') : CITY.items;
     return r.fulfill({
-      status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(CITY),
+      status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ...CITY, count: items.length, items }),
     });
   });
   if (iata !== null) {
@@ -72,12 +75,13 @@ for (const width of widths) {
   await page.close();
   const kowloon = city.headings.find((h) => /Kowloon|HKKW/i.test(h));
 
-  // 2. iata-code HKG: Hong Kong International Airport only (and the city's pass)
+  // 2. iata-code HKG: Hong Kong International Airport only, then the city's pass (as the source's
+  // airport page), so the whole city is asked for
   page = await open(width, { iata: 'HKG' });
   let s = await state(page);
   let asked = page.asked.at(-1);
-  check(`${width} iata-code HKG: iataCode=HKG asked (with cityCode HKHKG)`, asked.get('iataCode') === 'HKG' && asked.get('cityCode') === 'HKHKG', JSON.stringify([...asked]));
-  check(`${width} iata-code HKG: only the HKG lounges and the city's pass; no Kowloon station; no Airport filter; Service Type kept`, !s.headings.includes(kowloon) && s.headings.some((h) => /HKG/.test(h)) && s.cards === city.cards - 1 && s.airportFilter === 0 && s.serviceFilter, JSON.stringify(s));
+  check(`${width} iata-code HKG: the whole city asked (cityCode HKHKG, no iataCode: that answer has no pass)`, !asked.has('iataCode') && asked.get('cityCode') === 'HKHKG', JSON.stringify([...asked]));
+  check(`${width} iata-code HKG: the 12 HKG lounges and the city's pass (13); no Kowloon station; no Airport filter; Service Type kept`, !s.headings.includes(kowloon) && s.headings.some((h) => /HKG/.test(h)) && s.cards === city.cards - 1 && s.airportFilter === 0 && s.serviceFilter, JSON.stringify(s));
   check(`${width} iata-code HKG: no page errors`, !page.errors.length, page.errors.join(' | '));
   await page.close();
 
@@ -85,14 +89,14 @@ for (const width of widths) {
   page = await open(width, { iata: ' hkkw ' });
   s = await state(page);
   asked = page.asked.at(-1);
-  check(`${width} iata-code " hkkw ": read as HKKW; the station's lounge and the pass only`, asked.get('iataCode') === 'HKKW' && JSON.stringify(s.headings.filter((h) => h !== kowloon && !/pass/i.test(h))) === '[]' && s.headings.includes(kowloon) && s.cards === 2 && s.airportFilter === 0, JSON.stringify([s, asked.get('iataCode')]));
+  check(`${width} iata-code " hkkw ": read as HKKW; the station's lounge and the pass only`, !asked.has('iataCode') && JSON.stringify(s.headings.filter((h) => h !== kowloon && !/pass/i.test(h))) === '[]' && s.headings.includes(kowloon) && s.cards === 2 && s.airportFilter === 0, JSON.stringify([s, asked.get('iataCode')]));
   await page.close();
 
   // 4. the authored code wins over the page address's ?airport=
   page = await open(width, { iata: 'HKG', query: '?airport=HKKW' });
   s = await state(page);
   asked = page.asked.at(-1);
-  check(`${width} iata-code HKG with ?airport=HKKW: HKG asked and shown`, asked.get('iataCode') === 'HKG' && !s.headings.includes(kowloon) && s.headings.some((h) => /HKG/.test(h)), JSON.stringify([s.headings, asked.get('iataCode')]));
+  check(`${width} iata-code HKG with ?airport=HKKW: the address doesn't change it (no iataCode asked; HKG shown)`, !asked.has('iataCode') && !s.headings.includes(kowloon) && s.headings.some((h) => /HKG/.test(h)), JSON.stringify([s.headings, asked.get('iataCode')]));
   await page.close();
 
   // 5. a code with no lounge in the city: "No lounges found." (the pass alone isn't a listing)
@@ -108,12 +112,12 @@ for (const width of widths) {
   check(`${width} iata-code "H K-G!" (not a code): ignored, the whole city, no iataCode asked`, !asked.has('iataCode') && s.cards === city.cards && s.airportFilter === 2, JSON.stringify([s.cards, s.airportFilter, [...asked]]));
   await page.close();
 
-  // 7. the city page with ?airport=HKG (the home page search's link): as before
+  // 7. the city page with ?airport=HKG (the home page search's link): as before (the service's
+  // HKG answer: its 12 lounges, no pass)
   page = await open(width, { query: '?airport=HKG' });
   s = await state(page);
   asked = page.asked.at(-1);
-  const ticked = await page.evaluate(() => [...document.querySelectorAll('input[data-group="airport"]:checked')].map((i) => i.value));
-  check(`${width} city page with ?airport=HKG: as before (iataCode asked, the Airport filter shown with HKG ticked)`, asked.get('iataCode') === 'HKG' && s.airportFilter === 2 && ticked.length === 1, JSON.stringify([s.airportFilter, ticked, asked.get('iataCode')]));
+  check(`${width} city page with ?airport=HKG: as before (iataCode=HKG asked, the 12 HKG lounges)`, asked.get('iataCode') === 'HKG' && s.cards === 12 && !s.headings.includes(kowloon), JSON.stringify([s.cards, s.headings, asked.get('iataCode')]));
   await page.close();
   /* eslint-enable no-await-in-loop */
 }

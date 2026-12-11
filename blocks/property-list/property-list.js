@@ -598,12 +598,14 @@ export default async function decorate(block) {
     }
     const url = apiUrl('properties');
     url.searchParams.set('cityCode', city);
-    // the authored airport (`iata-code`, an airport listing page), else the airport chosen in the
-    // page address (?airport=KUL, e.g. the home page search widget's links), for the first list on
-    // the page: one code, letters and digits only
-    const airport = settings.iata || (useUrl
+    // the airport chosen in the page address (?airport=KUL, e.g. the home page search widget's
+    // links), for the first list on a city page: one code, letters and digits only. An airport
+    // listing page (`iata-code`) asks for the whole city instead: the service's answer for one
+    // airport leaves out the city's passes, which the source's airport pages list too (the block
+    // keeps the airport's lounges itself, below), and the address can't change its airport
+    const airport = !settings.iata && useUrl
       ? (new URLSearchParams(window.location.search).get('airport') || '').trim().toUpperCase()
-      : '');
+      : '';
     if (/^[A-Z0-9]+$/.test(airport)) url.searchParams.set('iataCode', airport);
     url.searchParams.set('languageCode', getApiLanguage());
     let items;
@@ -619,8 +621,8 @@ export default async function decorate(block) {
     }
     if (crumb) drawCrumb(crumb, items[0]?.countryName);
     if (useUrl) setListingPage((items.find((item) => item.cityName)?.cityName || '').trim());
-    // an airport listing page: that airport's (or station's) lounges only, and the city's passes,
-    // as the city page lists them (the service may answer the whole city whatever the iataCode)
+    // an airport listing page: that airport's (or station's) lounges only, then the city's passes,
+    // as the source's airport pages
     const properties = items.map(readProperty).filter(Boolean)
       .filter((p) => !settings.iata || p.pass || p.iata.toUpperCase() === settings.iata);
     // (none: nothing at all on a city page; no lounge at the airport on an airport page)
