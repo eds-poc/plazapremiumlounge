@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "key": "tag-key-1",
+      "value": "Tag Value 1",
+      "comments": "Optional description / unsed in UI"
+    },
+    {
+      "key": "tag-key-2",
+      "value": "Tag Value 2"
+    }
+  ],
+  "limit": 100
+}
