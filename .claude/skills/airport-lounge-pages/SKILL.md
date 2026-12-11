@@ -80,6 +80,28 @@ airport is Hong Kong International Airport; follow it exactly.
   lounge index, the query parameters). Say so when that code isn't on `main` yet: until then,
   `main`'s preview shows no View buttons on these listing pages.
 
+## Folder plan (the user's decision, 2026-12-11)
+
+**First every page in `finds`, then one swap to `find`.** The scope (which airports and
+languages, and in what batches) is still to be decided by the user: ask before a bulk run.
+
+1. **Build everything in `finds`** (this skill, `--folder finds`):
+   - **city pages:** a copy of each `/find/` city page; `build-pages.mjs` makes it when missing;
+   - **airport pages and lounge pages;**
+   - **each language's lounge template** `/{lang}/finds/lounge`, a copy of `/{lang}/find/lounge`.
+     The code's fallback page is `/{lang}/find/lounge`, so it must exist again after the swap.
+2. **Check** that every `/find/` page has its `finds` copy (city pages, lounge templates, any
+   other page under `/find/`). Nothing may be lost in the swap.
+3. **The swap.** Only on the user's explicit request, one step at a time, each reported:
+   1. Unpublish and delete `/{lang}/find/` in Document Authoring.
+   2. Move `/{lang}/finds/` to `/{lang}/find/` (DA's move).
+   3. In the lounge index, change every `url` from `/finds/…` to `/find/…`.
+   4. Preview and publish all the moved pages and the sheet.
+
+   Between steps 1 and 4 the city pages are off live, so plan it for a quiet time, as the user
+   agreed.
+4. **After the swap,** run this skill with `--folder find`.
+
 ## Steps
 
 Scripts are in `.claude/skills/airport-lounge-pages/scripts/` (Node 18+; run from the repo root).
