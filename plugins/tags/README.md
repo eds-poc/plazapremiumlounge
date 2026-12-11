@@ -22,6 +22,33 @@ It lives in `/plugins/tags/` because `tools/` is listed in `.hlxignore` and is n
   and Reset collapses it again. Parent tags stay selectable. See `tree.js`.
 - `flattenTaxonomyTags` in `taxonomy.js` keeps each row's extra columns (`extra`).
 
+## Sync tags app
+
+`sync.html` is a small DA app that rebuilds `taxonomy.json` from the pages in a folder
+(default `/en-uk/finds`). Each page's location becomes a tag, e.g.
+`/en-uk/finds/china-regions/hong-kong/hong-kong` → `china-regions:hong-kong/hong-kong`
+(the first folder is the namespace), with the page's Metadata **Title** as its
+description. An author clicks **Check for changes**, reviews the list, then **Save
+changes** (optionally publishing the tag list).
+
+- Only adds: existing tags, their order, descriptions and extra columns (e.g. `Value`)
+  are kept. New tags are inserted alphabetically under their parent.
+- Existing descriptions are only refreshed from page titles when **Also update existing
+  descriptions from page titles** is ticked.
+- Tags with no page at or below them are listed as "no matching page" and kept, since
+  pages may already carry them. Tags with a `Value` are never listed.
+- Before saving it re-reads the tag list and stops if someone else changed it.
+- Uses the author's own Document Authoring sign-in; pages are never changed.
+
+Query params: `root` (folder), `taxonomy` (sheet location, as for the plugin),
+`org`/`site` (default: the DA context). Logic is in `sync-core.js`.
+
+Registered in the DA site config (**CONFIG > apps**):
+
+| title | description | image | path |
+| ----- | ----------- | ----- | ---- |
+| Sync tags | Add tags for new /finds/ pages to the tag list | `https://main--plazapremiumlounge--eds-poc.aem.live/plugins/tags/classification.svg` | `/app/eds-poc/plazapremiumlounge/plugins/tags/sync?root=/en-uk/finds` |
+
 ## Registration
 
 In the DA site config (**CONFIG > library**), the Tags row points at this copy:
