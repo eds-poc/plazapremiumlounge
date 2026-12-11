@@ -37,15 +37,15 @@ async function open(path) {
   });
   await page.goto(`${host}${path}`, { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => [...document.querySelectorAll('.property-detail h1, .property-detail-message, .property-list-cards, .property-list-message')].some((n) => n.textContent.trim()), null, { timeout: 60000 }).catch(() => {});
-  // (the stage property service sometimes takes 12–60 s: the listing's own Try again)
+  // (the stage services sometimes take 12–60 s: the listing's or the lounge's own Try again)
   for (let i = 0; i < 2; i += 1) {
-    const retry = page.locator('.property-list-message button');
+    const retry = page.locator('.property-list-message button, .property-detail-message button');
     // eslint-disable-next-line no-await-in-loop
     if (!await retry.count()) break;
     // eslint-disable-next-line no-await-in-loop
     await retry.first().click();
     // eslint-disable-next-line no-await-in-loop
-    await page.waitForSelector('.property-list-cards', { timeout: 45000 }).catch(() => {});
+    await page.waitForSelector('.property-list-cards, .property-detail h1', { timeout: 45000 }).catch(() => {});
   }
   await page.waitForTimeout(1200);
   return page;

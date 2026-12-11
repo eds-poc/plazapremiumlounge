@@ -10,6 +10,7 @@
 //    sheet (no one else's rows lost).
 // Usage: node da-upload.mjs --plan <plan.json> [--content content] [--preview] [--replace <path> …]
 //   [--dry-run]   (reads Document Authoring and reports what it would do; writes nothing)
+//   [--remove-row <propertycode> …]   (sheet rows the user agreed to take out, e.g. a page removed)
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADMIN_PREVIEW, DA_SOURCE } from './lib.mjs';
@@ -20,6 +21,7 @@ const opt = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 const replace = new Set(args.flatMap((a, i) => (a === '--replace' ? [args[i + 1]] : [])));
+const removeRows = new Set(args.flatMap((a, i) => (a === '--remove-row' ? [String(args[i + 1]).toUpperCase()] : [])));
 const plan = JSON.parse(readFileSync(opt('plan'), 'utf8'));
 const content = opt('content', 'content');
 const dry = args.includes('--dry-run');
@@ -68,17 +70,18 @@ const daSheet = await daGet('/lounge-index.json');
 const daRows = daSheet ? (JSON.parse(daSheet).data || []) : [];
 const key = (r) => `${r.propertycode}|${r.url}`;
 const localKeys = new Set(local.data.map(key));
-const lost = daRows.filter((r) => !localKeys.has(key(r)));
+const lost = daRows.filter((r) => !localKeys.has(key(r)) && !removeRows.has(r.propertycode));
+const removed = daRows.filter((r) => !localKeys.has(key(r)) && removeRows.has(r.propertycode));
 if (lost.length) {
   report.push(`/lounge-index.json: NOT uploaded: DA has ${lost.length} row(s) the workspace sheet lacks (${lost.map(key).join(', ')}); merge them first`);
-} else if (daRows.length === local.data.length) {
+} else if (daRows.length === local.data.length && !removed.length) {
   report.push(`/lounge-index.json: same rows in DA${preview ? `, preview ${await previewOf('/lounge-index.json')}` : ''}`);
 } else if (dry) {
-  report.push(`/lounge-index.json: would upload (${local.data.length} rows; DA has ${daRows.length})`);
+  report.push(`/lounge-index.json: would upload (${local.data.length} rows; DA has ${daRows.length}${removed.length ? `; takes out ${removed.map(key).join(', ')}` : ''})`);
 } else {
   const status = await daPut('/lounge-index.json', JSON.stringify(local), 'application/json');
   const back = JSON.parse(await daGet('/lounge-index.json') || '{}').data || [];
-  report.push(`/lounge-index.json: uploaded ${status}, ${back.length} rows read back${preview ? `, preview ${await previewOf('/lounge-index.json')}` : ''}`);
+  report.push(`/lounge-index.json: uploaded ${status}, ${back.length} rows read back${removed.length ? ` (took out ${removed.map((r) => r.propertycode).join(', ')})` : ''}${preview ? `, preview ${await previewOf('/lounge-index.json')}` : ''}`);
 }
 /* eslint-enable no-await-in-loop */
 console.log(`${dry ? 'DRY RUN (nothing written)\n' : ''}${report.join('\n')}`);

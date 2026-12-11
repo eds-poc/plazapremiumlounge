@@ -107,7 +107,7 @@ ok.forEach((l) => {
     conflicts.push(`${l.code} ${url} (sheet has ${byCode ? `${byCode.propertycode} ${byCode.url}` : `${byUrl.propertycode} ${byUrl.url}`})`);
     return;
   }
-  if (!byCode) index.data.push({ propertycode: l.code, url, title: l.title, 'live-url': `https://www.plazapremiumlounge.com${l.live}` });
+  if (!byCode) index.data.push({ propertycode: l.code, url, title: l.title, 'live-url': l.live ? `https://www.plazapremiumlounge.com${l.live}` : '' });
 });
 index.total = index.data.length;
 index.limit = index.data.length;

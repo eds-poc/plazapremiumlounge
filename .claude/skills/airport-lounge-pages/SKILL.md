@@ -33,7 +33,20 @@ airport is Hong Kong International Airport; follow it exactly.
   live slugs (lower-cased), never invented. Live:
   `/en-uk/find/china-regions/Hong-Kong/Hong-Kong/Hong-Kong-International-Airport/departures-near-gate-sixty`
   → `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-sixty`.
-- **No pass pages** (`…/plaza-premium-lounge-pass`): skipped (the user's choice).
+- **No pass pages, ever** (`…/plaza-premium-lounge-pass`: the user's choice, confirmed twice).
+  The pass card on a listing links to the lounge template page (`/{lang}/find/lounge`), which
+  shows the passes.
+- **Which lounges get a page:** by default the live lounge pages of the sitemap. **When the user
+  asks for every lounge on a listing page** (as for Hong Kong: "all lounges coming in the Hong
+  Kong page"), add:
+  - `--live <path>`: live lounge pages the sitemap doesn't list yet. Look at the live airport
+    page's View links: live adds pages, e.g. `advance-booking-departures-near-gate-one`;
+  - `--include-unlisted`: a page for each stage lounge with no live page at all. Its page name is
+    the lounge's name, then the location words the name doesn't have
+    (`plaza-premium-lounge-arrivals-terminal-2`); its Title is "Name (Location)", and its
+    Description the same (as live's `plaza-premium-first-near-gate-35-departures`).
+  - A station's lounges (e.g. West Kowloon, `iata-code HKKW`) go under the station's own
+    listing page: resolve the station like an airport.
 - **Metadata:**
   - **Airport page:** Title and Description from the live airport page (its `<title>` without
     " | Plaza Premium Lounge"), Robots as live (`noindex, follow`).
@@ -92,8 +105,9 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    - It writes `.work/airport-pages/<key>/plan.json` and prints the matches and QUESTIONS. A
      live page that couldn't be fetched is a question: run it again (the cache keeps the others),
      then ask.
-   - It also lists the stage lounges that have no live page: their cards link to the template
-     (just report them).
+   - It also lists the stage lounges that have no live page: their cards link to the template.
+     Report them, or (when the user wants every lounge) run again with `--include-unlisted`
+     (and `--live …`, see Rules).
 3. **Answer the questions** with the user, then run `resolve.mjs` again with the answers until it
    prints "no questions".
 4. **Build into the workspace:**
@@ -128,7 +142,8 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    - New pages are uploaded; pages already in Document Authoring and the same are left; a
      different one is **not** uploaded (someone may have edited it): show the user, and only
      with their agreement run again with `--replace <path>`.
-   - The sheet is uploaded only if no row in Document Authoring would be lost.
+   - The sheet is uploaded only if no row in Document Authoring would be lost; a row the user
+     agreed to take out (e.g. a page removed) is passed with `--remove-row <propertycode>`.
    - It reads each page back. Never publish.
 
 ## Several airports

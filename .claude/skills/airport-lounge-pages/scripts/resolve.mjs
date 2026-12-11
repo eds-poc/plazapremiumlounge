@@ -4,6 +4,9 @@
 // listed in `questions` (nothing is guessed).
 // Usage: node resolve.mjs --worklist worklist.json --airport <key | EDS path> [--work .work/airport-pages]
 //   [--city-code HKHKG] [--iata HKG] [--code <lounge-slug>=PRPRTY816 …]   (answers to its questions)
+//   [--live <live lounge page path or URL> …]   (live lounge pages the sitemap doesn't list yet)
+//   [--include-unlisted]   (a page for every stage lounge of the airport with no live page: its
+//                           name and location as the page name, title and description)
 import {
   existsSync, mkdirSync, readFileSync, writeFileSync,
 } from 'node:fs';
@@ -25,6 +28,16 @@ if (!group) {
   console.error(`No airport "${want}" in the worklist (use its key, e.g. hong-kong-international-airport, or its EDS path).`);
   process.exit(1);
 }
+// live lounge pages the sitemap doesn't list yet (live has added pages since)
+all('live').forEach((value) => {
+  const live = decodeURIComponent(value.replace(/^https?:\/\/[^/]+/, '').split('?')[0]).replace(/\/+$/, '');
+  const name = slug(live.split('/').pop());
+  if (group.lounges.some((l) => l.slug === name)) return;
+  group.lounges.push({
+    live, slug: name, eds: `${group.eds}/${name}`, liveSlugValid: live.split('/').pop() === name, pass: /lounge-pass$/i.test(name), added: true,
+  });
+});
+const includeUnlisted = args.includes('--include-unlisted');
 const work = join(opt('work', '.work/airport-pages'), group.key);
 mkdirSync(join(work, 'live'), { recursive: true });
 const questions = [];
@@ -92,7 +105,8 @@ const answers = Object.fromEntries(all('code').map((pair) => pair.split('=')));
 const lounges = [];
 for (const l of group.lounges) {
   if (l.pass) {
-    lounges.push({ ...l, status: 'skipped', reason: 'a pass page (no pass pages, as agreed)' });
+    // (no pass pages: the user's choice; the pass card links to the lounge template page)
+    lounges.push({ ...l, status: 'skipped', reason: 'a pass page (no pass pages: the user\'s choice)' });
     continue;
   }
   const html = capture(l.live, l.slug);
@@ -124,6 +138,26 @@ for (const l of group.lounges) {
 const byCode = {};
 lounges.filter((l) => l.code).forEach((l) => { (byCode[l.code] ||= []).push(l.slug); });
 Object.entries(byCode).filter(([, s]) => s.length > 1).forEach(([code, s]) => ask({ type: 'duplicate-code', text: `${code} matched ${s.join(' and ')}: which page is it? Pass --code for each.` }));
+// stage lounges with no live page: with --include-unlisted, a page each, named after the lounge
+// in the service (its name, then the location words its name doesn't already have)
+const used = new Set(lounges.map((l) => l.slug));
+const unlisted = apiLounges.filter((p) => !byCode[p.propertyCode]);
+if (includeUnlisted) {
+  unlisted.forEach((p) => {
+    const name = (p.propertyDisplayName || '').trim();
+    const place = (p.shortLocation || '').trim();
+    const nameWords = new Set(slug(name).split('-'));
+    const extra = slug(place).split('-').filter((w) => w && !nameWords.has(w)).join('-');
+    let pageName = [slug(name), extra].filter(Boolean).join('-');
+    if (!pageName || used.has(pageName)) pageName = [pageName, slug(p.propertyCode)].filter(Boolean).join('-');
+    used.add(pageName);
+    const title = place ? `${name} (${place})` : name;
+    lounges.push({
+      live: '', slug: pageName, eds: `${group.eds}/${pageName}`, code: p.propertyCode, title, description: title, status: 'ok', how: 'built from the service (no live page)', unlisted: true,
+    });
+    byCode[p.propertyCode] = [pageName];
+  });
+}
 const unpaged = apiLounges.filter((p) => !byCode[p.propertyCode]).map((p) => `${p.propertyCode} ${(p.propertyDisplayName || '').trim()} (${(p.shortLocation || '').trim()})`);
 
 const airportHead = airportHtml ? headOf(airportHtml) : { title: '', description: '', robots: '' };
