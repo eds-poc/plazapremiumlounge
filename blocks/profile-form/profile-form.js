@@ -1,10 +1,14 @@
 import {
-  buildForm, fieldElement, findCountryByName, getCountries,
+  buildForm, fieldElement, findCountryByName, getCountries, showSuccessDialog,
 } from '../../scripts/forms.js';
 import apiUrl from '../../scripts/endpoints.js';
 import { authHeaders, logout } from '../../scripts/auth.js';
 import { getLanguage, translate } from '../../scripts/i18n.js';
 import { hideLoader, showLoader } from '../../scripts/scripts.js';
+import { trackAllError } from '../../scripts/gtag-datalayer.js';
+
+// the UpdateProfile API's channel for this site
+const CHANNEL = 'ppl';
 
 /*
  * The profile form's fields, each keyed by its GetProfile name. The authoring gives each field's
@@ -127,10 +131,74 @@ function fill(form, profile, details) {
 }
 
 /**
+ * The UpdateProfile API's body (ppg-app UpdateProfile): the email (userName, not editable), the
+ * title, the newsletter choice, the phone code's digits as a number ("+971" is 971), the number,
+ * the country of residence and nationality as their ids (null without one), the age range (null
+ * without one), the site's channel, and isAgree / isGDPR false.
+ * @param {object} values The form's values (collectValues)
+ * @returns {object}
+ */
+function payload(values) {
+  const text = (value) => (value === undefined || value === null ? '' : String(value).trim());
+  const id = (value) => (text(value) && Number.isFinite(Number(value)) ? Number(value) : null);
+  const code = text(values.countryPhoneCode).replace(/\D/g, '');
+  return {
+    userName: text(values.userName),
+    salutation: text(values.salutation),
+    isReceivePromotion: values.isReceivePromotion === true,
+    isAgree: false,
+    isGDPR: false,
+    countryPhoneCode: code ? Number(code) : null,
+    phone: text(values.phone),
+    channel: CHANNEL,
+    countryOfResidence: id(values.countryOfResidence),
+    ageRange: text(values.ageRange) || null,
+    nationality: id(values.nationality),
+  };
+}
+
+/**
+ * Saves the profile (UpdateProfile, with the login token). A refused token (401) logs out and goes
+ * home. Resolves with the message for the top of the form: '' when saved (the block shows its own
+ * message), else the API's refusal (as GA4's all_error too), the authored error or the site's.
+ * @param {object} values The form's values
+ * @param {string} errorText The authored `error` text, if any
+ * @returns {Promise<{saved: boolean, message: string}>}
+ */
+async function saveProfile(values, errorText) {
+  const res = await fetch(apiUrl('updateProfile'), {
+    method: 'POST',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload(values)),
+  });
+  if (res.status === 401) {
+    logout();
+    return { saved: false, message: '' };
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    // an empty or non-JSON answer
+  }
+  // the ppg-app APIs' refusal: { error: { code, message, details: { downstreamMessage } } }
+  const refusal = data?.error && typeof data.error === 'object' ? data.error : null;
+  if (!res.ok || refusal || data?.success === false || Number(data?.serviceResponseCode) >= 400) {
+    const message = refusal?.details?.downstreamMessage || refusal?.message
+      || data?.serviceResponseMsg || data?.message || errorText || translate('profileSaveError');
+    trackAllError(message, refusal?.details?.downstreamCode || refusal?.code || data?.errorCode || '');
+    return { saved: false, message };
+  }
+  return { saved: true, message: '' };
+}
+
+/**
  * Decorates the Profile Form block: the member's profile form (the source Update Profile page),
  * filled from GetProfile with the logged-in token. Two boxes side by side (the one-cell rows before
  * the first field and before Contact Number are their titles), the membership number and points as
- * text, the newsletter checkbox and Save below. Save stays disabled until an update API exists.
+ * text, the newsletter checkbox and Save below. Save sends the profile to UpdateProfile (see
+ * saveProfile); the form keeps its values, and the `success` row (else the site's text) shows in a
+ * "Thank you!" dialog.
  * @param {Element} block The Profile Form block element
  */
 export default function decorate(block) {
@@ -138,10 +206,30 @@ export default function decorate(block) {
   const detailRows = [...block.children]
     .filter((row) => DETAILS[row.children[0]?.textContent.trim()]);
   detailRows.forEach((row) => row.remove());
+  // the authored success and error texts (rows success | text, error | text), if any
+  const authored = (name) => [...block.children]
+    .find((row) => row.children[0]?.textContent.trim() === name)?.children[1]?.textContent.trim() || '';
+  const successText = authored('success');
+  const errorText = authored('error');
+
+  const message = document.createElement('p');
+  message.className = 'profile-message';
+  message.setAttribute('role', 'status');
 
   const { form } = buildForm(block, {
     fields: FIELDS,
     submit: { classes: ['primary'] },
+    // Save: the profile to UpdateProfile; a refusal's message shows at the top of the form
+    // saved: the form keeps its values and a "Thank you!" dialog shows the message, as the source's
+    onSubmit: async (values, sent) => {
+      message.hidden = true;
+      const { saved, message: refusal } = await saveProfile(values, errorText);
+      if (saved) {
+        const text = document.createTextNode(successText || translate('profileSaved'));
+        showSuccessDialog(sent, [text], { title: translate('profileSavedTitle') });
+      }
+      return refusal;
+    },
   });
 
   const [basic, optional] = form.querySelectorAll(':scope > .form-column');
@@ -189,16 +277,7 @@ export default function decorate(block) {
   const promotion = fieldElement(form, 'isReceivePromotion');
   const submit = form.querySelector('.form-submit');
   form.append(...[promotion, submit].filter(Boolean));
-  // nothing is sent until the update API exists
-  const save = submit?.querySelector('button');
-  if (save) {
-    save.disabled = true;
-    save.setAttribute('aria-disabled', 'true');
-  }
 
-  const message = document.createElement('p');
-  message.className = 'profile-message';
-  message.setAttribute('role', 'status');
   block.replaceChildren(message, form);
 
   const load = () => {
