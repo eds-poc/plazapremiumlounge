@@ -43,7 +43,21 @@ async function open(width, path, { index = true } = {}) {
     return r.fulfill({ response: resp, body: await resp.text(), headers: { ...resp.headers(), 'content-type': 'text/html' } });
   });
   await page.goto(`${HOST}${path}`, { waitUntil: 'load', timeout: 60000 });
-  await page.waitForFunction(() => document.querySelector('.property-detail h1, .property-detail .property-detail-message, .property-list .property-list-cards, .property-list .property-list-message'), null, { timeout: 60000 });
+  // (a lounge's name or message, or the listing's cards or message, has text)
+  await page.waitForFunction(() => [...document.querySelectorAll('.property-detail h1, .property-detail .property-detail-message, .property-list .property-list-cards, .property-list .property-list-message')]
+    .some((n) => n.textContent.trim()), null, { timeout: 60000 });
+  // the stage property service sometimes takes 12–40 s (the listing gives up after 8 s): its own
+  // Try again, up to twice, as a visitor would
+  for (let i = 0; i < 2; i += 1) {
+    const retry = page.locator('.property-list .property-list-message button');
+    // eslint-disable-next-line no-await-in-loop
+    if (!await retry.count()) break;
+    // eslint-disable-next-line no-await-in-loop
+    await retry.first().click();
+    // eslint-disable-next-line no-await-in-loop
+    // (the cards, else the next message after the service's 8 s)
+    await page.waitForSelector('.property-list .property-list-cards', { timeout: 45000 }).catch(() => {});
+  }
   await page.waitForTimeout(1500);
   return page;
 }

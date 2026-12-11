@@ -1,13 +1,13 @@
 /*
  * The lounge index: one sheet for the site, `/lounge-index` (read as `/lounge-index.json`), with
- * each lounge's own page: `propertycode` (e.g. PRPRTY816) and `url` (its page, e.g.
- * /en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/
- * departures-near-gate-one; a full address works too, only its path is used). Other columns are
- * notes for authors and aren't read.
+ * each lounge's own page: `propertycode` (e.g. PRPRTY816) and `url`, its page's path without a
+ * language folder (e.g. /finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/
+ * departures-near-gate-one). Other columns are notes for authors and aren't read.
  *
- * The URLs are written for one language folder (e.g. /en-uk/…); every language uses the same page
- * path in its own folder (the lounge pages have the same slugs in every language), so on a
- * /pt-br/ page the lounge links to /pt-br/finds/….
+ * Every language uses that path in its own folder (the lounge pages have the same names in every
+ * language): on an /en-uk/ page the lounge links to /en-uk/finds/…, on a /pt-br/ page to
+ * /pt-br/finds/…. (A path written with a language folder, or a full address, works too: its
+ * folder is replaced by the page's own.)
  *
  * Read once a page, on first use. A sheet that's missing or can't be read gives an empty index (the
  * lounges then link to the lounge template page).

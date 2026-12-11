@@ -21,8 +21,9 @@ answers (`fixtures/`), with a Lounge service added for the switch; the cart is r
 `node lounge-pages.test.mjs [width]`: lounges' own pages and the lounge index (17 checks a width,
 at 1440 and 375). The workspace's pages (`content/en-uk/finds/…/hong-kong-international-airport/*`)
 and index (`content/lounge-index.json`) are served at their real addresses; the services are the
-stage's own. The stage property service sometimes takes 12–40 s (its listing then shows "We
-couldn't load the lounges" after 8 s, and the listing checks fail): run again.
+stage's own. The stage property service sometimes takes 12–60 s for a request (the listing gives
+up after 8 s: "We couldn't load the lounges"), so the test presses the listing's Try again, up to
+twice, as a visitor would.
 - Live's address on the Gate 1 page (`?propertycode=PRPRTY816&currency=MYR&adult=1&children=1&
   date=…&time=1800`): the lounge, 1 adult + 1 child, the date and time, MYR to the services; the
   authored title and description; the canonical without the choices; + adult writes `adult=2`.

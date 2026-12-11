@@ -69,11 +69,13 @@ index**, else to the lounge template page of the page's language folder (`/en-uk
 with the lounge's details added.
 
 - **The lounge index:** one sheet for the site, `/lounge-index` (read as `/lounge-index.json`),
-  one row a lounge: `propertycode` (e.g. `PRPRTY816`) and `url` (its page, e.g.
-  `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`;
-  a full address works too). Other columns (e.g. `title`, `live-url`) are notes and aren't read.
-- **Every language** uses the same page path in its own folder: on a `/pt-br/` page, that lounge
-  links to `/pt-br/finds/…/departures-near-gate-one`.
+  one row a lounge: `propertycode` (e.g. `PRPRTY816`) and `url`, its page's path **without a
+  language folder** (e.g.
+  `/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`).
+  Other columns (e.g. `title`, `live-url`) are notes and aren't read.
+- **Every language** adds its own folder: on an `/en-uk/` page that lounge links to
+  `/en-uk/finds/…/departures-near-gate-one`, on a `/pt-br/` page to `/pt-br/finds/…`. (A path
+  written with a language folder works too: the page's own folder replaces it.)
 - A lounge not in the sheet (or the sheet missing) links to the template page.
 
 The details added:
