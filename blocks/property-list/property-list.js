@@ -7,6 +7,7 @@ import {
 } from '../../scripts/gtag-datalayer.js';
 import apiUrl from '../../scripts/endpoints.js';
 import { getLanguage, translate } from '../../scripts/i18n.js';
+import { readLoungeIndex } from '../../scripts/lounge-index.js';
 import {
   buildPropertyCard, loadPropertyCardStyles, readSignupButton, readViewButton,
 } from '../../scripts/property-card.js';
@@ -608,10 +609,13 @@ export default async function decorate(block) {
       : '';
     if (/^[A-Z0-9]+$/.test(airport)) url.searchParams.set('iataCode', airport);
     url.searchParams.set('languageCode', getApiLanguage());
+    // the lounges' own pages (the lounge index), for the View now links, read meanwhile
+    const pages = settings.view ? readLoungeIndex() : null;
     let items;
     let count;
     try {
       ({ items, count } = await fetchProperties(url.href));
+      if (pages) settings.view.pages = (await pages).byCode;
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('property-list: could not load', url.href, error);

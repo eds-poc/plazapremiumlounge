@@ -73,13 +73,16 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 
 ## Lounge page links
 
-The **View now** button and the lounge's name link to the authored lounge page (see
-[Property Detail](../property-detail/README.md)) with the lounge's details added:
+The **View now** button and the lounge's name link to the lounge's **own page** when the lounge
+index lists one (`/en-uk/lounge-index`, see
+[Property Detail](../property-detail/README.md#a-lounges-own-page)), else to the authored lounge
+page (the template), with the lounge's details added:
 
 | Parameter | Value | When |
 | --- | --- | --- |
 | `propertycode` | The lounge's code from the service, e.g. `PRPRTY814` | Always. A lounge without a valid code gets no button and no name link |
 | `currency` | The currency of the lounge's prices, e.g. `HKD`; else the listing page's own `currency` | When known (the lounge page uses USD otherwise) |
+| `adult`, `children` | Copied from the listing page's own address (counts, e.g. the home page search's `adult=2&children=1`) | Only when the listing address has them; otherwise the lounge page starts at 1 adult |
 | `date`, `time` | Copied from the listing page's own address (`YYYY-MM-DD`, `HHmm`) | Only when the listing address has valid ones; otherwise the lounge page picks today and the next half hour at the lounge |
 
 For example, on `/en-uk/find/china-regions/hong-kong/hong-kong?date=2026-10-21&time=1600`, the Gate
