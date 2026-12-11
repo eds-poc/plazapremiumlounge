@@ -13,11 +13,27 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 | Property List | |
 | --- | --- |
 | city-code | HKHKG |
+| iata-code | HKG |
 | view-button | [View now](/en-uk/find/lounge) |
 | signup-button | [Join here](https://www.plazapremiumlounge.com/en-uk/sign-up?pid=plp) |
 
 - **city-code** (required): the code the properties service uses for the city, e.g. `HKHKG`
   (Hong Kong) or `SGSIN` (Singapore). Capitals don't matter.
+- **iata-code** (optional): makes the block an **airport listing** (one airport's page, e.g.
+  `/en-uk/find/china-regions/hong-kong/hong-kong/hong-kong-international-airport`). The code of
+  one airport or station in that city, e.g. `HKG` (Hong Kong International Airport) or `HKKW`
+  (the West Kowloon rail station). Capitals don't matter. Keep the city's `city-code`: the
+  service needs it.
+  - Only that airport's lounges are shown, then the city's passes, as the source's airport pages
+    (e.g. Hong Kong International Airport: its lounges, then Plaza Premium Lounge Pass). The
+    Airport / Rail Station filter isn't shown (there's one); Service Type and Features stay.
+  - The block asks the service for the whole city and keeps that airport's lounges itself: the
+    service's answer for one airport (`iataCode`) leaves the city's passes out.
+  - An airport in the page address (`?airport=…`) doesn't change it.
+  - A code with no lounge in the city shows "No lounges found." (the preview site says which
+    code). A value that isn't a code (letters and digits only) is ignored, so the whole city
+    shows (the preview site's browser console says so).
+  - **Leave the row out** for a city page: the whole city, as before.
 - **view-button** (optional): the button on each card that opens the lounge's page.
   - **A link** (recommended): its text is the button label, its address the lounge page, e.g.
     `[View now](/en-uk/find/lounge)` (`/pt-br/find/lounge` on a pt-br page). Each card adds its
@@ -48,7 +64,7 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 | What | From |
 | --- | --- |
 | The service address | Code, not content: `scripts/endpoints.js` keeps the API domain (the same for preview and live) and the `properties` endpoint path |
-| What's asked for | The block's `cityCode`; the airport chosen in the page address (`?airport=KUL`) as `iataCode`, on the first list on a page and when one airport is chosen; the `languageCode` (below) |
+| What's asked for | The block's `cityCode`; on a city page, the airport chosen in the page address (`?airport=KUL`) as `iataCode`, on the first list on a page and when one airport is chosen (the service then answers that airport's lounges only, without the passes); the `languageCode` (below). An airport page (`iata-code`) asks for the whole city and keeps that airport's lounges and the city's passes itself |
 | The language of the data | The page's language folder: `/en-uk/` → `en`; `/zh-cn/`, `/zh-hk/`, `/pt-br/`, `/ja-jp/` → the same code. Pages outside a language folder: `en`. Page metadata `language-code` overrides it |
 | Interface text ("Filters", "+5 more", messages) | The site's translations, by page language |
 | The cards (their parts and look) | Code: `scripts/property-card.js` and `styles/property-card.css` |
