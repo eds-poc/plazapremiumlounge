@@ -1,7 +1,8 @@
 // Lounges' own pages (e.g. /en-uk/finds/…/hong-kong-international-airport/departures-near-gate-one)
-// and the lounge index (/en-uk/lounge-index.json): the Property Detail block's address (propertycode,
-// currency, adult, children, date, time), the code from the index when the address has none, the
-// page head, and the Property List cards' View now links to these pages. The pages and the index are
+// and the lounge index (one sheet, /lounge-index.json: propertycode, url): the Property Detail
+// block's address (propertycode, currency, adult, children, date, time), the code from the index
+// when the address has none, the page head, and the Property List cards' View links to these pages
+// (no authored view-button row: the site's label, the index's page, else the template). The pages and the index are
 // the workspace's (content/…), served at their real addresses; the services are the stage's own.
 // Usage: node lounge-pages.test.mjs [width]
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { PW, UA } from '../booking-widget/harness.mjs';
 const { chromium } = await import(PW);
 const HOST = process.env.BW_HOST || 'http://localhost:3000';
 const CONTENT = new URL('../../content/', import.meta.url);
-const INDEX = readFileSync(new URL('en-uk/lounge-index.json', CONTENT), 'utf8');
+const INDEX = readFileSync(new URL('lounge-index.json', CONTENT), 'utf8');
 const AIRPORT = '/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport';
 const GATE1 = `${AIRPORT}/departures-near-gate-one`;
 const widths = process.argv[2] ? [Number(process.argv[2])] : [1440, 375];
@@ -32,7 +33,7 @@ async function open(width, path, { index = true } = {}) {
     if (/GetServices/.test(r.url()) && r.method() === 'POST') page.services.push(JSON.parse(r.postData() || '{}'));
   });
   await page.route(THIRD, (r) => r.abort());
-  await page.route(/\/en-uk\/lounge-index\.json/, (r) => (index
+  await page.route((url) => url.pathname === '/lounge-index.json', (r) => (index
     ? r.fulfill({ status: 200, contentType: 'application/json', body: INDEX })
     : r.fulfill({ status: 404, body: '' })));
   // the workspace's lounge pages at their real addresses (the local preview serves them at /content/)
@@ -113,16 +114,26 @@ for (const width of widths) {
   check(`${width} template: no guests in the address unless chosen`, !param(s.search, 'adult') && !param(s.search, 'children'), s.search);
   await page.close();
 
-  // 6. the airport listing's View now links: a lounge with its own page → that page, with the
+  // 6. the airport listing's View links: a lounge with its own page → that page, with the
   // listing's choices; one without → the template page
   page = await open(width, `${AIRPORT}?adult=2&children=1&date=${DAY}&time=1730`);
   const links = await page.evaluate(() => [...document.querySelectorAll('.property-list-cards > li')]
     .map((li) => li.querySelector('a[href*="propertycode"]')?.getAttribute('href') || ''));
+  const labels = await page.evaluate(() => [...document.querySelectorAll('.property-list-cards > li a.button')].map((x) => x.textContent.trim()));
+  check(`${width} airport page: every card has a View button (the site's label, no authored row)`, labels.length === links.length && links.length > 0 && labels.every((l) => l === 'View') && links.every(Boolean), JSON.stringify([labels.length, links.length, [...new Set(labels)]]));
   const own = links.find((h) => h.includes('PRPRTY816')) || '';
   const other = links.find((h) => h.includes('PRPRTY1318')) || '';
   check(`${width} airport page: Gate 1's card → its own page, with currency, adult, children, date and time`, own === `${GATE1}?propertycode=PRPRTY816&currency=HKD&adult=2&children=1&date=${DAY}&time=1730`, own);
   check(`${width} airport page: a lounge without a page (PRPRTY1318) → the template page, with the same choices`, other.startsWith('/en-uk/find/lounge?propertycode=PRPRTY1318&') && other.includes('adult=2&children=1'), other);
   check(`${width} airport page: all 5 HKG lounges with pages link to them`, ['PRPRTY813', 'PRPRTY814', 'PRPRTY815', 'PRPRTY816', 'PRPRTY817'].every((code) => links.some((h) => h.startsWith(`${AIRPORT}/`) && h.includes(`propertycode=${code}&`))), JSON.stringify(links));
+  await page.close();
+
+  // 7. another language: the same sheet gives the lounge's page in its own folder (pt-br: "Ver")
+  page = await open(width, '/pt-br/find/china-regions/hong-kong/hong-kong');
+  const pt = await page.evaluate(() => [...document.querySelectorAll('.property-list-cards > li')]
+    .map((li) => [li.querySelector('a.button')?.textContent.trim(), li.querySelector('a.button')?.getAttribute('href') || '']));
+  const ptGate1 = pt.find(([, h]) => h.includes('PRPRTY816'))?.[1] || '';
+  check(`${width} pt-br city page: "Ver", Gate 1 → /pt-br/finds/…/departures-near-gate-one`, pt.length > 0 && pt.every(([l]) => l === 'Ver') && ptGate1.startsWith(`${AIRPORT.replace('/en-uk/', '/pt-br/')}/departures-near-gate-one?propertycode=PRPRTY816`), JSON.stringify([pt.length, ptGate1]));
   await page.close();
   /* eslint-enable no-await-in-loop */
 }

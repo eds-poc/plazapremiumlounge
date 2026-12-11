@@ -89,13 +89,13 @@ pages (e.g. Plaza Premium Lounge Pass, Hong Kong):
 - **Its lounge:** the address's `propertycode`, as on the template page (the listing cards add
   it). Opened without one (e.g. from a search engine), the page takes the code the **lounge
   index** gives its path, and writes it first into the address.
-- **The lounge index:** a sheet in the language folder, `/en-uk/lounge-index` (read as
-  `/en-uk/lounge-index.json`), one row a page: `path` (the page, e.g.
-  `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`)
-  and `property-code` (e.g. `PRPRTY816`); other columns (e.g. `title`, `live-url`) are notes.
-  The [Property List](../property-list/README.md) cards use it to link each lounge to its own
-  page. A lounge not in the sheet links to the template page. A page not in it, opened without a
-  code: "This lounge isn't available.".
+- **The lounge index:** one sheet for the site, `/lounge-index` (read as `/lounge-index.json`),
+  one row a lounge: `propertycode` (e.g. `PRPRTY816`) and `url` (its page, e.g.
+  `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`;
+  every language uses the same path in its own folder); other columns (e.g. `title`, `live-url`)
+  are notes. The [Property List](../property-list/README.md#lounge-page-links) cards use it to
+  link each lounge to its own page. A lounge not in the sheet links to the template page. A page
+  not in it, opened without a code: "This lounge isn't available.".
 
 ## The page address
 

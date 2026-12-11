@@ -18,10 +18,11 @@ answers (`fixtures/`), with a Lounge service added for the switch; the cart is r
   {n}" in the amber callout at the top of the form (its look checked), the count kept; − , Rooms or
   Get Price take it away; Lounge at its own limit says nothing.
 
-`node lounge-pages.test.mjs [width]`: lounges' own pages and the lounge index (15 checks a width,
+`node lounge-pages.test.mjs [width]`: lounges' own pages and the lounge index (17 checks a width,
 at 1440 and 375). The workspace's pages (`content/en-uk/finds/…/hong-kong-international-airport/*`)
-and index (`content/en-uk/lounge-index.json`) are served at their real addresses; the services are
-the stage's own.
+and index (`content/lounge-index.json`) are served at their real addresses; the services are the
+stage's own. The stage property service sometimes takes 12–40 s (its listing then shows "We
+couldn't load the lounges" after 8 s, and the listing checks fail): run again.
 - Live's address on the Gate 1 page (`?propertycode=PRPRTY816&currency=MYR&adult=1&children=1&
   date=…&time=1800`): the lounge, 1 adult + 1 child, the date and time, MYR to the services; the
   authored title and description; the canonical without the choices; + adult writes `adult=2`.
@@ -29,5 +30,7 @@ the stage's own.
 - No `propertycode`: the index's code, put first in the address (Gate 1, Plaza Premium First).
 - No code and no index: "This lounge isn't available.".
 - The template page: as before (the lounge's title, the canonical with the code, 1 + 0 guests).
-- The finds airport page's View now: the 5 HKG lounges link to their own pages with the listing's
-  currency, adult, children, date and time; a lounge without a page links to the template.
+- The finds airport page's View buttons (no authored row; "View" on every card): the 5 HKG lounges
+  link to their own pages with the listing's currency, adult, children, date and time; a lounge
+  without a page links to the template.
+- The pt-br Hong Kong city page: "Ver", and Gate 1 links to `/pt-br/finds/…/departures-near-gate-one`.

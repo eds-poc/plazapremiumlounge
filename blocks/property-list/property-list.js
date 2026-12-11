@@ -9,10 +9,10 @@ import apiUrl from '../../scripts/endpoints.js';
 import { getLanguage, translate } from '../../scripts/i18n.js';
 import { readLoungeIndex } from '../../scripts/lounge-index.js';
 import {
-  buildPropertyCard, loadPropertyCardStyles, readSignupButton, readViewButton,
+  buildPropertyCard, loadPropertyCardStyles, readListingParams, readSignupButton,
 } from '../../scripts/property-card.js';
 import {
-  el, fetchJson, getApiLanguage, isPreview, readProperty, setLoading, toKey,
+  el, fetchJson, getApiLanguage, isPreview, propertyDetailPath, readProperty, setLoading, toKey,
 } from '../../scripts/properties.js';
 import { toUtcDateTime } from '../../scripts/utility.js';
 
@@ -498,17 +498,29 @@ function showMessage(results, text, retry, hint) {
 }
 
 /**
- * The authored settings: rows of name | value, `city-code` (e.g. HKHKG), `view-button` (a link,
- * e.g. [View now](/en-uk/find/lounge), or plain text) and `signup-button` (a link, e.g.
- * [Join here](…)); names ignore capitals and spaces. A table with a single value is read as the
- * city code.
+ * The cards' View button (and name link): the site's label (View, as the source), to the lounge's
+ * own page from the lounge index (see scripts/lounge-index.js; `index` is set once it's read), else
+ * the lounge template page, with the listing's own choices (readListingParams).
+ * @returns {{label: string, base: string, params: Object<string, string>, index: Object|null}}
+ */
+function readView() {
+  return {
+    label: translate('propertyView'), base: propertyDetailPath(), params: readListingParams(), index: null,
+  };
+}
+
+/**
+ * The authored settings: rows of name | value, `city-code` (e.g. HKHKG), `iata-code` (e.g. HKG)
+ * and `signup-button` (a link, e.g. [Join here](…)); names ignore capitals and spaces. A table
+ * with a single value is read as the city code. Every card has a View button (see readView); a
+ * `view-button` row, from before, is ignored.
  * @param {HTMLElement} block
  * @returns {{city: string, view: Object|null, signup: {href: string, label: string}|null}}
  */
 function readSettings(block) {
   const rows = [...block.children].map((row) => [...row.children]);
   const settings = {
-    city: '', iata: '', view: null, signup: null,
+    city: '', iata: '', view: readView(), signup: null,
   };
   const pairs = rows.filter((cells) => cells.length >= 2);
   if (!pairs.length) {
@@ -525,7 +537,6 @@ function readSettings(block) {
       // eslint-disable-next-line no-console
       else if (code && isPreview()) console.warn(`property-list: iata-code "${code}" is not a code (letters and digits only); the whole city is shown`);
     }
-    if (key === 'view-button') settings.view = readViewButton(value, 'property-list');
     if (key === 'signup-button') settings.signup = readSignupButton(value);
   });
   return settings;
@@ -609,13 +620,13 @@ export default async function decorate(block) {
       : '';
     if (/^[A-Z0-9]+$/.test(airport)) url.searchParams.set('iataCode', airport);
     url.searchParams.set('languageCode', getApiLanguage());
-    // the lounges' own pages (the lounge index), for the View now links, read meanwhile
-    const pages = settings.view ? readLoungeIndex() : null;
+    // the lounges' own pages (the lounge index), for the View links, read meanwhile
+    const pages = readLoungeIndex();
     let items;
     let count;
     try {
       ({ items, count } = await fetchProperties(url.href));
-      if (pages) settings.view.pages = (await pages).byCode;
+      settings.view.index = await pages;
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('property-list: could not load', url.href, error);
