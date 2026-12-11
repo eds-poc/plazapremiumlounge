@@ -16,6 +16,7 @@ import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 import {
   forgetCart, getCart, getCartId, saveCart,
 } from './cart-state.js';
+import { getToken } from './utility.js';
 
 // the service answers in about 1-3s
 const CART_TIMEOUT_MS = 20000;
@@ -49,10 +50,11 @@ function apiLanguage() {
 
 /**
  * Fetches the cart service's JSON (a POST with `body`, or `method` with it: PUT; or `method`
- * alone, e.g. DELETE), giving up after
- * the timeout. A failure (HTTP, network, not JSON, or the service's error object: `{ errorCode,
- * message }`, or nested as `{ error: { … } }`) rejects with an Error carrying `status` and the
- * service's error as `service`.
+ * alone, e.g. DELETE), giving up after the timeout. Every call carries the login token (see
+ * getToken), when there's one, as `Authorization: Bearer <jwt>` (a guest's goes without it). A
+ * failure (HTTP, network, not JSON, or the service's error object: `{ errorCode, message }`, or
+ * nested as `{ error: { … } }`) rejects with an Error carrying `status` and the service's error as
+ * `service`.
  * @param {URL} url
  * @param {Object} [body]
  * @param {string} [method]
@@ -65,9 +67,13 @@ async function fetchJson(url, body, method) {
     const resp = await fetch(url, {
       signal: controller.signal,
       ...(method && { method }),
+      headers: {
+        Accept: 'application/json',
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
+      },
       ...(body && {
         method: method || 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }),
     });
