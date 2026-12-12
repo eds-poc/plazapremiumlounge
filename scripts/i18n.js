@@ -9,7 +9,7 @@
 import { getMetadata } from './aem.js';
 
 // the source's language sites (folder → language tag)
-const SITES = {
+export const SITES = {
   'en-uk': 'en-GB',
   'zh-cn': 'zh-CN',
   'zh-hk': 'zh-HK',
@@ -173,6 +173,10 @@ const TEXTS = {
   },
   propertyFilters: {
     en: 'Filters', zh: '筛选', 'zh-HK': '篩選', ja: '絞り込み', pt: 'Filtros',
+  },
+  // the listing cards' button to the lounge's page (the source's wording, 2026-12-11)
+  propertyView: {
+    en: 'View', zh: '查看', 'zh-HK': '查看', ja: '表示', pt: 'Ver',
   },
   propertyAll: {
     en: 'All', zh: '全部', 'zh-HK': '全部', ja: 'すべて', pt: 'Todo',

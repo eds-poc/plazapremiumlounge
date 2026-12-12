@@ -7,6 +7,12 @@ folder serves every lounge: `/en-uk/find/lounge`, `/zh-cn/find/lounge`, `/zh-hk/
 
 `/en-uk/find/lounge?propertycode=PRPRTY814&currency=HKD&date=2026-10-21&time=1600`
 
+A lounge can also have **a page of its own**, under its airport, as the source's lounge pages
+(e.g. `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`):
+the same block, with the same address
+(`?propertycode=PRPRTY816&currency=MYR&adult=1&children=1&date=2026-12-17&time=1800`). See
+[A lounge's own page](#a-lounges-own-page).
+
 - **Desktop:**
   - a grey title band: the name, location and opening hours
   - a breadcrumb: Lounges (back to the listing the visitor came from) < the lounge
@@ -73,12 +79,33 @@ pages (e.g. Plaza Premium Lounge Pass, Hong Kong):
 - Make the template page **noindex** (page metadata Robots). The block sets the page title,
   description, share image and canonical address from the lounge.
 
+## A lounge's own page
+
+- **The page:** the same Property Detail block (the same rows), under its airport page, e.g.
+  `…/hong-kong-international-airport/departures-near-gate-one`. Add the page metadata **Title**
+  and **Description** (e.g. the source page's): the block keeps them (on the template page it
+  sets them from the lounge). Its canonical address is the page itself, without the address's
+  choices, as the source.
+- **Its lounge:** the address's `propertycode`, as on the template page (the listing cards add
+  it). Opened without one (e.g. from a search engine), the page takes the code the **lounge
+  index** gives its path, and writes it first into the address.
+- **The lounge index:** one sheet for the site, `/lounge-index` (read as `/lounge-index.json`),
+  one row a lounge: `propertycode` (e.g. `PRPRTY816`) and `url`, its page's path without a
+  language folder (e.g.
+  `/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`;
+  each language adds its own folder: `/en-uk/finds/…`, `/pt-br/finds/…`); other columns (e.g.
+  `title`, `live-url`) are notes. The [Property List](../property-list/README.md#lounge-page-links) cards use it to
+  link each lounge to its own page. A lounge not in the sheet links to the template page. A page
+  not in it, opened without a code: "This lounge isn't available.".
+
 ## The page address
 
 | Parameter | Meaning | When missing or wrong |
 | --- | --- | --- |
 | `propertycode` | The lounge, e.g. `PRPRTY814` | "This lounge isn't available." |
 | `currency` | Sent to the services, e.g. `HKD` (the "from" prices come in the lounge's own currency) | The lounge's own currency |
+| `adult` | The adults, e.g. `1` (held to the guest limits below) | 1 |
+| `children` | The children, e.g. `1` (held to the guest limits below) | 0 |
 | `date` | The booking date, `YYYY-MM-DD` | The first bookable day at the lounge; an earlier date moves to it |
 | `time` | The booking time, `HHmm` on the half hour | The first bookable time; an earlier one moves on |
 
@@ -86,7 +113,8 @@ The first bookable time is the half hour after now plus the lounge's booking lea
 service, e.g. 1 hour: at 12:32 the first time is 14:00), as the source. Earlier times are disabled.
 
 The page writes the date and time it shows back into the address (no reload), so a link can be
-shared. Lounge cards in the [Property List](../property-list/README.md) link here.
+shared; the guests too, once they're in the address or changed (e.g. `adult=20&children=9`
+becomes the counts the form keeps). Lounge cards in the [Property List](../property-list/README.md) link here.
 
 ## Booking panel
 
