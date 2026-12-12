@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // A resolved plan → the pages in the workspace (content/…plain.html) and the lounge index rows
 // (content/lounge-index.json). Nothing is uploaded.
-//  - the city page under the folder, when it doesn't exist yet (local or Document Authoring): the
-//    existing /find/ city page's content, without its old view-button row and without a Robots
-//    row (a copy of a page that exists, while the folder isn't `find`); in `find` itself, its
-//    Property List (from Document Authoring, else the preview) + the live city page's Title and
-//    Description;
+//  - the city page, only when it doesn't exist yet (local or Document Authoring): its Property
+//    List (from Document Authoring, else the preview), without its old view-button row, + the
+//    live city page's Title and Description;
 //  - every Property List gets the plan's city code (an answer given with --city-code wins over
 //    the city page's);
 //  - the airport page: the city page's Property List rows + `iata-code`, the live airport page's
@@ -85,18 +83,8 @@ if (!list) throw new Error(`No Property List on ${plan.city.find}: the city page
 const loungeTemplate = block(await source(`/${lang}/find/lounge`), 'property-detail');
 if (!loungeTemplate) throw new Error(`No Property Detail on /${lang}/find/lounge: the language's lounge template page is needed.`);
 
-// the city page: in `find`, its Property List and the live city page's head (kept when it's
-// there already)
-if (plan.folder === 'find') {
-  await write(plan.city.eds, `<div>${list}${metadata({ Title: plan.city.title, Description: plan.city.description })}</div>`);
-}
-// (a copy of the /find/ one, while the folder isn't find)
-if (plan.folder !== 'find') {
-  const cityMeta = block(cityHtml, 'metadata');
-  // (no Robots row: the user's choice)
-  const meta = cityMeta.replace(/<div>\s*<div>\s*(?:<p>)?\s*robots\s*(?:<\/p>)?\s*<\/div>\s*<div>[\s\S]*?<\/div>\s*<\/div>/i, '');
-  await write(plan.city.eds, `<div>${list}${meta}</div>`);
-}
+// the city page: its Property List and the live city page's head (kept when it's there already)
+await write(plan.city.eds, `<div>${list}${metadata({ Title: plan.city.title, Description: plan.city.description })}</div>`);
 // the airport page
 const airportList = list.replace(/(city-code[\s\S]*?<\/div>\s*<\/div>)/i, `$1${row('iata-code', plan.airport.iata)}`);
 await write(plan.airport.eds, `<div>${airportList}${metadata({ Title: plan.airport.title, Description: plan.airport.description })}</div>`);

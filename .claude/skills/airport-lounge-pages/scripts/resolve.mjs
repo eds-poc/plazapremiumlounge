@@ -73,9 +73,9 @@ const capture = (live, name) => {
   return readFileSync(file, 'utf8');
 };
 const airportHtml = capture(group.live, '_airport');
-// building straight into `find`: the city page is built too, with the live city page's head
-const cityHtml = worklist.folder === 'find' ? capture(group.cityLive, '_city') : '';
-if (worklist.folder === 'find' && !cityHtml) ask({ type: 'live-city', text: `Couldn't fetch the live city page ${LIVE}${group.cityLive} (try again later).` });
+// the live city page's head (for the city page, when it has to be built)
+const cityHtml = capture(group.cityLive, '_city');
+if (!cityHtml) ask({ type: 'live-city', text: `Couldn't fetch the live city page ${LIVE}${group.cityLive} (try again later).` });
 if (!airportHtml) ask({ type: 'live-airport', text: `Couldn't fetch the live airport page ${LIVE}${group.live} (try again later).` });
 
 // 3. the airport code, by evidence; they must agree

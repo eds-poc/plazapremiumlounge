@@ -1,18 +1,19 @@
 ---
 name: airport-lounge-pages
-description: Create EDS airport listing pages and individual lounge detail pages for plazapremiumlounge.com from the live sitemap, following the Hong Kong International Airport pages (/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport and its lounges). Reads the sitemap, finds each airport's city code, airport code and each lounge page's property code (asking when unsure), builds the pages from the existing blocks (Property List with iata-code, Property Detail), adds the lounges to the /lounge-index sheet, checks them in the local preview, and uploads to Document Authoring only on explicit request. Use for "create airport pages", "create lounge pages for <airport>", "generate the pages for London / Singapore / all airports", "add <airport> to finds".
+description: Create EDS airport listing pages and individual lounge detail pages for plazapremiumlounge.com from the live sitemap, under the /find/ folder, following the Buenos Aires and Bermuda pages (/en-uk/find/americas/argentina/buenos-aires/ministro-pistarini-international-airport and its lounge). Reads the sitemap, finds each airport's city code, airport code and each lounge page's property code (asking when unsure), builds the pages from the existing blocks (Property List with iata-code, Property Detail), adds the lounges to the /lounge-index sheet, checks them in the local preview, and uploads to Document Authoring only on explicit request. Use for "create airport pages", "create lounge pages for <airport>", "generate the pages for London / Singapore / all airports", "add <airport> to find".
 ---
 
 # Airport listing and lounge detail pages
 
 One airport at a time (or a list, one after the other): its **airport listing page**, one **lounge
-page** per live lounge page, and their rows in the **lounge index** sheet. The first finished
-airport is Hong Kong International Airport; follow it exactly.
+page** per live lounge page, and their rows in the **lounge index** sheet, all under
+**`/{lang}/find/`** (the user's decision, 2026-12-12). Follow the Buenos Aires and Bermuda pages.
 
-**Reference pages** (Document Authoring + preview):
-- City: `/en-uk/finds/china-regions/hong-kong/hong-kong`
-- Airport: `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport`
-- Lounges: `…/hong-kong-international-airport/departures-near-gate-one` (and 4 more)
+**Reference pages** (Document Authoring + preview, 2026-12-12):
+- City: `/en-uk/find/americas/argentina/buenos-aires`, `/en-uk/find/americas/bermuda/hamilton-bda`
+- Airport: `/en-uk/find/americas/argentina/buenos-aires/ministro-pistarini-international-airport`
+- Lounges: `…/ministro-pistarini-international-airport/star-alliance-lounge-buenos-aires`,
+  `…/hamilton-bda/l-f-wade-international-airport-bda/primeclass-lou-int-dep` (and one more)
 - Sheet: `/lounge-index` (https://da.live/sheet#/eds-poc/plazapremiumlounge/lounge-index)
 
 ## Rules (agreed with the user; don't change them without asking)
@@ -28,11 +29,10 @@ airport is Hong Kong International Airport; follow it exactly.
 
 **Pages and addresses**
 - **Addresses:** the live path, **lower case**, each segment a valid slug (underscores and other
-  characters → hyphens, accents removed), and `find` replaced by the target folder (**`finds`**
-  for now: the user's choice, "don't use the existing find folder"). Lounge page names are the
-  live slugs (lower-cased), never invented. Live:
-  `/en-uk/find/china-regions/Hong-Kong/Hong-Kong/Hong-Kong-International-Airport/departures-near-gate-sixty`
-  → `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-sixty`.
+  characters → hyphens, accents removed), in the **`find`** folder, as live. Lounge page names
+  are the live slugs (lower-cased), never invented. Live:
+  `/en-uk/find/Americas/Bermuda/Hamilton-BDA/L-F-Wade-International-Airport-BDA/Primeclass_Lou_Int_Dep`
+  → `/en-uk/find/americas/bermuda/hamilton-bda/l-f-wade-international-airport-bda/primeclass-lou-int-dep`.
 - **No pass pages, ever** (`…/plaza-premium-lounge-pass`: the user's choice, confirmed twice).
   The pass card on a listing links to the lounge template page (`/{lang}/find/lounge`), which
   shows the passes.
@@ -48,18 +48,20 @@ airport is Hong Kong International Airport; follow it exactly.
   - A station's lounges (e.g. West Kowloon, `iata-code HKKW`) go under the station's own
     listing page: resolve the station like an airport.
 - **Metadata: Title and Description only, no Robots row on any page** (the user's choice,
-  2026-12-12; the Hong Kong pages made before keep theirs, nothing in `finds` is changed):
+  2026-12-12):
   - **Airport page:** Title and Description from the live airport page (its `<title>` without
     " | Plaza Premium Lounge").
   - **Lounge page:** the live page's Title and Description.
-  - **City page under `finds`:** a copy of the existing `/find/` city page (its block without
-    `view-button`, its metadata without a Robots row).
+  - **City page:** an existing `/find/` city page (in the workspace or Document Authoring) is
+    kept as it is. A missing one is built: the city page's Property List from the preview (its
+    block without `view-button`, the plan's city code) + the live city page's Title and
+    Description (Buenos Aires and Hamilton were on the preview only).
 - **Never overwrite** a page or a sheet row that's already there (in the workspace or Document
   Authoring); list it instead.
 
 **The lounge index sheet** (`/lounge-index`, one for the site)
 - Two columns, one row a lounge: `propertycode` and `pagename` (the page's path **without the
-  language folder**: `/finds/china-regions/…/departures-near-gate-one`; each language adds its own
+  language folder**: `/find/americas/…/star-alliance-lounge-buenos-aires`; each language adds its own
   folder). No other columns. (The column was called `url` before: the scripts and the site still
   read a sheet with `url`, and write `pagename`.)
 
@@ -94,29 +96,12 @@ airport is Hong Kong International Airport; follow it exactly.
   lounge index, the query parameters). Say so when that code isn't on `main` yet: until then,
   `main`'s preview shows no View buttons on these listing pages.
 
-## Folder plan (the user's decision, 2026-12-11)
+## Folder
 
-**First every page in `finds`, then one swap to `find`.** The scope (which airports and
-languages, and in what batches) is still to be decided by the user: ask before a bulk run.
-
-1. **Build everything in `finds`** (this skill, `--folder finds`):
-   - **city pages:** a copy of each `/find/` city page; `build-pages.mjs` makes it when missing;
-   - **airport pages and lounge pages;**
-   - **each language's lounge template** `/{lang}/finds/lounge`, a copy of `/{lang}/find/lounge`.
-     The code's fallback page is `/{lang}/find/lounge`, so it must exist again after the swap.
-2. **Check** that every `/find/` page has its `finds` copy (city pages, lounge templates, any
-   other page under `/find/`). Nothing may be lost in the swap.
-3. **The swap.** Only on the user's explicit request, one step at a time, each reported:
-   1. Unpublish and delete `/{lang}/find/` in Document Authoring.
-   2. Move `/{lang}/finds/` to `/{lang}/find/` (DA's move).
-   3. In the lounge index, change every `pagename` from `/finds/…` to `/find/…`.
-   4. Preview and publish all the moved pages and the sheet.
-
-   Between steps 1 and 4 the city pages are off live, so plan it for a quiet time, as the user
-   agreed.
-4. **After the swap,** run this skill with `--folder find`. (The user also asked for some
-   airports straight in `find`, e.g. Buenos Aires and Bermuda on 2026-12-12: see the worked
-   examples.)
+- **Every page goes into `/{lang}/find/`**, the live folder (the scripts have no other folder).
+- **The lounge template** is the existing `/{lang}/find/lounge` (the code's fallback page).
+- **The scope** (which airports and languages, in what batches) is the user's: ask before a bulk
+  run.
 
 ## Steps
 
@@ -126,7 +111,7 @@ Work files go to `.work/airport-pages/` (not served, not committed).
 1. **Worklist from the sitemap** (once; the user supplies `sitemap.xml`, or fetch the live one
    with `live-fetch.js`, Bright Data):
    ```
-   node .claude/skills/airport-lounge-pages/scripts/parse-sitemap.mjs .work/airport-pages/sitemap.xml --lang en-uk --folder finds --out .work/airport-pages/worklist.json
+   node .claude/skills/airport-lounge-pages/scripts/parse-sitemap.mjs .work/airport-pages/sitemap.xml --lang en-uk --out .work/airport-pages/worklist.json
    ```
    It lists every airport (`key` = its slug, e.g. `london-heathrow-airport`) with its city, its
    EDS paths and its lounges (pass pages marked). Report the `issues` it prints.
@@ -159,9 +144,9 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    ```
    node .claude/skills/airport-lounge-pages/scripts/build-pages.mjs --plan .work/airport-pages/london-heathrow-airport/plan.json
    ```
-   It writes the city page (if missing: under `finds` a copy of the `/find/` one; in `find`
-   itself the city page's Property List from Document Authoring, else the preview, plus the live
-   city page's Title and Description), the airport page, the lounge pages
+   It writes the city page (only if missing: its Property List from Document Authoring, else
+   the preview, plus the live city page's Title and Description), the airport page, the lounge
+   pages
    (`content/<path>.plain.html`) and adds the rows to `content/lounge-index.json`. It refuses a
    plan with open questions, keeps every page that's already there, and stops on a sheet
    conflict (a code or `pagename` already in the sheet with another pair): ask the user. (`--out <dir>`
