@@ -8,6 +8,7 @@ import {
 } from '../../scripts/gtag-datalayer.js';
 import apiUrl from '../../scripts/endpoints.js';
 import { translate } from '../../scripts/i18n.js';
+import { loungeCodeForPath } from '../../scripts/lounge-index.js';
 import openGallery from '../../scripts/gallery.js';
 import { openModal } from '../../scripts/modal-dialog.js';
 import {
@@ -17,7 +18,7 @@ import {
 import buildDatePicker from '../../scripts/date-picker.js';
 import {
   AIRPORT_DINING, EXTERNAL, LOUNGE, PASS, buildBadge, buildSlider, el, fetchJson, getApiLanguage,
-  isPreview, readProperty, safeHtml, setLoading, toKey, toUrl,
+  isPreview, propertyDetailPath, readProperty, safeHtml, setLoading, toKey, toUrl,
 } from '../../scripts/properties.js';
 import {
   clean, daysUntil, toCheckInDate, toUtcDateTime,
@@ -51,20 +52,46 @@ const OPEN_PANELS = ['lounge', 'features', 'note'];
 
 /**
  * The page address's lounge and booking choices, as the source detail pages use them
- * (`?propertycode=PRPRTY754&currency=HKD&date=2026-10-21&time=1600`). The currency is
- * `currencyCode` when there's one (the language and currency modal's Apply writes it), else
- * `currency`. Unknown parameters are kept.
- * @returns {{code: string, currency: string, date: string, time: string}}
+ * (`?propertycode=PRPRTY758&currency=MYR&adult=1&children=1&date=2026-12-17&time=1800`). The
+ * currency is `currencyCode` when there's one (the language and currency modal's Apply writes it),
+ * else `currency`. The guests are counts or null (the booking form holds them to its limits).
+ * Unknown parameters are kept.
+ * @returns {{code: string, currency: string, adults: number|null, children: number|null,
+ *   date: string, time: string}}
  */
 function readParams() {
   const params = new URLSearchParams(window.location.search);
   const get = (name) => (params.get(name) || '').trim();
+  const guests = (name) => (/^\d{1,2}$/.test(get(name)) ? Number(get(name)) : null);
   return {
     code: get('propertycode').toUpperCase(),
     currency: (get('currencyCode') || get('currency')).toUpperCase(),
+    adults: guests('adult'),
+    children: guests('children'),
     date: get('date'),
     time: get('time'),
   };
+}
+
+/**
+ * Puts the lounge's code first in the page address (`?propertycode=…`), as the source's links
+ * have it, when the page found its lounge another way (the lounge index); no reload.
+ * @param {string} code
+ */
+function writeCode(code) {
+  const url = new URL(window.location.href);
+  const rest = [...url.searchParams].filter(([key]) => key !== 'propertycode');
+  url.search = new URLSearchParams([['propertycode', code], ...rest]).toString();
+  window.history.replaceState(window.history.state, '', url);
+}
+
+/**
+ * Whether this is the lounge template page (e.g. /en-uk/find/lounge, which shows any lounge from
+ * its address), not a lounge's own page.
+ * @returns {boolean}
+ */
+function isTemplatePage() {
+  return window.location.pathname.replace(/\/+$/, '').toLowerCase() === propertyDetailPath();
 }
 
 /**
@@ -924,7 +951,9 @@ function toCartItem(lounge, { request, price }) {
  * @returns {{panel: HTMLElement, heading: HTMLElement, form: HTMLFormElement,
  *   setServices: Function, startDateTime: Function, closeCalendar: Function}}
  */
-function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestPrice }) {
+function buildBooking(lounge, slot, settings, {
+  currency, onSlotChange, requestPrice, guests = {},
+}) {
   const panel = el('section', 'property-detail-booking');
   const header = el('div', 'property-detail-booking-header');
   const heading = el('h2', 'property-detail-booking-title', translate('propertyBookVisit'));
@@ -978,8 +1007,9 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
   fields.append(
     dateField,
     field(translate('propertyTime'), timeWrap),
-    field(translate('propertyAdults'), counter('adults', translate('propertyAdults'), 1, 1)),
-    field(translate('propertyChildren'), counter('children', translate('propertyChildren'), 0, 0), translate('propertyChildNote')),
+    // (the address's guests, else 1 adult; held to the limits below)
+    field(translate('propertyAdults'), counter('adults', translate('propertyAdults'), guests.adults ?? 1, 1)),
+    field(translate('propertyChildren'), counter('children', translate('propertyChildren'), guests.children ?? 0, 0), translate('propertyChildNote')),
   );
 
   // the guests, as the source: at least one adult, up to two children per adult, nine in all.
@@ -1033,12 +1063,19 @@ function buildBooking(lounge, slot, settings, { currency, onSlotChange, requestP
       off(wrap.querySelector('.property-detail-step-plus'), value >= Number(input.max));
     });
   };
+  // the guests in the page address (`adult`, `children`), as the source's links carry them
+  const writeGuests = () => writeParams({ adult: adults.value, children: children.value });
   [adults, children].forEach((input) => {
     // typing: fixed as it goes (a field left empty becomes the least it can be)
     input.addEventListener('input', () => { if (input.value !== '') fixGuests(input.name); });
-    input.addEventListener('change', () => fixGuests(input.name));
+    input.addEventListener('change', () => {
+      fixGuests(input.name);
+      writeGuests();
+    });
   });
   fixGuests();
+  // (an address's guests beyond the limits: the counts the form keeps)
+  if (guests.adults != null || guests.children != null) writeGuests();
 
   // service and its products (e.g. Lounge → Lounge Use - 2 Hours); they come from the services
   // call for the chosen start time (see setServices), so the fields wait, disabled, until then
@@ -1462,14 +1499,19 @@ function buildDetails(lounge) {
 }
 
 /**
- * The page's title, description and canonical address, from the lounge (the template page itself
- * isn't indexed; its canonical keeps just the lounge, not the booking choices).
+ * The page's title, description and canonical address. The template page: from the lounge (the
+ * page itself isn't indexed; its canonical keeps just the lounge, not the booking choices). A
+ * lounge's own page: its authored Title and Description (page metadata) when it has them, else
+ * the lounge's; its canonical is the page itself, without the address's choices (as the source).
  * @param {Object} lounge
  * @param {Node} description The lounge's description (its text becomes the page description)
  */
 function setHead(lounge, description) {
-  document.title = lounge.fullName;
-  const text = description.textContent.replace(/\s+/g, ' ').trim().slice(0, 160);
+  const own = !isTemplatePage();
+  const authoredTitle = own && getMetadata('og:title');
+  const authoredText = own && getMetadata('description');
+  if (!authoredTitle) document.title = lounge.fullName;
+  const text = authoredText ? '' : description.textContent.replace(/\s+/g, ' ').trim().slice(0, 160);
   const meta = (attr, name, value) => {
     let tag = document.head.querySelector(`meta[${attr}="${name}"]`);
     if (!tag) {
@@ -1479,7 +1521,7 @@ function setHead(lounge, description) {
     }
     tag.content = value;
   };
-  meta('property', 'og:title', lounge.fullName);
+  if (!authoredTitle) meta('property', 'og:title', lounge.fullName);
   if (text) {
     meta('name', 'description', text);
     meta('property', 'og:description', text);
@@ -1492,7 +1534,7 @@ function setHead(lounge, description) {
     document.head.append(canonical);
   }
   const url = new URL(window.location.pathname, window.location.origin);
-  url.searchParams.set('propertycode', lounge.code);
+  if (!own) url.searchParams.set('propertycode', lounge.code);
   canonical.href = url.href;
 }
 
@@ -1652,17 +1694,25 @@ async function renderPasses(block, lounge) {
 
 /**
  * Decorates the property detail block: one lounge, loaded from the detail service by the page
- * address's `propertycode` (with `currency`, `date` and `time`), as the source detail pages. The
- * block itself only holds optional settings (signup-button); everything else comes from the
- * service. One template page serves every lounge.
+ * address's `propertycode` (with `currency`, `adult`, `children`, `date` and `time`), as the
+ * source detail pages. The block itself only holds optional settings (signup-button); everything
+ * else comes from the service. The template page (/{site}/find/lounge) serves any lounge; a
+ * lounge's own page (e.g. …/hong-kong-international-airport/departures-near-gate-one) opened
+ * without a code takes its lounge from the lounge index (scripts/lounge-index.js).
  * @param {HTMLElement} block The property detail block element
  */
 export default async function decorate(block) {
   const settings = readSettings(block);
   const params = readParams();
   block.replaceChildren();
+  // a lounge's own page opened without its code in the address (e.g. a shared or search link):
+  // the code the lounge index gives this page, written into the address as the source's links
+  if (!params.code && !isTemplatePage()) {
+    params.code = await loungeCodeForPath();
+    if (params.code) writeCode(params.code);
+  }
   if (!/^[A-Z0-9]+$/.test(params.code)) {
-    showMessage(block, translate('propertyNotFound'), null, 'Open this page with a lounge in the address, e.g. ?propertycode=PRPRTY814&currency=HKD.');
+    showMessage(block, translate('propertyNotFound'), null, 'Open this page with a lounge in the address, e.g. ?propertycode=PRPRTY814&currency=HKD, or list this page in the lounge index.');
     return;
   }
   // the detail service needs the code and the language (the currency doesn't change its answer)
@@ -1742,6 +1792,7 @@ export default async function decorate(block) {
     gallery.append(photos);
     const booking = lounge.bookable && buildBooking(lounge, slot, settings, {
       currency,
+      guests: { adults: params.adults, children: params.children },
       onSlotChange: () => requestServices(true),
       // the price of the choices: a POST; no price for them (or the service's "not available"
       // kind of error) is marked `unavailable`

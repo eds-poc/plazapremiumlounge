@@ -10,6 +10,7 @@ import { loadCSS } from './aem.js';
 import { applyButtonAction } from './button-actions.js';
 import { cartLounges, onCartChange } from './cart-state.js';
 import { getLanguage, translate } from './i18n.js';
+import { loungePagePath } from './lounge-index.js';
 import {
   buildBadge, buildSlider, el, isPreview, propertyDetailPath, propertyDetailUrl, safeNote, toUrl,
 } from './properties.js';
@@ -193,10 +194,12 @@ export function buildPropertyCard(property, {
   if (property.departure) top.append(buildBadge('departure', `${id}-dep`));
   if (property.arrival) top.append(buildBadge('arrival', `${id}-arr`));
   const title = el('h3', 'property-card-title');
-  // the authored View now button and the name link to the lounge's page (none without the button)
+  // the View button and the name link to the lounge's page (none without `view`): its own page when
+  // the lounge index has one (`view.index`, see scripts/lounge-index.js), else `view.base` (the
+  // lounge template page)
   const detail = view ? propertyDetailUrl(property.code, {
     ...view.params,
-    base: view.base,
+    base: loungePagePath(view.index, property.code) || view.base,
     currency: property.price?.currency || view.params.currency,
   }) : '';
   if (detail) {
@@ -303,9 +306,23 @@ export function readSignupButton(value) {
 }
 
 /**
+ * The listing page's own choices passed on to the lounge pages: `currency` (`currencyCode` when
+ * there's one, as the language and currency modal's Apply writes it), `adult`, `children`, `date`
+ * and `time`, as given (the lounge page checks them).
+ * @returns {Object<string, string>}
+ */
+export function readListingParams() {
+  const page = new URLSearchParams(window.location.search);
+  const read = (name) => (name === 'currency' ? page.get('currencyCode') || page.get(name) : page.get(name));
+  return Object.fromEntries(['currency', 'adult', 'children', 'date', 'time']
+    .map((name) => [name, (read(name) || '').trim()]).filter(([, v]) => v));
+}
+
+/**
  * The View now button's settings from its row: a link (its text is the label, its path the lounge
  * page, whatever its host) or plain text (the label; the lounge page in the page's site folder).
- * The listing page's own `currency`, `date` and `time` are passed on to the lounge pages.
+ * The listing page's own `currency`, `adult`, `children`, `date` and `time` are passed on to the
+ * lounge pages.
  * @param {HTMLElement} value The row's value cell
  * @param {string} [blockName] The block, for the note on preview pages
  * @returns {{label: string, base: string, params: Object<string, string>}|null}
@@ -326,11 +343,5 @@ export function readViewButton(value, blockName = 'property card') {
       console.warn(`${blockName}: view-button links to "${href}", not a lounge page; using ${base}`);
     }
   }
-  const page = new URLSearchParams(window.location.search);
-  // (the currency: `currencyCode` when there's one, as the language and currency modal's Apply
-  // writes it, else `currency`)
-  const read = (name) => (name === 'currency' ? page.get('currencyCode') || page.get(name) : page.get(name));
-  const params = Object.fromEntries(['currency', 'date', 'time']
-    .map((name) => [name, (read(name) || '').trim()]).filter(([, v]) => v));
-  return { label, base, params };
+  return { label, base, params: readListingParams() };
 }
