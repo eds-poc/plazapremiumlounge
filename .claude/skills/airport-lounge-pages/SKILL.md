@@ -47,25 +47,39 @@ airport is Hong Kong International Airport; follow it exactly.
     Description the same (as live's `plaza-premium-first-near-gate-35-departures`).
   - A station's lounges (e.g. West Kowloon, `iata-code HKKW`) go under the station's own
     listing page: resolve the station like an airport.
-- **Metadata:**
+- **Metadata: Title and Description only, no Robots row on any page** (the user's choice,
+  2026-12-12; the Hong Kong pages made before keep theirs, nothing in `finds` is changed):
   - **Airport page:** Title and Description from the live airport page (its `<title>` without
-    " | Plaza Premium Lounge"), Robots as live (`noindex, follow`).
-  - **Lounge page:** the live page's Title and Description; **indexable** (no Robots row, as live).
+    " | Plaza Premium Lounge").
+  - **Lounge page:** the live page's Title and Description.
   - **City page under `finds`:** a copy of the existing `/find/` city page (its block without
-    `view-button`), plus Robots `noindex, follow` (it duplicates the `/find/` page).
+    `view-button`, its metadata without a Robots row).
 - **Never overwrite** a page or a sheet row that's already there (in the workspace or Document
   Authoring); list it instead.
 
 **The lounge index sheet** (`/lounge-index`, one for the site)
-- One row a lounge: `propertycode`, `url` (the page's path **without the language folder**:
-  `/finds/china-regions/…/departures-near-gate-one`; each language adds its own folder), and the
-  notes `title`, `live-url`.
+- Two columns, one row a lounge: `propertycode` and `pagename` (the page's path **without the
+  language folder**: `/finds/china-regions/…/departures-near-gate-one`; each language adds its own
+  folder). No other columns. (The column was called `url` before: the scripts and the site still
+  read a sheet with `url`, and write `pagename`.)
 
 **Codes**
-- **Property codes are the stage services' codes** (e.g. PRPRTY816 for Gate 1). Live's codes
-  (PRPRTY758) are different and must not be used. A code comes from matching the live page's
-  title with the airport's lounges in the stage property service, and only an unambiguous match
-  counts.
+- **Ask first where the property codes come from** (the user's rule, 2026-12-12): before
+  resolving, ask with AskUserQuestion, once a batch, unless the user already said:
+  - **Stage property service (`--codes stage`, recommended while the site calls the stage
+    services):** the code of the stage lounge whose name matches the live page's title; only an
+    unambiguous match counts. The listing cards then link to the pages, and each page shows its
+    lounge.
+  - **The live URLs given (`--codes live`):** the live lounge page's own code (its hidden
+    `loungeId`, e.g. PRPRTY1133), which must agree with the live airport page's View link for
+    that page. Say plainly what that does today: **the site's services are stage, and a live code
+    is another lounge there** (live PRPRTY1127, the Star Alliance Lounge Buenos Aires, is a
+    Shanghai Pudong lounge in the services), so the lounge pages show the wrong lounge and the
+    cards link to the template page, until the site uses the production services.
+  - Live and stage codes of one lounge differ (Gate 1: live PRPRTY758, stage PRPRTY816). The
+    lounge index holds one environment's codes: don't mix them in one sheet without asking (it
+    holds stage codes as of 2026-12-12).
+  - `--include-unlisted` (pages for stage lounges with no live page) needs `--codes stage`.
 - **Ask, don't guess.** Every doubt `resolve.mjs` lists under QUESTIONS goes to the user (with
   AskUserQuestion: the candidates as options). Re-run with the answers (`--code slug=PRPRTY…`,
   `--iata`, `--city-code`). Also ask when: an airport has no city page, a lounge's airport page
@@ -95,12 +109,14 @@ languages, and in what batches) is still to be decided by the user: ask before a
 3. **The swap.** Only on the user's explicit request, one step at a time, each reported:
    1. Unpublish and delete `/{lang}/find/` in Document Authoring.
    2. Move `/{lang}/finds/` to `/{lang}/find/` (DA's move).
-   3. In the lounge index, change every `url` from `/finds/…` to `/find/…`.
+   3. In the lounge index, change every `pagename` from `/finds/…` to `/find/…`.
    4. Preview and publish all the moved pages and the sheet.
 
    Between steps 1 and 4 the city pages are off live, so plan it for a quiet time, as the user
    agreed.
-4. **After the swap,** run this skill with `--folder find`.
+4. **After the swap,** run this skill with `--folder find`. (The user also asked for some
+   airports straight in `find`, e.g. Buenos Aires and Bermuda on 2026-12-12: see the worked
+   examples.)
 
 ## Steps
 
@@ -116,18 +132,25 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    EDS paths and its lounges (pass pages marked). Report the `issues` it prints.
 2. **Resolve one airport:**
    ```
-   node .claude/skills/airport-lounge-pages/scripts/resolve.mjs --worklist .work/airport-pages/worklist.json --airport london-heathrow-airport
+   node .claude/skills/airport-lounge-pages/scripts/resolve.mjs --worklist .work/airport-pages/worklist.json --airport london-heathrow-airport --codes stage
    ```
+   - **`--codes stage|live` is required** (the user's answer to "where do the property codes
+     come from?", see Codes). Without it the script stops with that question.
    - **The city code:** from the existing city page (`/{lang}/find/…/<city>` on the preview).
+     If the service has no lounges under it, find the code the service uses and ask (Hamilton's
+     page had BMSGE, the service uses BMBDA). An answer (`--city-code`) goes into every
+     Property List built, the city page's too.
    - **The airport code:** it must agree across the live page's cards, `getGeoLocation`
      (`nameEn` = the slug), the code at the end of the slug, and the city lounges' `locationName`.
    - **Each lounge:** its live page fetched (one at a time; kept in the work folder, so a re-run
-     doesn't fetch again), its title matched with the airport's stage lounges (words, with gate
-     and terminal numbers that must agree).
+     doesn't fetch again). With `--codes stage`, its title matched with the airport's stage
+     lounges (words, with gate and terminal numbers that must agree); with `--codes live`, the
+     page's `loungeId`, checked against the live airport page's View link (a disagreement is a
+     question).
    - It writes `.work/airport-pages/<key>/plan.json` and prints the matches and QUESTIONS. A
      live page that couldn't be fetched is a question: run it again (the cache keeps the others),
      then ask.
-   - It also lists the stage lounges that have no live page: their cards link to the template.
+   - (`--codes stage`) It also lists the stage lounges that have no live page: their cards link to the template.
      Report them, or (when the user wants every lounge) run again with `--include-unlisted`
      (and `--live …`, see Rules).
 3. **Answer the questions** with the user, then run `resolve.mjs` again with the answers until it
@@ -136,15 +159,19 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    ```
    node .claude/skills/airport-lounge-pages/scripts/build-pages.mjs --plan .work/airport-pages/london-heathrow-airport/plan.json
    ```
-   It writes the city page (if missing), the airport page, the lounge pages
+   It writes the city page (if missing: under `finds` a copy of the `/find/` one; in `find`
+   itself the city page's Property List from Document Authoring, else the preview, plus the live
+   city page's Title and Description), the airport page, the lounge pages
    (`content/<path>.plain.html`) and adds the rows to `content/lounge-index.json`. It refuses a
    plan with open questions, keeps every page that's already there, and stops on a sheet
-   conflict (a code or url already in the sheet with another pair): ask the user. (`--out <dir>`
+   conflict (a code or `pagename` already in the sheet with another pair): ask the user. (`--out <dir>`
    builds into a scratch folder instead, for a dry run.)
 5. **Check in the local preview** (the aem up server on :3000):
    ```
    PLAYWRIGHT=<path to playwright/index.mjs> node .claude/skills/airport-lounge-pages/scripts/verify.mjs --plan .work/airport-pages/london-heathrow-airport/plan.json
    ```
+   - With live codes (`"codes": "live"` in the plan) it skips the card ↔ page checks (the cards
+     carry the services' codes) and notes which lounge each page shows: report that to the user.
    - It serves the workspace pages and sheet at their real addresses and checks that the airport
      page's cards link to their lounge pages, and that each lounge page finds its lounge and
      keeps its title.

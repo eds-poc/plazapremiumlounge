@@ -55,7 +55,13 @@ async function open(path) {
 let page = await open(plan.airport.eds);
 const links = await page.evaluate(() => [...document.querySelectorAll('.property-list-cards > li a.button')].map((a) => a.getAttribute('href')));
 check(`airport page ${plan.airport.eds}: cards with View buttons`, links.length > 0, `${links.length} buttons`);
+const liveCodes = plan.codes === 'live';
 plan.lounges.filter((l) => l.status === 'ok').forEach((l) => {
+  if (liveCodes) {
+    // (the cards carry the services' codes, the index the live ones: they can't meet)
+    console.log(`skip   ${l.slug} (${l.code}): live code — the cards link by the services' codes, so this card opens the template page`);
+    return;
+  }
   check(`  ${l.slug} (${l.code}): its card links to its page`, links.some((h) => h.startsWith(`${l.eds}?propertycode=${l.code}`)), links.find((h) => h.includes(l.code)) || 'no card');
 });
 check('  no page errors', !page.errors.length, page.errors.join(' | '));
@@ -64,6 +70,8 @@ for (const l of plan.lounges.filter((x) => x.status === 'ok')) {
   page = await open(l.eds);
   const s = await page.evaluate(() => ({ name: document.querySelector('.property-detail h1')?.textContent.replace(/\s+/g, ' ').trim() || '', search: location.search, title: document.title, message: document.querySelector('.property-detail-message')?.textContent.trim() || '' }));
   check(`lounge page ${l.slug}: ${l.code} from the index, its lounge shown, its title`, s.search.startsWith(`?propertycode=${l.code}`) && s.name && s.title === l.title, JSON.stringify(s).slice(0, 200));
+  // (a live code is another lounge in the services: show which one the page shows)
+  if (liveCodes) console.log(`note   ${l.slug}: with the live code ${l.code} the services show "${s.name}" (expected "${l.title}")`);
   await page.close();
 }
 /* eslint-enable no-await-in-loop */

@@ -68,7 +68,8 @@ const sheetFile = join(content, 'lounge-index.json');
 const local = JSON.parse(readFileSync(sheetFile, 'utf8'));
 const daSheet = await daGet('/lounge-index.json');
 const daRows = daSheet ? (JSON.parse(daSheet).data || []) : [];
-const key = (r) => `${r.propertycode}|${r.url}`;
+// (rows by propertycode and pagename; a sheet from before has the page in `url`)
+const key = (r) => `${r.propertycode}|${r.pagename || r.pageName || r.url || ''}`;
 const localKeys = new Set(local.data.map(key));
 const lost = daRows.filter((r) => !localKeys.has(key(r)) && !removeRows.has(r.propertycode));
 const removed = daRows.filter((r) => !localKeys.has(key(r)) && removeRows.has(r.propertycode));

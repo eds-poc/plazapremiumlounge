@@ -1,6 +1,6 @@
 # Worked examples
 
-Made with the scripts on 2026-12-11 (stage services; live pages via Bright Data).
+Made with the scripts on 2026-12-11 (stage services; live pages via Bright Data). These pages got a Robots `noindex, follow` row on the listing and city pages; since 2026-12-12 the scripts write no Robots row (the Hong Kong pages keep theirs).
 
 ## Hong Kong International Airport (HKG)
 
@@ -8,7 +8,7 @@ Built, uploaded to Document Authoring and previewed (the first 5 lounges, the ci
 
 - City: `/en-uk/finds/china-regions/hong-kong/hong-kong` (city code `HKHKG`, from `/en-uk/find/china-regions/hong-kong/hong-kong`)
 - Listing: `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport`, iata-code `HKG` (the live airport page's cards; getGeoLocation nameEn = the slug; the city lounges' locationName = the slug)
-- Listing metadata: Title "Hong Kong International Airport (HKG)", Robots `noindex, follow`
+- Listing metadata: Title "Hong Kong International Airport (HKG)"
 
 | Lounge page | Code | Title | How |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ The West Kowloon station (a listing page with `iata-code HKKW`) and its lounge (
 
 - City: `/en-uk/finds/china-regions/hong-kong/hong-kong` (city code `HKHKG`, from `/en-uk/find/china-regions/hong-kong/hong-kong`)
 - Listing: `/en-uk/finds/china-regions/hong-kong/hong-kong/high-speed-rail-hong-kong-west-kowloon-station`, iata-code `HKKW` (the live airport page's cards)
-- Listing metadata: Title "High Speed Rail Hong Kong West Kowloon Station (WEK)", Robots `noindex, follow`
+- Listing metadata: Title "High Speed Rail Hong Kong West Kowloon Station (WEK)"
 
 | Lounge page | Code | Title | How |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Dry run (built into a scratch folder only). The Terminal 5 live page failed to f
 
 - City: `/en-uk/finds/europe/united-kingdom/london` (city code `GBLHR`, from `/en-uk/find/europe/united-kingdom/london`)
 - Listing: `/en-uk/finds/europe/united-kingdom/london/london-heathrow-airport`, iata-code `LHR` (the live airport page's cards; getGeoLocation nameEn = the slug; the city lounges' locationName = the slug)
-- Listing metadata: Title "London Heathrow Airport (LHR)", Robots `noindex, follow`
+- Listing metadata: Title "London Heathrow Airport (LHR)"
 
 | Lounge page | Code | Title | How |
 | --- | --- | --- | --- |
@@ -60,3 +60,28 @@ Dry run (built into a scratch folder only). The Terminal 5 live page failed to f
 | `plaza-premium-lounge-pass` | - |  | skipped: a pass page (no pass pages, as agreed) |
 
 Stage lounges still without a page: PRPRTY1285  (); PRPRTY1286  (); PRPRTY1287  (); PRPRTY1291  (LONDON); PRPRTY1292 pplnew test (london); PRPRTY736  (); PRPRTY737  (); PRPRTY738  (); PRPRTY739 Property Plaza  Lounge (Property Plaza  Lounge,Terminal 5); PRPRTY740  ().
+
+## Ministro Pistarini International Airport (EZE), straight in `find`
+
+Built in the workspace on 2026-12-12 (`--folder find`; the user's choice for these pages). The city page was on the preview only (not in Document Authoring), so it was built too. No Robots rows.
+
+- City: `/en-uk/find/americas/argentina/buenos-aires` (city code `ARBUE`, from the preview's city page), Title "Buenos Aires (EZE)"
+- Listing: `…/buenos-aires/ministro-pistarini-international-airport`, iata-code `EZE` (the live airport page's cards; getGeoLocation nameEn = the slug; the city lounges' locationName = the slug)
+
+| Lounge page | Code | Title | How |
+| --- | --- | --- | --- |
+| `star-alliance-lounge-buenos-aires` | PRPRTY1050 | Star Alliance Lounge Buenos Aires | live title |
+
+## L.F. Wade International Airport (BDA), straight in `find`
+
+Built in the workspace on 2026-12-12, like Buenos Aires. The preview's city page had city code `BMSGE`, which the service doesn't know; it has the city's lounges under `BMBDA` (asked, then `--city-code BMBDA`).
+
+- City: `/en-uk/find/americas/bermuda/hamilton-bda` (city code `BMBDA`), Title "Hamilton (BDA)"
+- Listing: `…/hamilton-bda/l-f-wade-international-airport-bda`, iata-code `BDA` (the live airport page's cards; the code at the end of the slug)
+
+| Lounge page | Code | Title | How |
+| --- | --- | --- | --- |
+| `primeclass-lou-int-dep` | PRPRTY1244 | Primeclass Lounge (International Departure) | live title |
+| `primeclass-lou-us-dep-dom-t` | PRPRTY1245 | Primeclass Lounge (US Departure, Domestic Teminal) | live title (live's spelling) |
+
+Stage lounges still without a page: none (both airports).

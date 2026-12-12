@@ -2,7 +2,12 @@
 // One airport from the worklist → its plan: the city code, the airport code (IATA), each lounge
 // page's property code, and the titles and descriptions from the live pages; every doubt is
 // listed in `questions` (nothing is guessed).
-// Usage: node resolve.mjs --worklist worklist.json --airport <key | EDS path> [--work .work/airport-pages]
+// Usage: node resolve.mjs --worklist worklist.json --airport <key | EDS path> --codes stage|live
+//   [--work .work/airport-pages]
+//   --codes (required: ask the user which): where the property codes come from
+//     stage: the stage property service (the services the site calls), matched by the live title;
+//     live:  the live lounge page itself (its loungeId), checked against the live airport page's
+//            View links. Live codes are other lounges' codes in the stage services.
 //   [--city-code HKHKG] [--iata HKG] [--code <lounge-slug>=PRPRTY816 …]   (answers to its questions)
 //   [--live <live lounge page path or URL> …]   (live lounge pages the sitemap doesn't list yet)
 //   [--include-unlisted]   (a page for every stage lounge of the airport with no live page: its
@@ -38,6 +43,15 @@ all('live').forEach((value) => {
   });
 });
 const includeUnlisted = args.includes('--include-unlisted');
+const codesFrom = opt('codes', '');
+if (!['stage', 'live'].includes(codesFrom)) {
+  console.error('QUESTION — ask the user: take the property codes from the stage property service (--codes stage) or from the live pages given (--codes live)?');
+  process.exit(3);
+}
+if (codesFrom === 'live' && includeUnlisted) {
+  console.error('--include-unlisted builds pages for stage lounges without a live page: it needs --codes stage.');
+  process.exit(1);
+}
 const work = join(opt('work', '.work/airport-pages'), group.key);
 mkdirSync(join(work, 'live'), { recursive: true });
 const questions = [];
@@ -59,6 +73,9 @@ const capture = (live, name) => {
   return readFileSync(file, 'utf8');
 };
 const airportHtml = capture(group.live, '_airport');
+// building straight into `find`: the city page is built too, with the live city page's head
+const cityHtml = worklist.folder === 'find' ? capture(group.cityLive, '_city') : '';
+if (worklist.folder === 'find' && !cityHtml) ask({ type: 'live-city', text: `Couldn't fetch the live city page ${LIVE}${group.cityLive} (try again later).` });
 if (!airportHtml) ask({ type: 'live-airport', text: `Couldn't fetch the live airport page ${LIVE}${group.live} (try again later).` });
 
 // 3. the airport code, by evidence; they must agree
@@ -102,6 +119,12 @@ const score = (a, b) => {
   return s;
 };
 const answers = Object.fromEntries(all('code').map((pair) => pair.split('=')));
+// (--codes live) each lounge page's code on the live airport page's View links, by page name
+const cardCodes = {};
+[...(airportHtml || '').matchAll(/href="([^"?]*)\?propertycode=(PRPRTY\d+)/gi)].forEach(([, href, code]) => {
+  const name = slug(href.split('/').filter(Boolean).pop());
+  (cardCodes[name] ||= new Set()).add(code.toUpperCase());
+});
 const lounges = [];
 for (const l of group.lounges) {
   if (l.pass) {
@@ -120,11 +143,21 @@ for (const l of group.lounges) {
   const entry = {
     ...l, title: head.title, description: head.description, candidates: ranked.slice(0, 3),
   };
+  const ownCode = (html?.match(/id="loungeId"\s+value="(PRPRTY\d+)"/i)?.[1] || '').toUpperCase();
+  const onCards = [...(cardCodes[l.slug] || [])];
   if (answers[l.slug]) {
     Object.assign(entry, { code: answers[l.slug], status: 'ok', how: 'given' });
   } else if (!html) {
     Object.assign(entry, { status: 'question' });
     ask({ type: 'live-lounge', text: `Couldn't fetch ${LIVE}${l.live}: which property code is "${l.slug}"? Pass --code ${l.slug}=PRPRTY…`, candidates: entry.candidates });
+  } else if (codesFrom === 'live') {
+    // the live page's own code; the airport page's View link must not say otherwise
+    if (ownCode && (!onCards.length || (onCards.length === 1 && onCards[0] === ownCode))) {
+      Object.assign(entry, { code: ownCode, status: 'ok', how: `live page's loungeId${onCards.length ? ' = the live airport page\'s View link' : ' (no View link on the live airport page)'}` });
+    } else {
+      Object.assign(entry, { status: 'question' });
+      ask({ type: 'live-code', text: `"${l.slug}": the live page's code (${ownCode || 'none'}) and the live airport page's View link (${onCards.join(', ') || 'none'}) don't agree. Pass --code ${l.slug}=PRPRTY…`, candidates: [...new Set([ownCode, ...onCards].filter(Boolean))].map((code) => ({ code })) });
+    }
   } else if (ranked[0] && ranked[0].score >= 0.5 && (!ranked[1] || ranked[0].score - ranked[1].score >= 0.15)) {
     Object.assign(entry, { code: ranked[0].code, status: 'ok', how: `title "${head.title}" ≈ ${ranked[0].name}` });
   } else {
@@ -158,16 +191,20 @@ if (includeUnlisted) {
     byCode[p.propertyCode] = [pageName];
   });
 }
-const unpaged = apiLounges.filter((p) => !byCode[p.propertyCode]).map((p) => `${p.propertyCode} ${(p.propertyDisplayName || '').trim()} (${(p.shortLocation || '').trim()})`);
+// (live codes aren't the service's: there's nothing to compare)
+const unpaged = codesFrom === 'live' ? [] : apiLounges.filter((p) => !byCode[p.propertyCode]).map((p) => `${p.propertyCode} ${(p.propertyDisplayName || '').trim()} (${(p.shortLocation || '').trim()})`);
 
 const airportHead = airportHtml ? headOf(airportHtml) : { title: '', description: '', robots: '' };
 const plan = {
   made: new Date().toISOString(),
   lang: worklist.lang,
   folder: worklist.folder,
-  city: { live: group.cityLive, eds: group.cityEds, find: findCity, code: cityCode },
+  codes: codesFrom,
+  city: {
+    live: group.cityLive, eds: group.cityEds, find: findCity, code: cityCode, ...(cityHtml ? { title: headOf(cityHtml).title, description: headOf(cityHtml).description } : {}),
+  },
   airport: {
-    key: group.key, live: group.live, eds: group.eds, iata, evidence, title: airportHead.title, description: airportHead.description, robots: airportHead.robots || 'noindex, follow',
+    key: group.key, live: group.live, eds: group.eds, iata, evidence, title: airportHead.title, description: airportHead.description,
   },
   lounges,
   serviceLoungesWithoutPage: unpaged,
@@ -175,6 +212,7 @@ const plan = {
 };
 const file = join(work, 'plan.json');
 writeFileSync(file, `${JSON.stringify(plan, null, 1)}\n`);
+console.log(`property codes from: ${codesFrom === 'live' ? 'the live pages (live codes)' : 'the stage property service'}`);
 console.log(`${group.key}: city ${cityCode || '?'}, airport ${iata || '?'} (${evidence.map((e) => e.how).join('; ') || 'no evidence'})`);
 lounges.forEach((l) => console.log(`  ${l.status.padEnd(8)} ${l.slug} → ${l.code || '-'} ${l.how || l.reason || ''}`));
 if (unpaged.length) console.log(`  service lounges with no live page (cards link to the template): ${unpaged.join('; ')}`);
