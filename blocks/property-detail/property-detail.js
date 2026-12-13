@@ -1,7 +1,6 @@
 import {
   buildBlock, decorateBlock, getMetadata, loadBlock,
 } from '../../scripts/aem.js';
-import { applyButtonAction } from '../../scripts/button-actions.js';
 import { PAGE_VIEW, pushEvent, setPageDetails } from '../../scripts/adobe-datalayer.js';
 import {
   BRAND, chosenVisit, listLabel, pushEcommerce, trackAllError, viewSource,
@@ -281,37 +280,28 @@ function readDetail(json) {
 }
 
 /**
- * The authored settings: rows of name | value, as property-list (`signup-button`, a link), and
- * the Note / Important Information panel's title (`Note title`).
+ * The authored settings: rows of name | value, the Note / Important Information panel's title
+ * (`Note title`); other rows are ignored.
  * @param {Element} block
- * @returns {{signup: HTMLAnchorElement|null, noteTitle: string}}
+ * @returns {{noteTitle: string}}
  */
 function readSettings(block) {
-  const settings = { signup: null, noteTitle: '' };
+  const settings = { noteTitle: '' };
   [...block.children].forEach((row) => {
     const [name, value] = row.children;
     if (toKey(name?.textContent) === NOTE_TITLE_ROW) {
       settings.noteTitle = clean(value?.textContent);
-    }
-    if (toKey(name?.textContent) === 'signup-button') {
-      const link = value?.querySelector('a[href]');
-      const href = toUrl(link?.getAttribute('href'));
-      if (href) {
-        settings.signup = el('a', '', link.textContent.trim() || href);
-        settings.signup.href = href;
-      }
     }
   });
   return settings;
 }
 
 /**
- * The Smart Traveller line: the service's text with percentages in bold, then the authored link.
+ * The Smart Traveller line: the service's text with percentages in bold.
  * @param {string} text
- * @param {HTMLAnchorElement|null} signup
  * @returns {HTMLElement|null}
  */
-function buildLoyalty(text, signup) {
+function buildLoyalty(text) {
   if (!text) return null;
   // (not shown for now)
   const line = el('p', 'property-detail-loyalty hidden');
@@ -319,10 +309,6 @@ function buildLoyalty(text, signup) {
     if (!part) return;
     line.append(i % 2 ? el('b', '', part) : part);
   });
-  if (signup) {
-    const link = signup.cloneNode(true);
-    line.append(' ', applyButtonAction(link));
-  }
   return line;
 }
 
@@ -946,19 +932,18 @@ function toCartItem(lounge, { request, price }) {
  * `property-detail:get-price` and `property-detail:price` are announced too.
  * @param {Object} lounge
  * @param {Object} slot The chosen date and time (see chooseSlot)
- * @param {Object} settings
  * @param {{currency: string, onSlotChange: Function, requestPrice: Function}} options
  * @returns {{panel: HTMLElement, heading: HTMLElement, form: HTMLFormElement,
  *   setServices: Function, startDateTime: Function, closeCalendar: Function}}
  */
-function buildBooking(lounge, slot, settings, {
+function buildBooking(lounge, slot, {
   currency, onSlotChange, requestPrice, guests = {},
 }) {
   const panel = el('section', 'property-detail-booking');
   const header = el('div', 'property-detail-booking-header');
   const heading = el('h2', 'property-detail-booking-title', translate('propertyBookVisit'));
   header.append(heading);
-  const loyalty = buildLoyalty(lounge.loyalty, settings.signup);
+  const loyalty = buildLoyalty(lounge.loyalty);
   if (loyalty) header.append(loyalty);
   panel.setAttribute('aria-labelledby', 'property-detail-booking-title');
   heading.id = 'property-detail-booking-title';
@@ -1626,10 +1611,9 @@ function setPanelsMode(panels, mobile) {
  * the site's dialog, over the Smart Traveller line.
  * @param {Object} lounge
  * @param {{heading: HTMLElement, form: HTMLFormElement}} booking
- * @param {Object} settings
  * @returns {HTMLElement}
  */
-function buildBar(lounge, booking, settings) {
+function buildBar(lounge, booking) {
   const bar = el('div', 'property-detail-bar');
   const row = el('div', 'property-detail-bar-row');
   const price = el('p', 'property-detail-bar-price');
@@ -1653,7 +1637,7 @@ function buildBar(lounge, booking, settings) {
   });
   row.append(price, button);
   bar.append(row);
-  const loyalty = buildLoyalty(lounge.loyalty, settings.signup);
+  const loyalty = buildLoyalty(lounge.loyalty);
   if (loyalty) bar.append(loyalty);
   return bar;
 }
@@ -1695,7 +1679,7 @@ async function renderPasses(block, lounge) {
 /**
  * Decorates the property detail block: one lounge, loaded from the detail service by the page
  * address's `propertycode` (with `currency`, `adult`, `children`, `date` and `time`), as the
- * source detail pages. The block itself only holds optional settings (signup-button); everything
+ * source detail pages. The block itself only holds an optional setting (Note title); everything
  * else comes from the service. The template page (/{site}/find/lounge) serves any lounge; a
  * lounge's own page (e.g. …/hong-kong-international-airport/departures-near-gate-one) opened
  * without a code takes its lounge from the lounge index (scripts/lounge-index.js).
@@ -1790,7 +1774,7 @@ export default async function decorate(block) {
     const intro = el('div', 'property-detail-intro');
     const gallery = el('div', 'property-detail-gallery');
     gallery.append(photos);
-    const booking = lounge.bookable && buildBooking(lounge, slot, settings, {
+    const booking = lounge.bookable && buildBooking(lounge, slot, {
       currency,
       guests: { adults: params.adults, children: params.children },
       onSlotChange: () => requestServices(true),
@@ -1827,7 +1811,7 @@ export default async function decorate(block) {
     if (booking) {
       // the phone's bar books; the page ends with room for it, as tall as it is (no Smart
       // Traveller line: shorter)
-      const bar = buildBar(lounge, booking, settings);
+      const bar = buildBar(lounge, booking);
       block.append(bar);
       new ResizeObserver(() => {
         block.style.setProperty('--property-detail-bar-space', `${bar.offsetHeight}px`);

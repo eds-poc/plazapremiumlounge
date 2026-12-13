@@ -67,12 +67,8 @@ pages (e.g. Plaza Premium Lounge Pass, Hong Kong):
 
 | Property Detail | |
 | --- | --- |
-| signup-button | [Join free](https://www.plazapremiumlounge.com/en-uk/sign-up?pid=pdp) |
 | Note title | Note / Important Information |
 
-- **signup-button:** a link, shown after the Smart Traveller line (the pill in the booking panel,
-  and the bottom bar on phones). Leave the row out for no link. Links to other websites open in a
-  new tab. The line (with its link) isn't shown at the moment: it's built with the site's `hidden` class.
 - **Note title:** the Note / Important Information panel's heading, in the page's language.
   Without it the panel isn't shown (on the preview site the browser console says so).
 - An empty block (no rows) is fine: everything else comes from the service.
