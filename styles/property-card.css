@@ -1,6 +1,6 @@
 /* property card: a property's card, as the source city pages' (scripts/property-card.js): a photo
    slider (scripts/properties.js buildSlider) and the details (badge, name, location, hours, icons,
-   note, features with "+N more", price, View, loyalty line). Plaza Premium First cards are green.
+   note, features with "+N more", price, View). Plaza Premium First cards are green.
    Loaded by the blocks that show property cards. */
 .property-card {
   --property-card-tag-bg: color-mix(in srgb, var(--color-brand-primary-action) 10%, transparent);
@@ -373,28 +373,6 @@
   border-color: var(--property-card-action);
   background-color: var(--color-background);
   color: var(--property-card-action);
-}
-
-.property-card-loyalty {
-  margin: var(--spacing-3) 0 0;
-  padding-top: var(--spacing-3);
-  border-top: var(--base-border-width) solid var(--color-campaign-line);
-  color: var(--color-campaign-grey);
-  font-family: var(--font-family-campaign);
-  font-size: var(--font-size-campaign-note);
-  line-height: var(--line-height-body);
-  text-align: end;
-}
-
-.property-card-loyalty b {
-  color: var(--color-brand-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.property-card-loyalty a:any-link {
-  color: var(--color-brand-primary);
-  font-weight: var(--font-weight-campaign-bold);
-  text-decoration: underline;
 }
 
 /* ---------- photo slider ---------- */

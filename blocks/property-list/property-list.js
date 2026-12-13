@@ -9,7 +9,7 @@ import apiUrl from '../../scripts/endpoints.js';
 import { getLanguage, translate } from '../../scripts/i18n.js';
 import { readLoungeIndex } from '../../scripts/lounge-index.js';
 import {
-  buildPropertyCard, loadPropertyCardStyles, readListingParams, readSignupButton,
+  buildPropertyCard, loadPropertyCardStyles, readListingParams,
 } from '../../scripts/property-card.js';
 import {
   el, fetchJson, getApiLanguage, isPreview, propertyDetailPath, readProperty, setLoading, toKey,
@@ -446,7 +446,6 @@ function renderResults(results, properties, selected, status, onClear, prefix, s
         id: `${prefix}-${n}`,
         eager: n === 0,
         view: settings.view,
-        signup: settings.signup,
         rank: n + 1,
         // View: the data layer's "view lounge" and GA4's select_item; the name: select_item
         onView: (property, rank) => {
@@ -510,18 +509,15 @@ function readView() {
 }
 
 /**
- * The authored settings: rows of name | value, `city-code` (e.g. HKHKG), `iata-code` (e.g. HKG)
- * and `signup-button` (a link, e.g. [Join here](…)); names ignore capitals and spaces. A table
- * with a single value is read as the city code. Every card has a View button (see readView); a
- * `view-button` row, from before, is ignored.
+ * The authored settings: rows of name | value, `city-code` (e.g. HKHKG) and `iata-code` (e.g.
+ * HKG); names ignore capitals and spaces. A table with a single value is read as the city code.
+ * Every card has a View button (see readView); other rows are ignored.
  * @param {HTMLElement} block
- * @returns {{city: string, view: Object|null, signup: {href: string, label: string}|null}}
+ * @returns {{city: string, iata: string, view: Object|null}}
  */
 function readSettings(block) {
   const rows = [...block.children].map((row) => [...row.children]);
-  const settings = {
-    city: '', iata: '', view: readView(), signup: null,
-  };
+  const settings = { city: '', iata: '', view: readView() };
   const pairs = rows.filter((cells) => cells.length >= 2);
   if (!pairs.length) {
     settings.city = block.textContent.trim().replace(/\s+/g, '').toUpperCase();
@@ -537,14 +533,13 @@ function readSettings(block) {
       // eslint-disable-next-line no-console
       else if (code && isPreview()) console.warn(`property-list: iata-code "${code}" is not a code (letters and digits only); the whole city is shown`);
     }
-    if (key === 'signup-button') settings.signup = readSignupButton(value);
   });
   return settings;
 }
 
 /**
- * Decorates the property list block: the authored city code (e.g. HKHKG) is all it needs (plus an
- * optional sign-up link for the loyalty line). An optional airport code (`iata-code`, e.g. HKG)
+ * Decorates the property list block: the authored city code (e.g. HKHKG) is all it needs. An
+ * optional airport code (`iata-code`, e.g. HKG)
  * makes it an airport listing: that airport's or station's lounges only (and the city's passes),
  * whatever the page address asks. The API address comes from scripts/endpoints.js
  * (the API domain + the `properties` path), the language from the page's site folder (or the
