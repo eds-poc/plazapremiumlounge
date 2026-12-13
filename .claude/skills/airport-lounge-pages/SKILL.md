@@ -19,10 +19,16 @@ page** per live lounge page, and their rows in the **lounge index** sheet, all u
 ## Rules (agreed with the user; don't change them without asking)
 
 **Blocks and code**
-- **No new blocks, options or code.** The city page is the **Property List** block with
-  `city-code` only, the airport page with `city-code` + `iata-code`; a lounge page is the
-  **Property Detail** block (the language's `/{lang}/find/lounge` rows as authored there). Code
-  changes are a separate task.
+- **No new blocks, options or code.** Each page's block comes from its **library template**
+  (the user's rule, 2026-12-13), its rows as authored there, only the codes filled in:
+  - city page: the Property List of `/docs/library/templates/lounge-list-city` (`city-code`;
+    its `iata-code` row stays empty);
+  - airport page: the Property List of `/docs/library/templates/lounge-list-airport`
+    (`city-code` + `iata-code`);
+  - lounge page: the Property Detail of `/docs/library/templates/lounge-detail`, as it is (today
+    with `Note title` only).
+  The templates' own metadata isn't copied. To change what the pages carry, change the
+  template. Code changes are a separate task.
 - **No other rows** in Property List: every card has the site's View button, linking to
   the lounge's page from the lounge index (else the template `/{lang}/find/lounge`). The code adds
   `?propertycode=…&currency=…&adult=…&children=…&date=…&time=…`; the lounge page reads its lounge
@@ -50,12 +56,16 @@ page** per live lounge page, and their rows in the **lounge index** sheet, all u
     listing page: resolve the station like an airport.
 - **Metadata: Title and Description only, no Robots row on any page** (the user's choice,
   2026-12-12):
-  - **Airport page:** Title and Description from the live airport page (its `<title>` without
-    " | Plaza Premium Lounge").
-  - **Lounge page:** the live page's Title and Description.
+  - **Title format: `<name> | Plaza Premium Lounge`** (the user's choice, 2026-12-13), as live's:
+    the name is the first part of the live `<title>` (some have more parts, e.g. "Plaza Premium
+    Lounge (Non-US) | Edmonton International Airport (YEG) | | Plaza Premium Lounge" →
+    "Plaza Premium Lounge (Non-US) | Plaza Premium Lounge"). Matching uses the name only.
+  - **Airport page:** that Title and the live airport page's Description.
+  - **Lounge page:** that Title and the live page's Description.
   - **City page:** an existing `/find/` city page (in the workspace or Document Authoring) is
-    kept as it is. A missing one is built: a Property List with the plan's city code + the live
-    city page's Title and Description (Buenos Aires and Hamilton were on the preview only).
+    kept as it is. A missing one is built from the city template with the plan's city code +
+    the live city page's Title and Description (Buenos Aires and Hamilton were on the preview
+    only).
 - **Never overwrite** a page or a sheet row that's already there (in the workspace or Document
   Authoring); list it instead.
 
@@ -121,18 +131,31 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    ```
    - **`--codes stage|live` is required** (the user's answer to "where do the property codes
      come from?", see Codes). Without it the script stops with that question.
-   - **The city code:** from the existing city page (`/{lang}/find/…/<city>` on the preview).
-     If the service has no lounges under it, find the code the service uses and ask (Hamilton's
-     page had BMSGE, the service uses BMBDA). An answer (`--city-code`) goes into every
-     Property List built, the city page's too.
+   - **The city code:** from the existing city page (`/{lang}/find/…/<city>` on the preview); the
+     airport page uses the **same code as its city page** (the user's rule, 2026-12-13), also
+     when the service doesn't know it (Rio's page has BRGIG, the service BRRIO): don't change it
+     and don't ask, but report it (that listing shows no cards). An answer (`--city-code`) goes
+     into every Property List built.
+   - **No city page anywhere:** the service's own city code for the airport, from its regional
+     listing (`getFilteredProperties`, cached in the work folder as `service-listing.json`). With
+     none there either, ask; the user may choose `--city-code none` (an empty city-code: the
+     listing shows "No lounges found"), as for 16 US airports with only Vino Volo lounges.
    - **The airport code:** it must agree across the live page's cards, `getGeoLocation`
      (`nameEn` = the slug), the code at the end of the slug, and the city lounges' `locationName`.
    - **Each lounge:** its live page fetched (one at a time; kept in the work folder, so a re-run
      doesn't fetch again). With `--codes stage`, its title matched with the airport's stage
-     lounges (words, with gate and terminal numbers that must agree); with `--codes live`, the
+     lounges: the city's, else (a city code the service doesn't know) the service listing's for
+     the airport. Words, with gate and terminal numbers that must agree, and opposite words
+     that must not disagree (domestic/international, arrivals/departures, landside/airside,
+     US/non-US: Toronto's "Domestic Departures, Terminal 1" isn't PRPRTY846 "International
+     Departures, Terminal 1"). With `--codes live`, the
      page's `loungeId`, checked against the live airport page's View link (a disagreement is a
      question).
-   - It writes `.work/airport-pages/<key>/plan.json` and prints the matches and QUESTIONS. A
+   - **A lounge the service doesn't have** (Vino Volo, ALLWAYS Meet & Greet, …) is a question.
+     The user may choose to build its page anyway: `--code <slug>=none` (no code, no lounge
+     index row; the page shows "This lounge isn't available").
+   - It writes `.work/airport-pages/<key>/plan.json` (two airports with one key, e.g. Noi Bai
+     under five city pages: `<city>--<key>`) and prints the matches and QUESTIONS. A
      live page that couldn't be fetched is a question: run it again (the cache keeps the others),
      then ask.
    - (`--codes stage`) It also lists the stage lounges that have no live page: their cards link to the template.
@@ -144,8 +167,8 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    ```
    node .claude/skills/airport-lounge-pages/scripts/build-pages.mjs --plan .work/airport-pages/london-heathrow-airport/plan.json
    ```
-   It writes the city page (only if missing: a Property List with the city code, plus the live
-   city page's Title and Description), the airport page, the lounge pages
+   It writes the city page (only if missing), the airport page and the lounge pages from the
+   library templates, with the live Titles and Descriptions
    (`content/<path>.plain.html`) and adds the rows to `content/lounge-index.json`. It refuses a
    plan with open questions, keeps every page that's already there, and stops on a sheet
    conflict (a code or `pagename` already in the sheet with another pair): ask the user. (`--out <dir>`

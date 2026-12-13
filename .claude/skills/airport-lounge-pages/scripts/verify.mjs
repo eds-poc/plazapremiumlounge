@@ -33,7 +33,7 @@ async function open(path) {
   await page.route((url) => url.pathname === '/lounge-index.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: index }));
   await page.route((url) => ours.has(url.pathname), async (r) => {
     const resp = await r.fetch({ url: `${host}/content${new URL(r.request().url()).pathname}` });
-    return r.fulfill({ response: resp, body: await resp.text(), headers: { ...resp.headers(), 'content-type': 'text/html' } });
+    return r.fulfill({ response: resp, body: await resp.text(), headers: { ...resp.headers(), 'content-type': 'text/html; charset=utf-8' } });
   });
   await page.goto(`${host}${path}`, { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => [...document.querySelectorAll('.property-detail h1, .property-detail-message, .property-list-cards, .property-list-message')].some((n) => n.textContent.trim()), null, { timeout: 60000 }).catch(() => {});
@@ -54,9 +54,13 @@ async function open(path) {
 /* eslint-disable no-await-in-loop */
 let page = await open(plan.airport.eds);
 const links = await page.evaluate(() => [...document.querySelectorAll('.property-list-cards > li a.button')].map((a) => a.getAttribute('href')));
-check(`airport page ${plan.airport.eds}: cards with View buttons`, links.length > 0, `${links.length} buttons`);
+const coded = plan.lounges.filter((l) => l.status === 'ok' && l.code);
+// (no city code, or no lounge in the service: no cards to expect)
+if (plan.city.code && coded.length) check(`airport page ${plan.airport.eds}: cards with View buttons`, links.length > 0, `${links.length} buttons`);
+else console.log(`skip   airport page ${plan.airport.eds}: ${links.length} cards (no city code or no coded lounge)`);
 const liveCodes = plan.codes === 'live';
 plan.lounges.filter((l) => l.status === 'ok').forEach((l) => {
+  if (!l.code) { console.log(`skip   ${l.slug}: built without a code`); return; }
   if (liveCodes) {
     // (the cards carry the services' codes, the index the live ones: they can't meet)
     console.log(`skip   ${l.slug} (${l.code}): live code — the cards link by the services' codes, so this card opens the template page`);
@@ -66,7 +70,7 @@ plan.lounges.filter((l) => l.status === 'ok').forEach((l) => {
 });
 check('  no page errors', !page.errors.length, page.errors.join(' | '));
 await page.close();
-for (const l of plan.lounges.filter((x) => x.status === 'ok')) {
+for (const l of plan.lounges.filter((x) => x.status === 'ok' && x.code)) {
   page = await open(l.eds);
   const s = await page.evaluate(() => ({ name: document.querySelector('.property-detail h1')?.textContent.replace(/\s+/g, ' ').trim() || '', search: location.search, title: document.title, message: document.querySelector('.property-detail-message')?.textContent.trim() || '' }));
   check(`lounge page ${l.slug}: ${l.code} from the index, its lounge shown, its title`, s.search.startsWith(`?propertycode=${l.code}`) && s.name && s.title === l.title, JSON.stringify(s).slice(0, 200));

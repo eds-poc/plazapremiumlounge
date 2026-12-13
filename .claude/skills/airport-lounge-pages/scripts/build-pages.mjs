@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // A resolved plan → the pages in the workspace (content/…plain.html) and the lounge index rows
 // (content/lounge-index.json). Nothing is uploaded.
-//  - the city page, only when it doesn't exist yet (local or Document Authoring): a Property List
-//    with the plan's `city-code`, + the live city page's Title and Description;
-//  - the airport page: a Property List with `city-code` and `iata-code`, + the live airport
-//    page's Title and Description;
-//  - each matched lounge page: the language's lounge template block (/{lang}/find/lounge, its
-//    rows as authored there) + the live page's Title and Description.
+// Each page's block comes from its library template (the user's rule), its rows as authored there,
+// with the codes filled in; the metadata is the page's own:
+//  - the city page, only when it doesn't exist yet (local or Document Authoring): the
+//    Property List of /docs/library/templates/lounge-list-city, its `city-code` the plan's, + the
+//    live city page's Title and Description;
+//  - the airport page: the Property List of /docs/library/templates/lounge-list-airport, its
+//    `city-code` and `iata-code` the plan's, + the live airport page's Title and Description;
+//  - each matched lounge page: the Property Detail of /docs/library/templates/lounge-detail, as
+//    it is, + the live page's Title and Description.
 // No page gets a Robots row (the user's choice). The lounge index rows: `propertycode` and
 // `pagename` only (a sheet from before with `url` is read too).
 // Refuses a plan with questions (answer them, resolve again), and never overwrites a page (unless
@@ -53,6 +56,23 @@ async function source(path) {
   const main = da.match(/<main>([\s\S]*)<\/main>/)?.[1];
   return main || getText(`${PREVIEW}${path}.plain.html`);
 }
+/** A settings row's value in a block's HTML set to `value` (the row must be there). */
+function setRow(html, name, value) {
+  const re = new RegExp(`(<div>\\s*<div>\\s*(?:<p>)?\\s*${name}\\s*(?:<\\/p>)?\\s*<\\/div>\\s*<div>)[\\s\\S]*?(<\\/div>\\s*<\\/div>)`, 'i');
+  if (!re.test(html)) throw new Error(`The template has no "${name}" row.`);
+  return html.replace(re, `$1${value ? `<p>${esc(value)}</p>` : ''}$2`);
+}
+// the library templates (the user's rule): one per page type
+const TEMPLATES = {
+  city: '/docs/library/templates/lounge-list-city',
+  airport: '/docs/library/templates/lounge-list-airport',
+  lounge: '/docs/library/templates/lounge-detail',
+};
+async function template(kind, name) {
+  const html = block(await source(TEMPLATES[kind]), name);
+  if (!html) throw new Error(`No ${name} block on ${TEMPLATES[kind]}: the library template is needed.`);
+  return html;
+}
 const written = [];
 const skipped = [];
 async function write(path, html) {
@@ -67,19 +87,16 @@ async function write(path, html) {
   written.push(path);
 }
 
-const { lang } = plan;
-// the Property List reads only its codes: the city's (from the city page, or --city-code), and on
-// an airport page the airport's
-if (!plan.city.code) throw new Error('No city code in the plan: run resolve.mjs with --city-code.');
-const propertyList = (...rows) => `<div class="property-list">${rows.join('')}</div>`;
-const cityRow = row('city-code', esc(plan.city.code));
-const loungeTemplate = block(await source(`/${lang}/find/lounge`), 'property-detail');
-if (!loungeTemplate) throw new Error(`No Property Detail on /${lang}/find/lounge: the language's lounge template page is needed.`);
+// the city code: the city page's (or --city-code); `--city-code none` (the user's choice): empty
+if (!plan.city.code && !/^none/.test(plan.city.codeFrom || '')) throw new Error('No city code in the plan: run resolve.mjs with --city-code.');
+const cityList = setRow(await template('city', 'property-list'), 'city-code', plan.city.code || '');
+const airportList = setRow(setRow(await template('airport', 'property-list'), 'city-code', plan.city.code || ''), 'iata-code', plan.airport.iata);
+const loungeTemplate = await template('lounge', 'property-detail');
 
 // the city page: its Property List and the live city page's head (kept when it's there already)
-await write(plan.city.eds, `<div>${propertyList(cityRow)}${metadata({ Title: plan.city.title, Description: plan.city.description })}</div>`);
+await write(plan.city.eds, `<div>${cityList}${metadata({ Title: plan.city.title, Description: plan.city.description })}</div>`);
 // the airport page
-await write(plan.airport.eds, `<div>${propertyList(cityRow, row('iata-code', esc(plan.airport.iata)))}${metadata({ Title: plan.airport.title, Description: plan.airport.description })}</div>`);
+await write(plan.airport.eds, `<div>${airportList}${metadata({ Title: plan.airport.title, Description: plan.airport.description })}</div>`);
 // the lounge pages
 const ok = plan.lounges.filter((l) => l.status === 'ok');
 for (const l of ok) {
@@ -95,7 +112,8 @@ const index = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')
 const noLang = (p) => p.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/, '');
 const pageOf = (r) => r.pagename || r.pageName || r.url || '';
 const conflicts = [];
-ok.forEach((l) => {
+// (a lounge built without a code has no row)
+ok.filter((l) => l.code).forEach((l) => {
   const pagename = noLang(l.eds);
   const byCode = index.data.find((r) => r.propertycode === l.code);
   const byPage = index.data.find((r) => pageOf(r) === pagename);

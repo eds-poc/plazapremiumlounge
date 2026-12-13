@@ -9,10 +9,10 @@ Built 2026-12-12, uploaded to Document Authoring and previewed. The city page wa
 only (not in Document Authoring), so it was built too.
 
 - City: `/en-uk/find/americas/argentina/buenos-aires` (city code `ARBUE`, from the preview's city
-  page), Title "Buenos Aires (EZE)"
+  page), Title "Buenos Aires (EZE) | Plaza Premium Lounge"
 - Listing: `/en-uk/find/americas/argentina/buenos-aires/ministro-pistarini-international-airport`,
   iata-code `EZE` (the live airport page's cards; getGeoLocation nameEn = the slug; the city
-  lounges' locationName = the slug), Title "Ministro Pistarini International Airport (EZE)"
+  lounges' locationName = the slug), Title "Ministro Pistarini International Airport (EZE) | Plaza Premium Lounge"
 
 | Lounge page | Code (stage) | Code (live) | Title | How |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Built 2026-12-12, uploaded to Document Authoring and previewed, like Buenos Aire
 city page had city code `BMSGE`, which the service doesn't know; it has the city's lounges under
 `BMBDA` (asked, then `--city-code BMBDA`, which goes into both listing pages).
 
-- City: `/en-uk/find/americas/bermuda/hamilton-bda` (city code `BMBDA`), Title "Hamilton (BDA)"
+- City: `/en-uk/find/americas/bermuda/hamilton-bda` (city code `BMBDA`), Title "Hamilton (BDA) | Plaza Premium Lounge"
 - Listing: `/en-uk/find/americas/bermuda/hamilton-bda/l-f-wade-international-airport-bda`,
   iata-code `BDA` (the live airport page's cards; the code at the end of the slug), Title
   "L.F. Wade International Airport (BDA)"
@@ -82,7 +82,7 @@ question), and the re-run fetched it.
 - City: `/en-uk/find/europe/united-kingdom/london` (city code `GBLHR`, from the existing city page)
 - Listing: `/en-uk/find/europe/united-kingdom/london/london-heathrow-airport`, iata-code `LHR` (the
   live airport page's cards; getGeoLocation nameEn = the slug; the city lounges' locationName = the
-  slug), Title "London Heathrow Airport (LHR)"
+  slug), Title "London Heathrow Airport (LHR) | Plaza Premium Lounge"
 
 | Lounge page | Code (stage) | Title | How |
 | --- | --- | --- | --- |
