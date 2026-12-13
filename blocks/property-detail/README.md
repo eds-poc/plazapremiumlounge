@@ -61,27 +61,22 @@ pages (e.g. Plaza Premium Lounge Pass, Hong Kong):
 | --- | --- |
 | The page | `status` `Active`, and `propertyTypeCode` `LOUNGE`, `GFTCRD`, `EXTNL` (an external partner's service) or `ARPRTDNG` (airport dining) |
 | The booking form and the phone's Book your visit bar | `isTecoEnabled` `true` and `status` `Active`. Otherwise neither, and no services or price requests: on desktop the panels start level with the photos (e.g. Allways Airport Meet & Greet, Orlando) |
-| Note / Important Information, the last panel | The `note` has text and `propertyTypeCode` is `EXTNL` or `ARPRTDNG` (a lounge's note isn't shown). Its title is the **Note title** row |
+| Note / Important Information, the last panel | The `note` has text and `propertyTypeCode` is `EXTNL` or `ARPRTDNG` (a lounge's note isn't shown). Its title is the site's text in the page's language (Note / Important Information, 注意 / 重要資訊, …: `propertyPanelNote` in `scripts/i18n.js`) |
 
-## Table: two columns, a setting per row (all optional)
+## Table: no settings
 
-| Property Detail | |
-| --- | --- |
-| signup-button | [Join free](https://www.plazapremiumlounge.com/en-uk/sign-up?pid=pdp) |
-| Note title | Note / Important Information |
+| Property Detail |
+| --- |
 
-- **signup-button:** a link, shown after the Smart Traveller line (the pill in the booking panel,
-  and the bottom bar on phones). Leave the row out for no link. Links to other websites open in a
-  new tab. The line (with its link) isn't shown at the moment: it's built with the site's `hidden` class.
-- **Note title:** the Note / Important Information panel's heading, in the page's language.
-  Without it the panel isn't shown (on the preview site the browser console says so).
-- An empty block (no rows) is fine: everything else comes from the service.
+- **An empty block:** everything comes from the service, and the texts (panel titles, buttons,
+  messages) from the site's translations (`scripts/i18n.js`). Rows left on a page from before
+  (e.g. `Note title`, `signup-button`) are ignored.
 - Make the template page **noindex** (page metadata Robots). The block sets the page title,
   description, share image and canonical address from the lounge.
 
 ## A lounge's own page
 
-- **The page:** the same Property Detail block (the same rows), under its airport page, e.g.
+- **The page:** the same Property Detail block (empty), under its airport page, e.g.
   `…/hong-kong-international-airport/departures-near-gate-one`. Add the page metadata **Title**
   and **Description** (e.g. the source page's): the block keeps them (on the template page it
   sets them from the lounge). Its canonical address is the page itself, without the address's

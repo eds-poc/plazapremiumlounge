@@ -1,7 +1,9 @@
 // Shared helpers for the airport-lounge-pages skill: slugs, the services, the site's hosts.
 // Node 18+ (global fetch). No dependencies.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import {
+  existsSync, readFileSync, readdirSync, writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -116,6 +118,29 @@ export async function cityProperties(cityCode, iata = '') {
   throw new Error(`GetAllProperties ${cityCode}${iata ? `/${iata}` : ''} did not answer`);
 }
 
+/**
+ * Every property of the stage service, from its regional listing (getFilteredProperties, one
+ * request a region), kept in `cacheFile`: each with its propertyCode, iataCode, cityCode, name and
+ * location. The listing knows each airport's own city code, also where a city page has another.
+ */
+export async function serviceListing(cacheFile) {
+  if (cacheFile && existsSync(cacheFile)) return JSON.parse(readFileSync(cacheFile, 'utf8'));
+  const all = [];
+  for (const region of ['AS', 'AP', 'CH', 'EP', 'IM']) {
+    // eslint-disable-next-line no-await-in-loop
+    const { json } = await getJson(`${PPG}/getFilteredProperties?languageCode=en`, {
+      body: {
+        region: [region], country: [], iataCode: [], propertyCode: [],
+      },
+      timeout: 120000,
+    });
+    if (!Array.isArray(json)) throw new Error(`getFilteredProperties ${region} did not answer`);
+    json.forEach((g) => (g.country || []).forEach((c) => (c.properties || []).forEach((p) => all.push(p))));
+  }
+  if (cacheFile) writeFileSync(cacheFile, JSON.stringify(all));
+  return all;
+}
+
 /** getGeoLocation's locations (en): iata, nameEn, city/cityEn, country, region, … */
 export async function geoLocations() {
   const { json } = await getJson(`${PPG}/getGeoLocation?languageCode=en`, { timeout: 70000 });
@@ -158,11 +183,21 @@ export function fetchLive(url, out) {
   return false;
 }
 
-/** A live page's title (without " | Plaza Premium Lounge"), description and robots. */
+/** The site's page title format: "<name> | Plaza Premium Lounge" (the user's choice). */
+export const pageTitle = (name) => (name ? `${name} | Plaza Premium Lounge` : '');
+
+/**
+ * A live page's head: `name`, the first part of its title (live's titles are "<name> | Plaza
+ * Premium Lounge", some with more parts in between), `title` as the site writes it
+ * ("<name> | Plaza Premium Lounge"), its description and robots.
+ */
 export function headOf(html) {
   const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-  const title = decode(html.match(/<title>([^<]*)<\/title>/i)?.[1] || '').trim().replace(/\s*\|\s*Plaza Premium Lounge\s*$/i, '');
+  const raw = decode(html.match(/<title>([^<]*)<\/title>/i)?.[1] || '').trim();
+  const name = raw.split('|')[0].trim();
   const description = decode(html.match(/<meta name="description" content="([^"]*)"/i)?.[1] || '').trim();
   const robots = (html.match(/<meta name="robots" content="([^"]*)"/i)?.[1] || '').trim();
-  return { title, description, robots };
+  return {
+    name, title: pageTitle(name), description, robots,
+  };
 }
