@@ -2,7 +2,8 @@
  * The Property Filter block: lounges by Region, Country and City, as the source offer pages'
  * lounge widget (#offerLoungeBookingWidgetForm). The authored table: rows of name | codes,
  * `Region`, `Country`, `IATA` and `Property` (codes comma-separated), the property filter
- * service's payload (scripts/property-filter.js); the cards' `View button` and `Signup button`;
+ * service's payload (scripts/property-filter.js); the cards' `View button` (a `Signup button`
+ * row, from before, is ignored);
  * and the block's texts, a row each (see TEXTS; a text left out isn't shown). The region tabs,
  * then Country and City (two selects and Search below 992px; a list of countries opening to their
  * cities from 992px), offer every region, country and city of the service's answer (region names
@@ -19,7 +20,7 @@
 import { buildBlock, decorateBlock, loadBlock } from '../../scripts/aem.js';
 import { translate } from '../../scripts/i18n.js';
 import {
-  buildPropertyCard, loadPropertyCardStyles, readSignupButton, readViewButton,
+  buildPropertyCard, loadPropertyCardStyles, readViewButton,
 } from '../../scripts/property-card.js';
 import { fetchFilteredProperties, hasFilters, readFilters } from '../../scripts/property-filter.js';
 import {
@@ -61,8 +62,10 @@ const FILTER_TEXTS = Object.keys(TEXTS)
 
 // the option for the lounge-name-only layout
 const LIST_OPTION = 'lounge-name-only';
-// the settings rows (not texts): the cards' View button and the sign-up link on their loyalty line
-const SETTINGS = { view: 'View button', signup: 'Signup button' };
+// the settings rows (not texts): the cards' View button
+const SETTINGS = { view: 'View button' };
+// rows from before that are no longer used (known, so preview pages don't flag them)
+const RETIRED = ['Signup button'];
 
 // the loading skeleton: how many of each part it outlines, and a card's lines, top to bottom
 const SKELETON = {
@@ -118,12 +121,11 @@ function setLabel(element, text) {
  *   readFilters), from the rows of codes (CODE_ROWS): a list of codes each;
  * - `view`: the cards' View button (`View button`: a link to the lounge page, its text the label,
  *   or plain text for the language folder's lounge page), or null for none;
- * - `signup`: the sign-up link at the end of the cards' loyalty line (`Signup button`), or null;
  * - `text`: an authored text by its TEXTS key, `{placeholders}` filled in; '' when not authored;
  * - `notes`: what couldn't be used (codes that don't look like codes, rows not found or not
  *   known), for preview pages.
  * @param {HTMLElement} block
- * @returns {{filters: Object<string, string[]>, view: Object|null, signup: Object|null,
+ * @returns {{filters: Object<string, string[]>, view: Object|null,
  *   text: function(string, Object=): string, notes: string[]}}
  */
 export function readSettings(block) {
@@ -148,8 +150,8 @@ export function readSettings(block) {
   const texts = Object.fromEntries(Object.entries(TEXTS)
     .map(([key, name]) => [key, clean(cell(name)?.textContent)]));
   // a row name mistyped leaves its text out without a word: say so on preview pages
-  const known = [...Object.values(CODE_ROWS), ...Object.values(TEXTS), ...Object.values(SETTINGS)]
-    .map(toKey);
+  const known = [...Object.values(CODE_ROWS), ...Object.values(TEXTS), ...Object.values(SETTINGS),
+    ...RETIRED].map(toKey);
   const used = block.classList.contains(LIST_OPTION) ? LIST_TEXTS : FILTER_TEXTS;
   const missing = used.filter((key) => !texts[key]).map((key) => TEXTS[key]);
   const unknown = rows.filter((cells) => cells.length >= 2)
@@ -160,11 +162,9 @@ export function readSettings(block) {
   }
 
   const view = cell(SETTINGS.view);
-  const signup = cell(SETTINGS.signup);
   return {
     filters,
     view: view ? readViewButton(view, 'property-filter') : null,
-    signup: signup ? readSignupButton(signup) : null,
     text: (key, values = {}) => (texts[key] || '')
       .replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all),
     notes,
@@ -461,14 +461,14 @@ function buildServiceTabs(cards, groupLabel) {
 
 /**
  * The chosen city's lounges, by airport: its name and code, its service tabs, then
- * its cards (the shared cards, with the authored View button and sign-up link).
+ * its cards (the shared cards, with the authored View button).
  * @param {HTMLElement} listing
  * @param {Object} city
- * @param {{view: Object|null, signup: Object|null, text: function(string): string}} settings
+ * @param {{view: Object|null, text: function(string): string}} settings
  * @param {string} prefix
  * @returns {string[]} The lounges' property codes, in the order shown (for the Kwanko tag)
  */
-function renderListing(listing, city, { view, signup, text }, prefix) {
+function renderListing(listing, city, { view, text }, prefix) {
   const codes = [];
   const airports = new Map();
   city.properties.forEach((p) => {
@@ -485,7 +485,7 @@ function renderListing(listing, city, { view, signup, text }, prefix) {
       .sort((a, b) => a.seq - b.seq || a.name.localeCompare(b.name))
       .map((property) => {
         const card = buildPropertyCard(property, {
-          id: `${prefix}-card-${n}`, eager: n === 0, view, signup, rank: n + 1,
+          id: `${prefix}-card-${n}`, eager: n === 0, view, rank: n + 1,
         });
         n += 1;
         codes.push(property.code);

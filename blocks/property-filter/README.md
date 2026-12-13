@@ -39,7 +39,6 @@ offered (a region without lounges in the answer, a mistyped code) gives the firs
 | IATA | FCO, LHR, LGW, BLR |
 | Property | PRPRTY891, PRPRTY867 |
 | View button | [View](/en-uk/find/lounge) |
-| Signup button | [Join here](https://www.plazapremiumlounge.com/en-uk/sign-up?pid=plp) |
 | Regions label | Regions |
 | Country placeholder | Select Country |
 | City placeholder | Select City |
@@ -66,8 +65,7 @@ At least one of the four is needed.
   text is the label, its address the lounge page, e.g. `[View](/en-uk/find/lounge)` (each card
   adds its own lounge to the address, on whichever site the page is shown); plain text: that
   label, to the language folder's lounge page. Leave the row out for no button.
-- **Signup button** (optional): a link, shown at the end of each card's Smart Traveller line
-  (e.g. "… 20% off … per eligible visit. **Join here**"). Leave the row out for no link.
+- A **Signup button** row from before is ignored: the cards have no Smart Traveller line.
 
 Codes are separated by commas (or spaces, or one per line); capitals don't matter. Row names
 ignore capitals and spaces.
@@ -153,7 +151,7 @@ of letting visitors choose a city:
 - **View button** (optional): a link to the lounge's page under its details. Leave the row out
   for none (the source's lists have none).
 - The filters' rows (Country placeholder, City placeholder, Search label, Countries label,
-  Services label, Status) and the Signup button aren't used.
+  Services label, Status) aren't used.
 
 Put the page's other content above the block: the banner, then the title and the card's text as
 `Title (text-lg, intro-full)` (the text across the full width, as the source's).

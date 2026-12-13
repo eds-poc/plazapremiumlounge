@@ -20,8 +20,10 @@ page** per live lounge page, and their rows in the **lounge index** sheet, all u
 
 **Blocks and code**
 - **No new blocks, options or code.** The airport page is the **Property List** block with
-  `city-code` + `iata-code` (+ `signup-button`); a lounge page is the **Property Detail** block
+  `city-code` + `iata-code`; a lounge page is the **Property Detail** block
   (the language's `/{lang}/find/lounge` rows as authored there). Code changes are a separate task.
+- **No `signup-button` row** in Property List (the user's choice, 2026-12-13: the cards have no
+  Smart Traveller line); it's left out of the rows copied from a city page.
 - **No `view-button` row** in Property List: every card has the site's View button, linking to
   the lounge's page from the lounge index (else the template `/{lang}/find/lounge`). The code adds
   `?propertycode=…&currency=…&adult=…&children=…&date=…&time=…`; the lounge page reads its lounge

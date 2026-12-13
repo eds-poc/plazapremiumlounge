@@ -417,7 +417,6 @@ export function readProperty(item, { types = [LOUNGE, PASS] } = {}) {
     line: [shortLocation, locationName].filter((part, i, all) => part && (i === 0 || !all[0].includes(part))).join(', '),
     hours: describe('OperatingHours')?.desc?.trim() || slots.map((s) => [s.from, s.to].filter(Boolean).join(' - ')).filter(Boolean).join(', '),
     promo: describe('OnlinePromo'),
-    loyalty: describe('LoyaltyPoints')?.desc?.trim() || '',
     icons: (item.icons || []).map((i) => ({ src: toUrl(i.path), alt: i.iconDesc || i.name || '' })).filter((i) => i.src),
     images: (item.images || [])
       .map((image, i) => ({

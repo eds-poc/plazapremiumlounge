@@ -35,8 +35,8 @@ Status as of 2026-12-11. The proof of concept was done on Hong Kong, under the f
 
 | Page | Block | Authoring |
 | --- | --- | --- |
-| City listing | Property List | `city-code` (e.g. HKHKG), `signup-button` |
-| Airport (or station) listing | Property List | `city-code` + **`iata-code`** (e.g. HKG; HKKW for the West Kowloon station) + `signup-button` |
+| City listing | Property List | `city-code` (e.g. HKHKG) |
+| Airport (or station) listing | Property List | `city-code` + **`iata-code`** (e.g. HKG; HKKW for the West Kowloon station) |
 | Lounge page | Property Detail | the language's lounge template rows (`signup-button`, `Note title`) + metadata Title and Description |
 
 - **Airport listing:** only that airport's lounges, then the city's passes, as live's airport

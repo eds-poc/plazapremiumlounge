@@ -2,8 +2,8 @@
 // A resolved plan → the pages in the workspace (content/…plain.html) and the lounge index rows
 // (content/lounge-index.json). Nothing is uploaded.
 //  - the city page, only when it doesn't exist yet (local or Document Authoring): its Property
-//    List (from Document Authoring, else the preview), without its old view-button row, + the
-//    live city page's Title and Description;
+//    List (from Document Authoring, else the preview), without its old view-button and
+//    signup-button rows, + the live city page's Title and Description;
 //  - every Property List gets the plan's city code (an answer given with --city-code wins over
 //    the city page's);
 //  - the airport page: the city page's Property List rows + `iata-code`, the live airport page's
@@ -56,7 +56,10 @@ async function source(path) {
   const main = da.match(/<main>([\s\S]*)<\/main>/)?.[1];
   return main || getText(`${PREVIEW}${path}.plain.html`);
 }
-const dropViewButton = (html) => html.replace(/<div>\s*<div>\s*(?:<p>)?\s*view-button\s*(?:<\/p>)?\s*<\/div>\s*<div>[\s\S]*?<\/div>\s*<\/div>/i, '');
+// a settings row out of a block's HTML (its name cell and its value cell)
+const dropRow = (html, name) => html.replace(new RegExp(`<div>\\s*<div>\\s*(?:<p>)?\\s*${name}\\s*(?:<\\/p>)?\\s*<\\/div>\\s*<div>[\\s\\S]*?<\\/div>\\s*<\\/div>`, 'i'), '');
+// the rows the Property List no longer reads: view-button and signup-button
+const dropRetired = (html) => dropRow(dropRow(html, 'view-button'), 'signup-button');
 const written = [];
 const skipped = [];
 async function write(path, html) {
@@ -78,7 +81,7 @@ const cityHtml = await source(plan.city.find);
 const withCityCode = (html) => (plan.city.code
   ? html.replace(/(city-code\s*(?:<\/p>)?\s*<\/div>\s*<div>\s*(?:<p>)?\s*)[A-Za-z0-9]+/i, `$1${plan.city.code}`)
   : html);
-const list = withCityCode(dropViewButton(block(cityHtml, 'property-list')));
+const list = withCityCode(dropRetired(block(cityHtml, 'property-list')));
 if (!list) throw new Error(`No Property List on ${plan.city.find}: the city page is needed (its city-code and rows).`);
 const loungeTemplate = block(await source(`/${lang}/find/lounge`), 'property-detail');
 if (!loungeTemplate) throw new Error(`No Property Detail on /${lang}/find/lounge: the language's lounge template page is needed.`);

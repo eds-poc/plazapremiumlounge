@@ -13,7 +13,6 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 | --- | --- |
 | city-code | HKHKG |
 | iata-code | HKG |
-| signup-button | [Join here](https://www.plazapremiumlounge.com/en-uk/sign-up?pid=plp) |
 
 - **city-code** (required): the code the properties service uses for the city, e.g. `HKHKG`
   (Hong Kong) or `SGSIN` (Singapore). Capitals don't matter.
@@ -35,9 +34,8 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 - **No View button row:** every card has its **View** button (the site's label, as the source:
   View, 查看, 表示, Ver), linking to the lounge's page from the lounge index (see Lounge page
   links below). A `view-button` row left on a page from before is ignored.
-- **signup-button** (optional): a link. Its text and address are shown at the end of each card's
-  Smart Traveller line (e.g. "… 20% off … per eligible visit. **Join here**"). Leave the row out for
-  no link. Links to other websites open in a new tab.
+- **No signup-button row:** the cards have no Smart Traveller (loyalty) line. A `signup-button`
+  row left on a page from before is ignored.
 - Setting names ignore capitals and spaces (`City code` works too). A table with just one value
   (the city code) also works.
 - Everything else comes from the service or the site settings:
