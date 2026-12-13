@@ -1,8 +1,9 @@
 /*
  * The lounge index: one sheet for the site, `/lounge-index` (read as `/lounge-index.json`), with
- * each lounge's own page: `propertycode` (e.g. PRPRTY816) and `url`, its page's path without a
- * language folder (e.g. /finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/
- * departures-near-gate-one). Other columns are notes for authors and aren't read.
+ * each lounge's own page: `propertycode` (e.g. PRPRTY816) and `pagename` (or `pageName`), its
+ * page's path without a language folder (e.g. /finds/china-regions/hong-kong/hong-kong/
+ * hong-kong-international-airport/departures-near-gate-one). A sheet from before, with the path
+ * in `url` (or `path`), still works.
  *
  * Every language uses that path in its own folder (the lounge pages have the same names in every
  * language): on an /en-uk/ page the lounge links to /en-uk/finds/…, on a /pt-br/ page to
@@ -56,7 +57,7 @@ export function readLoungeIndex() {
         const byCode = new Map();
         const byPath = new Map();
         (Array.isArray(json?.data) ? json.data : []).forEach((row) => {
-          const key = toKey(row.url || row.path);
+          const key = toKey(row.pagename || row.pageName || row.url || row.path);
           const code = String(row.propertycode || row['property-code'] || '').trim().toUpperCase();
           if (!key || key === '/' || !/^[A-Z0-9]+$/.test(code)) return;
           if (!byCode.has(code)) byCode.set(code, key);

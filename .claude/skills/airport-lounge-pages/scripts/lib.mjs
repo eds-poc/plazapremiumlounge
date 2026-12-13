@@ -68,7 +68,7 @@ export function words(text) {
  * A live path as an EDS path: lower case, each segment a valid slug (underscores and other
  * characters → hyphens), the language folder kept, `find` replaced by the target folder.
  * @param {string} livePath e.g. /en-uk/find/china-regions/Hong-Kong/Hong-Kong
- * @param {string} folder e.g. finds
+ * @param {string} folder e.g. find
  * @returns {string}
  */
 export function edsPath(livePath, folder) {

@@ -60,11 +60,11 @@ Status as of 2026-12-11. The proof of concept was done on Hong Kong, under the f
   `/lounge-index.json`.
 - **Columns:**
   - `propertycode`, e.g. PRPRTY816;
-  - `url`: the lounge page's path **without the language folder**, e.g.
+  - `pagename`: the lounge page's path **without the language folder**, e.g.
     `/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`.
-    Each language adds its own folder (`/en-uk/finds/…`, `/pt-br/finds/…`);
-  - `title` and `live-url`: notes only, not read by the site.
-- **How each card's View link is built:** the sheet's URL for the lounge's code, plus the query
+    Each language adds its own folder (`/en-uk/finds/…`, `/pt-br/finds/…`).
+  - (The column was called `url` before; a sheet with `url` still works.)
+- **How each card's View link is built:** the sheet's `pagename` for the lounge's code, plus the query
   above. A lounge not in the sheet links to the template.
 
 ### 2.4 Codes
@@ -135,8 +135,9 @@ sheet is published too.
 **Rules it follows:**
 - no new blocks or code;
 - no pass pages;
-- lounge pages are indexable, while airport pages are `noindex, follow` as live;
-- the city copies in `finds` are noindex;
+- no Robots row on any page it builds (city, airport and lounge pages: Title and Description only;
+  the Hong Kong pages built earlier in `finds` keep theirs);
+- lounge index rows with only `propertycode` and `pagename`;
 - the sitemap is the source, and live's own titles and descriptions are used.
 
 ## 6. Folder plan (decided 2026-12-11)

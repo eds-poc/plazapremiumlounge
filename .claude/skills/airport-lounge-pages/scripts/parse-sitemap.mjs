@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The live sitemap → the worklist of airports and their lounge pages (one language).
-// Usage: node parse-sitemap.mjs <sitemap.xml> [--lang en-uk] [--folder finds] [--out worklist.json]
+// Usage: node parse-sitemap.mjs <sitemap.xml> [--lang en-uk] [--out worklist.json]
 // Under /{lang}/find/: depth 3 = city, 4 = airport or station, 5 = lounge (after /find/). Each EDS
-// path is the live path, lower case, `find` → the target folder, each segment a valid slug.
+// path is the live path in the same /find/ folder, lower case, each segment a valid slug.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { edsPath, slug } from './lib.mjs';
 
@@ -13,11 +13,12 @@ const opt = (name, fallback) => {
 };
 const file = args.find((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.startsWith('--'));
 if (!file) {
-  console.error('Usage: node parse-sitemap.mjs <sitemap.xml> [--lang en-uk] [--folder finds] [--out worklist.json]');
+  console.error('Usage: node parse-sitemap.mjs <sitemap.xml> [--lang en-uk] [--out worklist.json]');
   process.exit(1);
 }
 const lang = opt('lang', 'en-uk');
-const folder = opt('folder', 'finds');
+// the pages go in /{lang}/find/, as live (the user's decision)
+const folder = 'find';
 const out = opt('out', 'worklist.json');
 
 const locs = [...readFileSync(file, 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)]

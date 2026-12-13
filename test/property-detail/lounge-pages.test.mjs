@@ -1,5 +1,5 @@
 // Lounges' own pages (e.g. /en-uk/finds/…/hong-kong-international-airport/departures-near-gate-one)
-// and the lounge index (one sheet, /lounge-index.json: propertycode, url): the Property Detail
+// and the lounge index (one sheet, /lounge-index.json: propertycode, pagename): the Property Detail
 // block's address (propertycode, currency, adult, children, date, time), the code from the index
 // when the address has none, the page head, and the Property List cards' View links to these pages
 // (no authored view-button row: the site's label, the index's page, else the template). The pages and the index are
@@ -136,9 +136,10 @@ for (const width of widths) {
   const labels = await page.evaluate(() => [...document.querySelectorAll('.property-list-cards > li a.button')].map((x) => x.textContent.trim()));
   check(`${width} airport page: every card has a View button (the site's label, no authored row)`, labels.length === links.length && links.length > 0 && labels.every((l) => l === 'View') && links.every(Boolean), JSON.stringify([labels.length, links.length, [...new Set(labels)]]));
   const own = links.find((h) => h.includes('PRPRTY816')) || '';
-  const other = links.find((h) => h.includes('PRPRTY1318')) || '';
+  // (a lounge the index gives no page: any card linking to the template)
+  const other = links.find((h) => h.startsWith('/en-uk/find/lounge?')) || '';
   check(`${width} airport page: Gate 1's card → its own page, with currency, adult, children, date and time`, own === `${GATE1}?propertycode=PRPRTY816&currency=HKD&adult=2&children=1&date=${DAY}&time=1730`, own);
-  check(`${width} airport page: a lounge without a page (PRPRTY1318) → the template page, with the same choices`, other.startsWith('/en-uk/find/lounge?propertycode=PRPRTY1318&') && other.includes('adult=2&children=1'), other);
+  check(`${width} airport page: a lounge without a page → the template page, with the same choices`, /^\/en-uk\/find\/lounge\?propertycode=PRPRTY\d+&/.test(other) && other.includes('adult=2&children=1'), other);
   check(`${width} airport page: all 5 HKG lounges with pages link to them`, ['PRPRTY813', 'PRPRTY814', 'PRPRTY815', 'PRPRTY816', 'PRPRTY817'].every((code) => links.some((h) => h.startsWith(`${AIRPORT}/`) && h.includes(`propertycode=${code}&`))), JSON.stringify(links));
   await page.close();
 
