@@ -19,12 +19,11 @@ page** per live lounge page, and their rows in the **lounge index** sheet, all u
 ## Rules (agreed with the user; don't change them without asking)
 
 **Blocks and code**
-- **No new blocks, options or code.** The airport page is the **Property List** block with
-  `city-code` + `iata-code`; a lounge page is the **Property Detail** block
-  (the language's `/{lang}/find/lounge` rows as authored there). Code changes are a separate task.
-- **No `signup-button` row** in Property List (the user's choice, 2026-12-13: the cards have no
-  Smart Traveller line); it's left out of the rows copied from a city page.
-- **No `view-button` row** in Property List: every card has the site's View button, linking to
+- **No new blocks, options or code.** The city page is the **Property List** block with
+  `city-code` only, the airport page with `city-code` + `iata-code`; a lounge page is the
+  **Property Detail** block (the language's `/{lang}/find/lounge` rows as authored there). Code
+  changes are a separate task.
+- **No other rows** in Property List: every card has the site's View button, linking to
   the lounge's page from the lounge index (else the template `/{lang}/find/lounge`). The code adds
   `?propertycode=…&currency=…&adult=…&children=…&date=…&time=…`; the lounge page reads its lounge
   from `propertycode` in the address (and, opened without one, from the index).
@@ -55,9 +54,8 @@ page** per live lounge page, and their rows in the **lounge index** sheet, all u
     " | Plaza Premium Lounge").
   - **Lounge page:** the live page's Title and Description.
   - **City page:** an existing `/find/` city page (in the workspace or Document Authoring) is
-    kept as it is. A missing one is built: the city page's Property List from the preview (its
-    block without `view-button`, the plan's city code) + the live city page's Title and
-    Description (Buenos Aires and Hamilton were on the preview only).
+    kept as it is. A missing one is built: a Property List with the plan's city code + the live
+    city page's Title and Description (Buenos Aires and Hamilton were on the preview only).
 - **Never overwrite** a page or a sheet row that's already there (in the workspace or Document
   Authoring); list it instead.
 
@@ -146,9 +144,8 @@ Work files go to `.work/airport-pages/` (not served, not committed).
    ```
    node .claude/skills/airport-lounge-pages/scripts/build-pages.mjs --plan .work/airport-pages/london-heathrow-airport/plan.json
    ```
-   It writes the city page (only if missing: its Property List from Document Authoring, else
-   the preview, plus the live city page's Title and Description), the airport page, the lounge
-   pages
+   It writes the city page (only if missing: a Property List with the city code, plus the live
+   city page's Title and Description), the airport page, the lounge pages
    (`content/<path>.plain.html`) and adds the rows to `content/lounge-index.json`. It refuses a
    plan with open questions, keeps every page that's already there, and stops on a sheet
    conflict (a code or `pagename` already in the sheet with another pair): ask the user. (`--out <dir>`

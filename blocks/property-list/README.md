@@ -34,8 +34,6 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 - **No View button row:** every card has its **View** button (the site's label, as the source:
   View, 查看, 表示, Ver), linking to the lounge's page from the lounge index (see Lounge page
   links below). A `view-button` row left on a page from before is ignored.
-- **No signup-button row:** the cards have no Smart Traveller (loyalty) line. A `signup-button`
-  row left on a page from before is ignored.
 - Setting names ignore capitals and spaces (`City code` works too). A table with just one value
   (the city code) also works.
 - Everything else comes from the service or the site settings:

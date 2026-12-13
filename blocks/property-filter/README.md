@@ -65,7 +65,6 @@ At least one of the four is needed.
   text is the label, its address the lounge page, e.g. `[View](/en-uk/find/lounge)` (each card
   adds its own lounge to the address, on whichever site the page is shown); plain text: that
   label, to the language folder's lounge page. Leave the row out for no button.
-- A **Signup button** row from before is ignored: the cards have no Smart Traveller line.
 
 Codes are separated by commas (or spaces, or one per line); capitals don't matter. Row names
 ignore capitals and spaces.

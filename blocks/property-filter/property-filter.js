@@ -2,8 +2,7 @@
  * The Property Filter block: lounges by Region, Country and City, as the source offer pages'
  * lounge widget (#offerLoungeBookingWidgetForm). The authored table: rows of name | codes,
  * `Region`, `Country`, `IATA` and `Property` (codes comma-separated), the property filter
- * service's payload (scripts/property-filter.js); the cards' `View button` (a `Signup button`
- * row, from before, is ignored);
+ * service's payload (scripts/property-filter.js); the cards' `View button`;
  * and the block's texts, a row each (see TEXTS; a text left out isn't shown). The region tabs,
  * then Country and City (two selects and Search below 992px; a list of countries opening to their
  * cities from 992px), offer every region, country and city of the service's answer (region names
@@ -64,8 +63,6 @@ const FILTER_TEXTS = Object.keys(TEXTS)
 const LIST_OPTION = 'lounge-name-only';
 // the settings rows (not texts): the cards' View button
 const SETTINGS = { view: 'View button' };
-// rows from before that are no longer used (known, so preview pages don't flag them)
-const RETIRED = ['Signup button'];
 
 // the loading skeleton: how many of each part it outlines, and a card's lines, top to bottom
 const SKELETON = {
@@ -150,8 +147,8 @@ export function readSettings(block) {
   const texts = Object.fromEntries(Object.entries(TEXTS)
     .map(([key, name]) => [key, clean(cell(name)?.textContent)]));
   // a row name mistyped leaves its text out without a word: say so on preview pages
-  const known = [...Object.values(CODE_ROWS), ...Object.values(TEXTS), ...Object.values(SETTINGS),
-    ...RETIRED].map(toKey);
+  const known = [...Object.values(CODE_ROWS), ...Object.values(TEXTS), ...Object.values(SETTINGS)]
+    .map(toKey);
   const used = block.classList.contains(LIST_OPTION) ? LIST_TEXTS : FILTER_TEXTS;
   const missing = used.filter((key) => !texts[key]).map((key) => TEXTS[key]);
   const unknown = rows.filter((cells) => cells.length >= 2)

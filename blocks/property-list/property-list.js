@@ -511,8 +511,7 @@ function readView() {
 /**
  * The authored settings: rows of name | value, `city-code` (e.g. HKHKG) and `iata-code` (e.g.
  * HKG); names ignore capitals and spaces. A table with a single value is read as the city code.
- * Every card has a View button (see readView). `view-button` and `signup-button` rows, from
- * before, are ignored.
+ * Every card has a View button (see readView); other rows are ignored.
  * @param {HTMLElement} block
  * @returns {{city: string, iata: string, view: Object|null}}
  */
