@@ -37,7 +37,7 @@ Status as of 2026-12-11. The proof of concept was done on Hong Kong, under the f
 | --- | --- | --- |
 | City listing | Property List | `city-code` (e.g. HKHKG) |
 | Airport (or station) listing | Property List | `city-code` + **`iata-code`** (e.g. HKG; HKKW for the West Kowloon station) |
-| Lounge page | Property Detail | the lounge-detail library template's rows (`Note title`) + metadata Title and Description |
+| Lounge page | Property Detail | the lounge-detail library template's block (empty) + metadata Title and Description |
 
 - **Airport listing:** only that airport's lounges, then the city's passes, as live's airport
   page. The Airport filter hides itself. The block asks the service for the whole city, because

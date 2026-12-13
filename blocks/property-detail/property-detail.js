@@ -37,9 +37,8 @@ const DEFAULT_CURRENCY = 'USD';
 // the property types the page shows: lounges, passes, external partners' services, airport dining
 const DETAIL_TYPES = [LOUNGE, PASS, EXTERNAL, AIRPORT_DINING];
 // the note (Note / Important Information panel) shows for these types, when it has text; its title
-// is authored (the row's name, as compared)
+// is the site's text (scripts/i18n.js propertyPanelNote)
 const NOTE_TYPES = [EXTERNAL, AIRPORT_DINING];
-const NOTE_TITLE_ROW = 'note-title';
 // a service booked by the room (Private Resting Area), as the services data types it: its form has
 // a Rooms field, as PPL2 staging's
 const ROOM_SERVICE = 'NAPROOM';
@@ -277,23 +276,6 @@ function readDetail(json) {
       .filter((s) => s.serviceId && s.serviceDisplayName)
       .map((s) => [String(s.serviceId), s.serviceDisplayName.trim()])),
   };
-}
-
-/**
- * The authored settings: rows of name | value, the Note / Important Information panel's title
- * (`Note title`); other rows are ignored.
- * @param {Element} block
- * @returns {{noteTitle: string}}
- */
-function readSettings(block) {
-  const settings = { noteTitle: '' };
-  [...block.children].forEach((row) => {
-    const [name, value] = row.children;
-    if (toKey(name?.textContent) === NOTE_TITLE_ROW) {
-      settings.noteTitle = clean(value?.textContent);
-    }
-  });
-  return settings;
 }
 
 /**
@@ -1551,22 +1533,18 @@ function showMessage(block, text, retry, hint) {
  * Features and the note open, as the source.
  * @param {Object} lounge
  * @param {HTMLElement} description
- * @param {string} noteTitle The note panel's authored title (without it, no note panel)
  * @returns {Promise<HTMLElement>} the accordion's wrapper
  */
-async function buildPanels(lounge, description, noteTitle) {
+async function buildPanels(lounge, description) {
   const rows = [['lounge', translate('propertyPanelLounge'), description]];
   if (lounge.features.length) rows.push(['features', translate('propertyPanelFeatures'), buildTags(lounge.features, 'features')]);
   if (lounge.services.length) rows.push(['services', translate('propertyPanelServices'), buildTags(lounge.services, 'services')]);
   const details = buildDetails(lounge);
   if (details.children.length) rows.push(['details', translate('propertyPanelDetails'), details]);
-  if (lounge.showNote && noteTitle) {
+  if (lounge.showNote) {
     const note = el('div', 'property-detail-note');
     note.append(safeHtml(lounge.note));
-    rows.push(['note', noteTitle, note]);
-  } else if (lounge.showNote && isPreview()) {
-    // eslint-disable-next-line no-console
-    console.warn('property-detail: the note isn\'t shown: no "Note title" row in the block');
+    rows.push(['note', translate('propertyPanelNote'), note]);
   }
   const accordion = buildBlock('accordion', rows.map(([, title, content]) => [el('p', '', title), content]));
   accordion.classList.add('detail');
@@ -1679,14 +1657,14 @@ async function renderPasses(block, lounge) {
 /**
  * Decorates the property detail block: one lounge, loaded from the detail service by the page
  * address's `propertycode` (with `currency`, `adult`, `children`, `date` and `time`), as the
- * source detail pages. The block itself only holds an optional setting (Note title); everything
- * else comes from the service. The template page (/{site}/find/lounge) serves any lounge; a
- * lounge's own page (e.g. …/hong-kong-international-airport/departures-near-gate-one) opened
- * without a code takes its lounge from the lounge index (scripts/lounge-index.js).
+ * source detail pages. The block has no settings (any rows are ignored): everything comes from
+ * the service, and the texts from the site's translations. The template page
+ * (/{site}/find/lounge) serves any lounge; a lounge's own page (e.g.
+ * …/hong-kong-international-airport/departures-near-gate-one) opened without a code takes its
+ * lounge from the lounge index (scripts/lounge-index.js).
  * @param {HTMLElement} block The property detail block element
  */
 export default async function decorate(block) {
-  const settings = readSettings(block);
   const params = readParams();
   block.replaceChildren();
   // a lounge's own page opened without its code in the address (e.g. a shared or search link):
@@ -1797,7 +1775,7 @@ export default async function decorate(block) {
         return { ...price, promoRejected };
       },
     });
-    const panels = await buildPanels(lounge, description, settings.noteTitle);
+    const panels = await buildPanels(lounge, description);
     const content = el('div', 'property-detail-content');
     if (booking) content.append(booking.panel);
     content.append(panels);

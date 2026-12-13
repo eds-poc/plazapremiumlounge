@@ -25,8 +25,8 @@ page** per live lounge page, and their rows in the **lounge index** sheet, all u
     its `iata-code` row stays empty);
   - airport page: the Property List of `/docs/library/templates/lounge-list-airport`
     (`city-code` + `iata-code`);
-  - lounge page: the Property Detail of `/docs/library/templates/lounge-detail`, as it is (today
-    with `Note title` only).
+  - lounge page: the Property Detail of `/docs/library/templates/lounge-detail`, as it is (an empty
+    block: the block has no settings).
   The templates' own metadata isn't copied. To change what the pages carry, change the
   template. Code changes are a separate task.
 - **No other rows** in Property List: every card has the site's View button, linking to

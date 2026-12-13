@@ -863,6 +863,14 @@ const TEXTS = {
   propertyPanelDetails: {
     en: 'Details', zh: '详情', 'zh-HK': '詳情', ja: '詳細', pt: 'Detalhes',
   },
+  // the Note / Important Information panel's title (en, zh-HK and ja as the source's)
+  propertyPanelNote: {
+    en: 'Note / Important Information',
+    zh: '注意 / 重要信息',
+    'zh-HK': '注意 / 重要資訊',
+    ja: '注意 / 重要なお知らせ',
+    pt: 'Observação / Informações importantes',
+  },
   propertyLocation: {
     en: 'Location', zh: '位置', 'zh-HK': '位置', ja: '場所', pt: 'Localização',
   },
