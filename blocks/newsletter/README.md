@@ -4,7 +4,7 @@ The live site's "Subscribe to our Newsletter!" band: a maroon panel with a headi
 left and a sign up form on the right. It is authored once, in the footer page (`/en-uk/footer`),
 and shows above the footer on every page, except the pages with `hide-newsletter`. Authors
 write the texts; the block's code sets the fields' keys and rules, the layout, the arrow button and
-where it's sent (the `newsletter` endpoint, a placeholder until the newsletter API exists).
+where it's sent (the newsletter API, below).
 
 ## Where: the first section of the footer page
 
@@ -44,6 +44,18 @@ hides the band on that page; a row's URL can be a page or a pattern (`/en-uk/dra
 A page's own Metadata table can set it too (`hide-newsletter | true`). The sheet's change shows
 once the sheet is previewed (and on the live site once it's published). On a hidden page no
 fields are built and nothing is sent.
+
+## The API
+
+The form is sent to the booking API's `subscribenewsletter`
+(`/api/v1/web/ppg-app/subscribenewsletter`, the `newsletter` endpoint in `scripts/endpoints.js`):
+a POST of JSON with **the email only**, `{ "email": "guest@example.com" }`. The names and the
+consent are asked for on the page, as on the source, but not sent.
+
+- Subscribed: `202` with `{ "status": "accepted", "event": "email_signup_lounge", … }`; the form
+  gives way to the **success** message.
+- No valid email: `400` with `{ "error": { "code": "VALIDATION_ERROR", "message": "Valid event email
+  is required" } }`; the **error** message shows above the form.
 
 ## Look
 
