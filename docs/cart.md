@@ -87,8 +87,8 @@ the page after ⊗ → Yes, and that reload adds the promotional address's pass 
   - **Logging out** (the account menu, a login the booking pages' services refuse, or an expired
     login found on page load): the login is removed first, then, behind the loader, the cart is
     **read again (GET) without it**, and its answer is kept as the cart (one that comes back empty
-    is forgotten); then the logout goes on as before. A failure, or no answer within 10 seconds,
-    doesn't hold the logout up.
+    is forgotten); then the logout goes on as before. A failure (or no answer within the cart call's
+    20 seconds) doesn't hold the logout up.
   - **The cart API takes the passes only for members out** of the cart of a call without a login
     (a guest's); a call with one keeps them. So **every cart call carries the visitor's login**
     while there's one (`Authorization: Bearer <jwt>`, scripts/cart.js `loginHeader`), and none for

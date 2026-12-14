@@ -16,9 +16,6 @@ import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 import { forgetMember } from './member.js';
 import { TOKEN_KEY, getToken } from './utility.js';
 
-// how long the end of a session waits, at most, for the cart to drop its passes only for members
-// (the booking system answers in a second or two)
-const CART_READ_MS = 10000;
 // the address parameter with the members' page to go back to after logging in
 const REDIRECT_PARAM = 'redirectUrl';
 // a JWT part: base64url characters only (letters, digits, - and _; no +, / or = padding)
@@ -226,10 +223,7 @@ async function readCartAsGuest() {
     const { showLoader } = await import('./scripts.js');
     showLoader();
     const { refreshCart } = await import('./cart.js');
-    await Promise.race([
-      refreshCart(),
-      new Promise((resolve) => { setTimeout(resolve, CART_READ_MS); }),
-    ]);
+    await refreshCart();
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('auth: the cart could not be read after the logout', error);
