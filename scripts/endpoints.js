@@ -74,12 +74,13 @@ const BOOKING_ENDPOINTS = {
   // serviceStartDate "2026-12-10", serviceStartTime "10:00", and h-captcha-response, a fresh
   // token from the site key paired with the API's hCaptcha secret)
   bookingRequest: '/api/v1/web/ppg-app/formSubmit',
+  // the Newsletter block's submit (POST, JSON: { email, firstName, lastName }); answers 202
+  // { status: 'accepted' }, or 400 VALIDATION_ERROR without a valid email
+  newsletter: '/api/v1/web/ppg-app/subscribenewsletter',
 };
 
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
-  // the Newsletter submit: a placeholder path until the newsletter API exists
-  newsletter: '/api/v1/web/app_demo/Newsletter',
   // the forgot password modal's submit (POST, JSON: lastName, email)
   forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
