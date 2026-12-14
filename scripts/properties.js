@@ -273,6 +273,8 @@ function slimPass(item) {
     passCategory: (item.passCategory || []).map((c) => ({ categoryCode: c?.categoryCode })),
     accuralPoints: item.accuralPoints,
     productDescription: item.productDescription,
+    // members only (scripts/passes.js readPass)
+    isStLoginMandatory: item.isStLoginMandatory,
     eligibleLocations: item.eligibleLocations,
     prices: (item.prices || []).slice(0, 1).map((price) => ({
       totalPrice: price?.totalPrice,
