@@ -1,0 +1,318 @@
+/* Tags Tool Styles */
+
+/* Main container */
+.tags-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--s2-font-family);
+  max-width: 600px;
+  margin: 20px auto;
+}
+
+/* Header */
+.tags-header {
+  margin: 5px 20px;
+  text-align: center;
+  flex-shrink: 0;
+  font-style: oblique;
+}
+
+/* Error message */
+.error-message {
+  color: var(--s2-red-1000);
+  background-color: var(--s2-red-100);
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--s2-red-300);
+  margin-bottom: 20px;
+}
+
+/* Warning message */
+.warning-message {
+  color: var(--s2-yellow-1100);
+  background-color: var(--s2-yellow-100);
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--s2-yellow-300);
+}
+
+/* Search container */
+.search-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px 20px;
+  flex-shrink: 0;
+}
+
+/* Wraps the search input so the clear button can be positioned inside it */
+.search-wrapper {
+  position: relative;
+  flex: 1;
+}
+
+/* Search input */
+.search-input {
+  width: 100%;
+  padding: 12px 40px 12px 16px;
+  border: 2px solid var(--s2-gray-200);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 16px;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.search-input:focus {
+  border-color: var(--s2-blue-900);
+}
+
+/* Clear-search button */
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--s2-gray-600);
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  color: var(--s2-gray-900);
+}
+
+.search-clear[hidden] {
+  display: none;
+}
+
+/* Results container */
+.results-container {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid var(--s2-gray-200);
+  border-radius: 6px;
+  margin: 0 20px;
+}
+
+/* No results message */
+.no-results {
+  padding: 20px;
+  text-align: center;
+  color: var(--s2-gray-600);
+}
+
+/* Namespace heading — a button so it's collapsible/expandable */
+.tag-namespace {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--s2-gray-700);
+  background-color: var(--s2-gray-50);
+  border: none;
+  cursor: pointer;
+  position: sticky;
+  top: 0;
+}
+
+.tag-namespace:hover {
+  background-color: var(--s2-gray-100);
+}
+
+.tag-namespace-caret {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+
+/* Tag item — indented by its depth in the tree (project change) */
+.tag-item {
+  padding: 8px 16px 8px calc(16px + var(--tag-depth, 0) * 20px);
+  border-bottom: 1px solid var(--s2-gray-50);
+  transition: background-color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Expand/collapse caret for a tag with child tags (project change) */
+.tag-node-toggle,
+.tag-node-spacer {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tag-node-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--s2-gray-700);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tag-node-toggle:hover,
+.tag-node-toggle:focus-visible {
+  background-color: var(--s2-gray-100);
+}
+
+.tag-node-toggle:disabled {
+  cursor: default;
+  background: none;
+}
+
+.tag-item:hover {
+  background-color: var(--s2-gray-50);
+}
+
+/* Checkbox */
+.tag-checkbox {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Tag info */
+.tag-info {
+  flex: 1;
+  cursor: pointer;
+}
+
+.tag-value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag-value {
+  color: var(--s2-gray-900);
+  font-size: 14px;
+}
+
+/* A small pill so a tag's Category reads as distinct from its name,
+   rather than another line of similarly-styled plain text */
+.tag-category-badge {
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--s2-gray-700);
+  background-color: var(--s2-gray-100);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+/* Description opens in a click-to-toggle popover (see .tag-description-
+   popover below) rather than always shown as its own line — it read too
+   similarly to the category badge as plain text. Still searchable
+   regardless of whether it's visible; see applySearchFilter's
+   tag.description check. */
+.tag-description-icon {
+  background: none;
+  border: none;
+  color: var(--s2-gray-600);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tag-description-icon:hover,
+.tag-description-icon:focus-visible {
+  color: var(--s2-gray-900);
+}
+
+/* Anchored (CSS anchor positioning) to the icon button that opens it via
+   `popovertarget` — recent-baseline features, acceptable here since this
+   is an authoring tool rather than the served site. Where anchor
+   positioning isn't supported, the popover still opens via the Popover
+   API itself, just without being pinned next to the icon. */
+.tag-description-popover {
+  /* stylelint-disable plugin/use-baseline -- deliberate: CSS anchor
+     positioning isn't "widely available" baseline yet, but that's an
+     acceptable tradeoff for an authoring tool (see comment above). */
+  position-area: bottom;
+  position-try-fallbacks: flip-block;
+  /* stylelint-enable plugin/use-baseline */
+  margin: 4px 0 0;
+  max-width: 260px;
+  padding: 8px 10px;
+  background-color: var(--s2-gray-900);
+  color: var(--s2-gray-25);
+  font-size: 12px;
+  line-height: 1.4;
+  border: none;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+/* Selected-tags summary, right above the action buttons */
+.selected-tags-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 20px;
+  flex-shrink: 0;
+}
+
+.selected-tags-empty {
+  font-size: 13px;
+  color: var(--s2-gray-600);
+  font-style: italic;
+}
+
+.selected-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  background-color: var(--s2-gray-100);
+  color: var(--s2-gray-900);
+  font-size: 13px;
+}
+
+.selected-tag-remove {
+  background: none;
+  border: none;
+  color: var(--s2-gray-600);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.selected-tag-remove:hover {
+  color: var(--s2-gray-900);
+}
+
+/* Action buttons container */
+.action-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--s2-gray-200);
+  background-color: var(--s2-gray-25);
+}
+

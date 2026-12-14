@@ -18,6 +18,7 @@ import { fetchJson, getToken } from './utility.js';
 import {
   forgetCart, getCart, getCartId, saveCart,
 } from './cart-state.js';
+import { getToken } from './utility.js';
 
 // the service answers in about 1-3s
 const CART_TIMEOUT_MS = 20000;

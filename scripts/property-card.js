@@ -1,7 +1,7 @@
 /*
  * Property card: a property's card, as the source city pages' (styles/property-card.css): a photo
  * slider, then the details (badge, name, location, hours, icons, note, features with "+N more",
- * price, View button, loyalty line); parts without data are left out. A lounge already in the cart
+ * price, View button); parts without data are left out. A lounge already in the cart
  * (scripts/cart-state.js) is faded, can't be opened, and says so (the site's translation). For
  * the properties scripts/properties.js readProperty reads. Blocks call loadPropertyCardStyles
  * before showing cards, so they don't show unstyled.
@@ -10,6 +10,7 @@ import { loadCSS } from './aem.js';
 import { applyButtonAction } from './button-actions.js';
 import { cartLounges, onCartChange } from './cart-state.js';
 import { getLanguage, translate } from './i18n.js';
+import { loungePagePath } from './lounge-index.js';
 import {
   buildBadge, buildSlider, el, isPreview, propertyDetailPath, propertyDetailUrl, safeNote, toUrl,
 } from './properties.js';
@@ -143,37 +144,14 @@ function buildFeatures(features, id) {
 }
 
 /**
- * The loyalty line: the API's text with percentages in bold (e.g. "20%"), then the authored
- * sign-up link (e.g. "Join here"), as the source's "ST members save 20% … — Join free".
- * @param {string} text
- * @param {{href: string, label: string}|null} signup
- * @returns {HTMLElement}
- */
-function buildLoyalty(text, signup) {
-  const line = el('p', 'property-card-loyalty');
-  text.split(/(\d+(?:[.,]\d+)?\s?%)/).forEach((part, i) => {
-    if (!part) return;
-    line.append(i % 2 ? el('b', '', part) : part);
-  });
-  if (signup) {
-    line.append(/[.!?]$/.test(text) ? ' ' : ' — ');
-    const link = el('a', '', signup.label);
-    link.href = signup.href;
-    line.append(applyButtonAction(link));
-  }
-  return line;
-}
-
-/**
  * One property card: photos, then the details (badge, name, location, hours, icons, note,
- * features, price, View and the loyalty line). Parts without data are left out.
+ * features, price and View). Parts without data are left out.
  * @param {Object} property
  * @param {Object} options
  * @param {string} options.id A unique prefix for ids in the card
  * @param {boolean} [options.eager] Whether its first photo loads at once (the first card shown)
  * @param {Object|null} [options.view] The View button (see readViewButton); without it, no button
  *   and the name isn't a link
- * @param {{href: string, label: string}|null} [options.signup] The loyalty line's sign-up link
  * @param {number} [options.rank] The card's position in the list as shown (1 for the first)
  * @param {function(Object, number): void} [options.onView] Called as the View button is clicked,
  *   with the property and its rank (e.g. for analytics), before the page moves on
@@ -183,7 +161,7 @@ function buildLoyalty(text, signup) {
  * @returns {HTMLElement}
  */
 export function buildPropertyCard(property, {
-  id, eager = false, view = null, signup = null, rank = 1, onView, onTitleClick,
+  id, eager = false, view = null, rank = 1, onView, onTitleClick,
 } = {}) {
   const card = el('li', 'property-card');
   if (property.first) card.classList.add('property-card-first');
@@ -193,10 +171,12 @@ export function buildPropertyCard(property, {
   if (property.departure) top.append(buildBadge('departure', `${id}-dep`));
   if (property.arrival) top.append(buildBadge('arrival', `${id}-arr`));
   const title = el('h3', 'property-card-title');
-  // the authored View now button and the name link to the lounge's page (none without the button)
+  // the View button and the name link to the lounge's page (none without `view`): its own page when
+  // the lounge index has one (`view.index`, see scripts/lounge-index.js), else `view.base` (the
+  // lounge template page)
   const detail = view ? propertyDetailUrl(property.code, {
     ...view.params,
-    base: view.base,
+    base: loungePagePath(view.index, property.code) || view.base,
     currency: property.price?.currency || view.params.currency,
   }) : '';
   if (detail) {
@@ -262,7 +242,6 @@ export function buildPropertyCard(property, {
     }
     bottom.append(action);
   }
-  if (property.loyalty) bottom.append(buildLoyalty(property.loyalty, signup));
   body.append(top, bottom);
   card.append(buildSlider(property, eager), body);
   // a lounge (not a pass) already in the cart: the message over the faded card (the lounge's name
@@ -290,22 +269,23 @@ export function buildPropertyCard(property, {
 }
 
 /**
- * The Smart Traveller sign-up link at the end of each card's loyalty line, from a block's
- * `signup-button` cell: a link (its text the label, e.g. [Join here](…)); null without one.
- * @param {HTMLElement} value The cell
- * @returns {{href: string, label: string}|null}
+ * The listing page's own choices passed on to the lounge pages: `currency` (`currencyCode` when
+ * there's one, as the language and currency modal's Apply writes it), `adult`, `children`, `date`
+ * and `time`, as given (the lounge page checks them).
+ * @returns {Object<string, string>}
  */
-export function readSignupButton(value) {
-  const link = value.querySelector('a[href]');
-  const href = toUrl(link?.getAttribute('href'));
-  const label = link?.textContent.trim();
-  return href && label ? { href, label } : null;
+export function readListingParams() {
+  const page = new URLSearchParams(window.location.search);
+  const read = (name) => (name === 'currency' ? page.get('currencyCode') || page.get(name) : page.get(name));
+  return Object.fromEntries(['currency', 'adult', 'children', 'date', 'time']
+    .map((name) => [name, (read(name) || '').trim()]).filter(([, v]) => v));
 }
 
 /**
  * The View now button's settings from its row: a link (its text is the label, its path the lounge
  * page, whatever its host) or plain text (the label; the lounge page in the page's site folder).
- * The listing page's own `currency`, `date` and `time` are passed on to the lounge pages.
+ * The listing page's own `currency`, `adult`, `children`, `date` and `time` are passed on to the
+ * lounge pages.
  * @param {HTMLElement} value The row's value cell
  * @param {string} [blockName] The block, for the note on preview pages
  * @returns {{label: string, base: string, params: Object<string, string>}|null}
@@ -326,11 +306,5 @@ export function readViewButton(value, blockName = 'property card') {
       console.warn(`${blockName}: view-button links to "${href}", not a lounge page; using ${base}`);
     }
   }
-  const page = new URLSearchParams(window.location.search);
-  // (the currency: `currencyCode` when there's one, as the language and currency modal's Apply
-  // writes it, else `currency`)
-  const read = (name) => (name === 'currency' ? page.get('currencyCode') || page.get(name) : page.get(name));
-  const params = Object.fromEntries(['currency', 'date', 'time']
-    .map((name) => [name, (read(name) || '').trim()]).filter(([, v]) => v));
-  return { label, base, params };
+  return { label, base, params: readListingParams() };
 }

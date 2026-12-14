@@ -6,7 +6,13 @@ import { buildForm } from '../../scripts/forms.js';
  * field's label, placeholder (and the dropdowns' options), required and error texts (see README).
  */
 const FIELDS = {
-  location: { type: 'select', key: 'location', required: true },
+  // the countries (GetCountries), sent as their countryCode; the authored "Others" stays last
+  location: {
+    type: 'select',
+    key: 'location',
+    required: true,
+    settings: { source: 'countries', value: 'countryCode', 'keep last option': '' },
+  },
   typeOfEnquiry: { type: 'select', key: 'typeOfEnquiry', required: true },
   title: { type: 'select', key: 'title' },
   firstName: {
@@ -33,6 +39,38 @@ const FIELDS = {
     type: 'checkbox', key: 'consent', required: true, settings: { 'value type': 'boolean' },
   },
 };
+
+// the captcha token's key in the values (it goes under all three of the API's token keys)
+const CAPTCHA_TOKEN = 'captchaToken';
+
+/**
+ * The contact-us API's body: the form's fields by their keys, in the form's value types (the
+ * country of residence's id a number, the checkboxes true / false), `subject` the Type of Enquiry,
+ * and the captcha token as `captchaToken`, `hCaptchaToken` and `h-captcha-response`.
+ * @param {object} values The form's values (collectValues), with the captcha token
+ * @returns {object}
+ */
+function payload(values) {
+  const token = values[CAPTCHA_TOKEN] ?? '';
+  return {
+    location: values.location,
+    typeOfEnquiry: values.typeOfEnquiry,
+    title: values.title,
+    firstName: values.firstName,
+    lastName: values.lastName,
+    contactNumber: values.contactNumber,
+    countryOfResidence: values.countryOfResidence,
+    email: values.email,
+    bookingReference: values.bookingReference,
+    subject: values.typeOfEnquiry,
+    message: values.message,
+    subscribeNewsletter: values.subscribeNewsletter,
+    consent: values.consent,
+    captchaToken: token,
+    hCaptchaToken: token,
+    'h-captcha-response': token,
+  };
+}
 
 /**
  * The data layer's "page load" page view for the contact us page: the page's name and site
@@ -104,7 +142,10 @@ export default function decorate(block) {
   const { form } = buildForm(block, {
     fields: FIELDS,
     action: 'contact',
-    captcha: true,
+    payload,
+    captcha: { key: CAPTCHA_TOKEN },
+    // a successful send: the form emptied, and the success message in a Thank You! dialog
+    successDialog: true,
     submit: { classes: ['secondary', 'large', 'full-width'] },
   });
   block.replaceChildren(form);
