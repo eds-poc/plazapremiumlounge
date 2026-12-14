@@ -44,6 +44,12 @@ is in [references/worked-example-homepage.md](references/worked-example-homepage
 - **Left out by default** (the user's choice): the header, the footer, the newsletter, and the
   homepage hero with the booking widget. The user can include them, or leave out more.
 - **Always ask which sections to cover** on each page (step 3). Never pick for the user.
+- **No design values in the stories** (the user's choice): no colour codes, font sizes, font
+  weights, sizes, gaps, spacing, corner radii, shadows or animation timings. Use the measured values
+  only to decide whether EDS looks like live, and describe the result in words ("a grey band",
+  "white cards with rounded corners", "grows slightly on hover"). Screen widths, counts, order,
+  texts, URLs, behaviour rules (e.g. "every 5 seconds") and analytics values stay. See the
+  [story template](references/story-template.md#writing-rules).
 
 ## Workflow
 
@@ -124,8 +130,10 @@ committed or served. Run them from the repository root.
      - links and targets;
      - analytics attributes;
      - accessibility: names, labels, alt text.
-   - **Use the live CSS** (`css` in `live.json`) and the carousel settings for the live numbers;
-     use `eds.json` for what EDS does.
+   - **Use the live CSS** (`css` in `live.json`) and the carousel settings for how live looks and
+     behaves, and `eds.json` for what EDS does. Compare the values, but put only the outcome in
+     the story: "same as live", or what differs, in words (e.g. "the cards are further apart than
+     on live", "the heading is bold on live but regular on EDS").
    - If something matters and the captures can't show it (e.g. a hover state, the result of an
      API call), measure it on the EDS page with Playwright. For live, open it once through Bright
      Data. Otherwise mark it To confirm.
@@ -168,8 +176,11 @@ committed or served. Run them from the repository root.
      it, Required change.
 
 7. **Check every story before replying.**
-   - [ ] Every number, text, URL and behaviour comes from a capture, a check, a README or code;
+   - [ ] Every count, text, URL and behaviour comes from a capture, a check, a README or code;
      the rest is To confirm.
+   - [ ] No colour code, font size or weight, pixel size, gap, spacing, radius, shadow, scale or
+     duration appears anywhere in A to E. Screen widths, counts, texts, URLs and behaviour
+     rules are fine.
    - [ ] Every field, option and key in C exists in a README or the code.
    - [ ] Each AC can be passed or failed on its own. None of them uses the banned wording in the
      template.

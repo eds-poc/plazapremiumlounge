@@ -14,6 +14,9 @@ and 1440px.
   - items 300px (≤ 767.98px) and 250px (≤ 519.98px);
   - five links, each with `data-adobe-track="<brand>"`.
 - **eds.json:** the same measurements on EDS, and the slider label "Images".
+
+These values are only for the comparison. The story says what they mean in words ("white cards
+with rounded corners", "grows slightly on hover") and never repeats them.
 - **link-check:** four `#` links on EDS.
 - **The Columns README** says to put the heading in plain text above the block, with Section
   Metadata `title-position` = `center`. So the "Images" label is an authoring fix, not a gap.
@@ -31,19 +34,18 @@ website.
 
 **Live behaviour (the source of truth)**
 - **Desktop (≥ 768px):**
-  - The heading "Our Brands" is centred above a centred grid, at most 850px wide, with 3 logos per
-    row. With 5 logos, the second row has 2, centred.
-  - Each logo sits in a white card: 165px high, 15px corners, 50px × 30px padding. The logo is at
-    most 125 × 100px and shown whole.
-  - The section has a grey band (#f5f4f1).
+  - The heading "Our Brands" is centred above a centred grid, narrower than the page, with 3 logos
+    per row. With 5 logos, the second row has 2, centred.
+  - Each logo sits in its own white card with rounded corners. All cards are the same size, and
+    each logo is shown whole, centred in its card.
+  - The section is a grey band.
 - **Mobile (< 768px):**
-  - The heading is left-aligned (18px).
-  - The logos are a looping, swipeable row. Cards are 300px wide (250px below 520px), 15px apart,
-    and run off the right edge.
-  - Dots sit below, one per logo: 10px, grey (#d6d6d6), maroon (#530e2a) for the current one. There
-    are no arrows.
-- **Interactions:** on hover, a card grows to 110% over 0.5s. Swiping moves the row, and a dot
-  goes to its logo.
+  - The heading is left-aligned, and smaller.
+  - The logos are a looping, swipeable row of cards, with the next card partly visible at the
+    right edge.
+  - Dots sit below, one per logo, the current one highlighted. There are no arrows.
+- **Interactions:** on hover, a card grows slightly. Swiping moves the row, and a dot goes to its
+  logo.
 - **Links (live):**
 
   | Logo | Link |
@@ -66,9 +68,9 @@ website.
 
 **Status**
 - **Already works on EDS** (measured at 7 widths):
-  - grid, card size, corners, padding;
-  - logo sizing and hover;
-  - the mobile slider widths, spacing, loop and dots;
+  - the grid, the card look and the logo sizing;
+  - the hover;
+  - the mobile slider: card widths, spacing, loop and dots;
   - brand-name tooltips.
 - **Needs authoring only:**
   - four brand links (`#` today);
@@ -107,7 +109,7 @@ slider takes its screen-reader name from it.
 
 | Field | Where | Type | Mandatory | Expected value (live) | Notes |
 |---|---|---|---|---|---|
-| Logo | one cell per logo, in display order | Image + alt text | Yes | logo-ppl-dark.png, logo-plaza-premium-first.png, aerotel-logo-dark.png, logo-always-dark.png, logo-airport-dining-dark.png | Alt text = the brand name ("Plaza Premium First"). It becomes the link's name and tooltip |
+| Logo | one cell per logo, in display order | Image + alt text | Yes | the live logos of Plaza Premium Lounge, Plaza Premium First, Aerotel, ALLWAYS and Airport Dining | Alt text = the brand name ("Plaza Premium First"). It becomes the link's name and tooltip |
 | Link | on the image (select the image, add the link) | Link (URL) | No | the brand URLs in B | Other websites open in a new tab; pages of this site open in the same tab. No link text is needed |
 | Rows and empty cells | anywhere | – | – | – | They don't matter: the layout comes from the screen size, and empty cells are skipped |
 
@@ -116,14 +118,14 @@ section.
 
 ### Acceptance Criteria
 
-- **AC-01 (all widths)** The section is a grey band (#f5f4f1) with the heading "Our Brands" (H2).
+- **AC-01 (all widths)** The section is a grey band with the heading "Our Brands" (H2).
 - **AC-02 (≥ 768px)** The heading is centred. **(< 768px)** It is left-aligned.
-- **AC-03 (≥ 768px)** The five logos show as cards, 3 in the first row and 2 centred in the second, in a centred column at most 850px wide.
-- **AC-04 (≥ 768px)** Each card is white, 165px high, with 15px rounded corners, and its logo is shown whole within 125 × 100px.
-- **AC-05 (≥ 768px)** When the pointer is over a card, the card grows to 110% over 0.5s; when it leaves, it goes back.
-- **AC-06 (< 768px)** The logos show as one row, with cards 300px wide (250px below 520px) and 15px apart; the row runs off the right edge.
-- **AC-07 (< 768px)** Five dots show below the row; the dot of the first visible logo is maroon and the others grey.
-- **AC-08 (< 768px)** When the user swipes left, the next logo moves into first place and its dot turns maroon.
+- **AC-03 (≥ 768px)** The five logos show as cards, 3 in the first row and 2 centred in the second, in a centred column narrower than the page.
+- **AC-04 (≥ 768px)** All cards are white, the same size, with rounded corners; each logo is shown whole (not cropped or stretched), centred in its card.
+- **AC-05 (≥ 768px)** When the pointer is over a card, the card grows slightly; when it leaves, it shrinks back.
+- **AC-06 (< 768px)** The logos show as one row of cards, with the next card partly visible at the right edge.
+- **AC-07 (< 768px)** Five dots show below the row; the dot of the first visible logo is highlighted and the others aren't.
+- **AC-08 (< 768px)** When the user swipes left, the next logo moves into first place and its dot becomes the highlighted one.
 - **AC-09 (< 768px)** When the user swipes left from the last logo, the first logo follows (loop).
 - **AC-10 (< 768px)** When the user taps the 4th dot, ALLWAYS moves into first place.
 - **AC-11 (< 768px, keyboard)** With a logo focused, the Right arrow key moves to the next logo.

@@ -17,7 +17,7 @@ host or branch, the live URL, the widths).
 **What it is for:** one or two sentences, in the user's terms (not the code's).
 
 **Live behaviour (the source of truth)**
-- **Desktop (≥ 768px):** layout (items per row, sizes, alignment, background), content.
+- **Desktop (≥ 768px):** layout (items per row, alignment, background), content.
 - **Mobile (< 768px):** layout and what changes (stacking, slider, hidden parts).
 - **Interactions:** hover, click, swipe, keyboard, modals, popovers, autoplay, loop.
 - **Business rules and data:** where the items come from (authored / index / API), how many,
@@ -75,10 +75,10 @@ them, and any page metadata the section needs (key, value, why).
 Numbered, one checkable outcome each. Name the width when it matters; give data (which item,
 which text, which URL).
 
-- **AC-01 (all widths)** The section shows the heading "Our Brands" on a grey (#f5f4f1) band.
-- **AC-02 (≥ 768px)** Given 5 logos, then the cards show 3 in the first row and 2 centred in the second, in a column at most 850px wide.
-- **AC-03 (≥ 768px)** When the pointer is over a logo card, then the card grows to 110% over 0.5s, and back when it leaves.
-- **AC-04 (< 768px)** When the user swipes left on the logos, then the next logo slides in and the next dot turns maroon; after the last logo the first follows (loop).
+- **AC-01 (all widths)** The section shows the heading "Our Brands" on a grey band.
+- **AC-02 (≥ 768px)** Given 5 logos, then the cards show 3 in the first row and 2 centred in the second, in a centred column narrower than the page.
+- **AC-03 (≥ 768px)** When the pointer is over a logo card, then the card grows slightly, and shrinks back when it leaves.
+- **AC-04 (< 768px)** When the user swipes left on the logos, then the next logo slides in and its dot becomes the highlighted one; after the last logo the first follows (loop).
 - **AC-05 (negative)** Given a cell without an image, then no empty card is shown.
 - **AC-06 (keyboard)** When a logo card has focus and Enter is pressed, then its brand site opens in a new tab, and the link is announced as "<brand> (opens in a new tab)".
 - **AC-07 (analytics)** Each logo link carries `data-adobe-track="<brand name>"`.
@@ -101,8 +101,28 @@ Only gaps that authoring or existing block options can't close (see gap-rules.md
 
 ## Writing rules
 
-- **Plain, specific language.** Say what is seen and where: "3 per row", "250px wide", "opens in a
-  new tab", "the dot turns maroon (#530e2a)".
+- **Plain, specific language.** Say what is seen and where: "3 per row", "the last 2 centred",
+  "opens in a new tab", "the current dot is highlighted", "the image is above the text on mobile".
+- **No design values.** Stories describe behaviour and layout, not the design system. Don't write:
+  - colour codes or colour values (hex, rgb), e.g. `#f5f4f1`: say "grey band", "white card",
+    "maroon button";
+  - font sizes, font weights or font names, e.g. "32px", "weight 500": say "the heading is smaller
+    on mobile" only when it matters;
+  - sizes, widths, heights, gaps, spacing, padding, corner radii, shadows, e.g. "165px high",
+    "15px apart": say "evenly sized cards", "rounded corners", "a small space between cards",
+    "narrower than the page";
+  - animation durations, scale factors or easing, e.g. "110% over 0.5s": say "grows slightly on
+    hover", "slides to the next card".
+
+  The captured values are for **your** comparison: they decide whether EDS looks like live. Write
+  only the result, in words. Design detail is the design's job; testers compare against live at
+  the same width.
+- **Values that stay**, because they are test conditions or rules, not design:
+  - the screen widths to test at, and where the layout changes (e.g. "≥ 768px", "< 768px");
+  - counts and order (items per row, number of dots, which item is tall, first or last);
+  - texts, labels, URLs, alt texts, metadata keys and values;
+  - behaviour rules such as "changes slide every 5 seconds" or "loops after the last card";
+  - analytics attribute names and values.
 - **Banned without a measurable outcome:** "works as expected", "matches the design", "as per live",
   "properly", "correctly", "looks good", "responsive", "user-friendly", "etc.".
 - **Each AC tests one thing.** Split "and" criteria that need two different checks. A tester (or a
@@ -118,8 +138,8 @@ Only gaps that authoring or existing block options can't close (see gap-rules.md
   - reduced motion for animation;
   - analytics;
   - authoring (an author can build it from C alone).
-- **Numbers come from the captures** (live CSS, EDS rendering). If live and EDS differ, the AC uses
-  the live value, and B says what EDS shows today.
+- **Facts come from the captures** (live CSS, EDS rendering). If live and EDS differ, the AC
+  describes live's behaviour or layout in words, and B says what EDS does today.
 - **Names as authors see them:** block names and options as in the block README
   ("Columns (media-image, slider)"), not CSS classes.
 - **No implementation detail** in A to D (no file names, functions or selectors). E names what must

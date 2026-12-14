@@ -187,8 +187,13 @@ for (const width of widths) {
     result.status = res?.status();
   }
   // scroll through so lazy blocks and images load
-  const height = await page.evaluate(() => document.body.scrollHeight);
-  for (let y = 0; y < height + 900; y += 600) { await page.mouse.wheel(0, 600); await page.waitForTimeout(200); }
+  // (to the real bottom: the page grows as lazy sections load)
+  for (let i = 0; i < 80; i += 1) {
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(200);
+    const end = await page.evaluate(() => window.scrollY + window.innerHeight >= document.body.scrollHeight - 2);
+    if (end) { await page.waitForTimeout(800); if (await page.evaluate(() => window.scrollY + window.innerHeight >= document.body.scrollHeight - 2)) break; }
+  }
   await page.waitForTimeout(2500);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(500);
