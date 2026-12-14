@@ -1127,11 +1127,12 @@ let successDialogs = 0;
  * authored success message, its links kept (scripts/modal-dialog.js, loaded on first use). With
  * `options` (the definition's `successDialog` as an object): its own `title`, `static` (only its
  * close button closes it, as the source's data-bs-backdrop="static"), extra `styles` classes.
+ * Also for a block that sends the form itself (`onSubmit`, e.g. the Profile Form).
  * @param {HTMLFormElement} form
  * @param {Node[]} nodes The success row's message
  * @param {{title?: string, static?: boolean, styles?: string[]}} [options]
  */
-async function showSuccessDialog(form, nodes, options = {}) {
+export async function showSuccessDialog(form, nodes, options = {}) {
   if (!form.dataset.successDialog) {
     successDialogs += 1;
     form.dataset.successDialog = `form-success-${successDialogs}`;
