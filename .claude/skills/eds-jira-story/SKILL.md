@@ -1,12 +1,16 @@
 ---
 name: eds-jira-story
-description: Write tester-ready JIRA stories for an Edge Delivery Services page of plazapremiumlounge.com, one story per logical section, by comparing the EDS page (aem.page/aem.live) with the live production page (the source of truth). Captures both pages (EDS authored rows + rendering at 375/768/1024/1440, live sections + CSS + carousel settings + analytics through Bright Data), maps live sections to the EDS blocks that build them (several blocks can make one section), asks which sections to cover, reads each block's README and code for the authoring fields, sorts every difference into authoring vs. development, and writes Title, Description, Authoring Requirements, Acceptance Criteria and (only when needed) Major Gaps and Required Fixes. Read only, never changes code or content. Use for "JIRA story for <URL>", "write stories for this page", "analyse <section> and give the JIRA description", "tester-ready story", "block-wise stories for the homepage".
+description: Write tester-ready JIRA stories for plazapremiumlounge.com's Edge Delivery Services site by comparing EDS with the live production site (the source of truth). Two modes. PAGE mode, one URL, one story per logical section the user picks; BLOCK mode, one block name, one consolidated story covering every variation of the block and every EDS page that uses it (found in Document Authoring), compared with live on one page per variation plus outliers, asking for the live URL when unsure. Captures EDS (authored rows + rendering at 375/768/1024/1440) and live (sections, CSS, carousel settings, analytics, through Bright Data), reads READMEs and code for the authoring fields, sorts differences into authoring vs. development, and writes Title, Description, Authoring Requirements, Acceptance Criteria and (only when needed) Major Gaps and Required Fixes, without design values. Read only, never changes code or content. Use for "JIRA story for <URL>", "write stories for this page", "block-wise stories for the homepage", "JIRA story for block <name>", "story for the Columns block", "next block <name>".
 ---
 
-# JIRA stories for an EDS page
+# JIRA stories for EDS pages and blocks
 
-You get **one page URL**: the EDS page or the live page. You return **one JIRA story per logical
-section** the user picks, ready to paste. A logical section is what the live page shows as one
+Two modes:
+- **Page mode** (this section, down to Notes): you get **one page URL**, the EDS page or the live
+  page.
+- **Block mode** ([Block mode](#block-mode) below): you get **one block name**.
+
+In page mode you return **one JIRA story per logical section** the user picks, ready to paste. A logical section is what the live page shows as one
 section, whichever EDS blocks build it. Every story has:
 - **A. Title**
 - **B. Description**
@@ -209,3 +213,106 @@ committed or served. Run them from the repository root.
   write the AC for the rule (e.g. "the offers with showOnHomepage = true, newest first"), not
   today's list. Add today's list as the expected test data.
 - **Branch previews:** `--branch <name>` captures `<branch>--plazapremiumlounge--eds-poc.aem.page`.
+
+## Block mode
+
+The user names **one block** ("JIRA story for block Columns"). You return **one consolidated
+story** for it:
+- every variation (option combination and authoring mode) of the block;
+- every EDS page that uses it.
+
+Then you **stop and wait** for the next block name. The format is in
+[references/block-story-template.md](references/block-story-template.md); an excerpt is in
+[references/worked-example-block.md](references/worked-example-block.md). All the rules above
+still apply: live is the source of truth, read only, facts from a source or To confirm, no design
+values, one difference sorted once, and live bugs are notes.
+
+**Block mode rules (the user's choices)**
+- **Only the block named.** Never write a story for another block, even one used with it. Other
+  blocks appear only as context.
+- **Don't skip any variation or page.** Every page found is in the story's pages table, and every
+  variation is in the variations table, including documented options no page uses ("not used on
+  any page").
+- **Pages:**
+  - all language folders and fragments (nav, footer, modals) count;
+  - `/drafts/`, `/docs/` (the block library) and dot-folders don't;
+  - copy, backup and test folders and pages are left out by default, and the story says how many.
+    Scan them only if the user asks (`--include-copies`).
+- **Live comparison:** one representative page per variation, plus outlier pages (pages that
+  author the block in a different structure). All other pages: their authored rows and links are
+  checked, and the pages table says so.
+- **Unsure about a live page? Ask, never assume.** Ask the user for the live URL when:
+  - the picker marks a page "ask";
+  - the capture prints "LIVE PAGE NOT CERTAIN" (live redirected or didn't answer 200);
+  - the block's section can't be matched on the live page.
+- **One story per block.** Check first: if a story exists, say so and offer to update it, and never
+  write a second one.
+- **Block mode never applies the default exclusions** (header, footer, newsletter, hero): the user
+  named the block, so it's covered wherever it is.
+
+**Block workflow** (from the repository root; files go to `$TMPDIR/eds-jira-story/block-<name>/`)
+
+1. **Has it got a story already?**
+   ```
+   node .claude/skills/eds-jira-story/scripts/story-status.mjs --block <name>
+   ```
+   If it prints EXISTS, tell the user and ask whether to update that story. Stop if not.
+2. **Every page using the block** (about 20–60 seconds; sources are cached):
+   ```
+   node .claude/skills/eds-jira-story/scripts/find-block-pages.mjs --block <name>
+   ```
+   - It prints the variations in use, with their pages, row shapes, and preview/publish state.
+   - If Document Authoring refuses access, follow the access diagnostics and stop; never guess the
+     page list.
+   - If no page uses the block, say so and ask whether to write the story from the README and the
+     library alone.
+3. **Every variation:**
+   ```
+   node .claude/skills/eds-jira-story/scripts/block-variations.mjs --block <name>
+   ```
+   - It lists options from the README, code, CSS and the block library, with the pages using each.
+   - It flags:
+     - documented options that no code or CSS uses;
+     - options in code or CSS that aren't documented;
+     - options in use that the block doesn't support;
+     - options another block reads (e.g. the Footer reading `Columns (footer-brands)`): describe
+       those with the reading block as context.
+   - Read the README, the code and the block's library page yourself too: authoring modes
+     (e.g. typed cards vs. an index Source row) are variations even without an option.
+4. **Pick the pages to compare:**
+   ```
+   node .claude/skills/eds-jira-story/scripts/pick-pages.mjs --block <name>
+   ```
+   - It picks one representative per variation and structure, plus outliers, each with its live URL
+     and a certainty: likely / VERIFY / ASK.
+   - Show the picks to the user. For every **ASK**, ask for the live URL (at most 4 questions at a
+     time) before going on.
+5. **Compare each picked page** (live one at a time):
+   - `capture-eds.mjs --url <EDS page>`, then `capture-live.mjs --url <EDS page> [--live <URL>]`.
+     If it prints LIVE PAGE NOT CERTAIN, ask the user for the URL and re-run with `--live`.
+   - `map-sections.mjs --url <EDS page> --block <name>`: only the sections holding the block. If the
+     block's section has no confident live match, ask the user where it is on live.
+   - **Fragments** (nav, footer): capture the fragment page on EDS, and the live language homepage,
+     whose header or footer is the counterpart.
+   - Then analyse as in page mode, step 5 (README and code, widths, interactions, data, links,
+     analytics, accessibility, visibility, sorting).
+6. **Links on every page:**
+   ```
+   node .claude/skills/eds-jira-story/scripts/link-check.mjs --block <name>
+   ```
+   It checks the block's links on all pages, with the pages named.
+7. **Write the one story** from the block template, with the variations table, the pages table
+   (every page), and the AC-B / AC-V / AC-P groups. Save it, as pasted, to the file
+   `story-status.mjs` names, so a later request finds it.
+8. **Check before replying** (page mode's checks, plus):
+   - [ ] Every page from step 2 is in the pages table, with what was checked.
+   - [ ] Every variation from steps 2–3 is in the variations table, or marked "not used on any
+     page".
+   - [ ] Every live comparison used a certain live page (or one the user gave).
+   - [ ] No other block has a story, ACs or gaps of its own.
+9. **Reply:**
+   - one line on what was compared (pages, live pages, date);
+   - the story;
+   - the open questions for the customer.
+
+   Then stop and wait for the next block name.

@@ -33,7 +33,11 @@ doesn't exist: write it under **To confirm**, or, when the live section needs it
 5. **Shared data the blocks read:** sheets and indexes (e.g. `/en-uk-offers.json` with its
    `showOnHomepage` and `tag` columns, `/lounge-index.json`) and APIs. Name the sheet, the column,
    and the value that decides what shows.
-6. **The page as authored today** (the `authored` part of `eds.json`). It is an example, not proof
+6. **The block library in Document Authoring** (`/docs/library/blocks.json` and the block's library
+   page): it shows which option combinations exist and how they're authored. That makes it a source
+   of variations, not proof the authoring is right. If it disagrees with the README or the code, the
+   code's behaviour wins; note the mismatch under To confirm.
+7. **The page as authored today** (the `authored` part of `eds.json`). It is an example, not proof
    it is right. It is often where the gaps are: a Title block used where the README asks for a plain
    heading, a `#` link, a drafts link.
 

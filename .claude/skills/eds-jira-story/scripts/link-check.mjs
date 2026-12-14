@@ -4,39 +4,52 @@
 // links into /drafts/, links to the live site, and anything that doesn't answer 200.
 // External sites are only read (GET), never sent anything else.
 // Usage: node link-check.mjs --url <page URL> [--out <dir>] [--sections S1,S4]
-// Reads <dir>/eds.json; writes <dir>/links.json; prints the flagged links.
+//        node link-check.mjs --block <name> [--out <dir>]   (block mode: the block's links on every
+//        page using it, from find-block-pages' pages.json)
+// Reads <dir>/eds.json (or pages.json); writes <dir>/links.json; prints the flagged links.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  LIVE, UA, opts, pageUrls, runDir, squash,
+  LIVE, UA, edsHost, opts, pageUrls, runDir, squash,
 } from './lib.mjs';
 
 const o = opts(process.argv.slice(2));
-const urls = pageUrls(o.get('url'));
+const block = (o.get('block') || '').trim().toLowerCase().replace(/\s+/g, '-');
+const urls = block ? { eds: `${edsHost('main')}/`, path: `/block-${block}` } : pageUrls(o.get('url'));
 const dir = runDir(urls.path, o.get('out'));
-const eds = JSON.parse(readFileSync(join(dir, 'eds.json'), 'utf8'));
+const eds = block ? null : JSON.parse(readFileSync(join(dir, 'eds.json'), 'utf8'));
 const only = o.get('sections') ? new Set(o.get('sections').split(',').map((s) => s.trim())) : null;
 
 const found = new Map();
-const add = (section, href, name, from) => {
+const add = (section, href, name, from, base) => {
   if (href == null) return;
   if (only && !only.has(section)) return;
   // (a block may resolve a relative link to this host: the same link)
   const origin = new URL(urls.eds).origin;
   const key = href.trim().startsWith(origin) ? href.trim().slice(origin.length) || '/' : href.trim();
-  const entry = found.get(key) || { href: key, names: new Set(), sections: new Set(), from: new Set() };
+  const entry = found.get(key) || {
+    href: key, names: new Set(), sections: new Set(), from: new Set(), base: base || urls.eds,
+  };
   if (name) entry.names.add(squash(name, 50));
   if (from === 'authored') entry.count = (entry.count || 0) + 1;
   entry.sections.add(section);
   entry.from.add(from);
   found.set(key, entry);
 };
-(eds.authored || []).forEach((s) => {
+if (block) {
+  // every page using the block: the links inside its instances (pages are named instead of sections)
+  const pages = JSON.parse(readFileSync(join(dir, 'pages.json'), 'utf8')).pages;
+  pages.forEach((p) => p.instances.forEach((i) => (i.links || [])
+    .forEach((l) => add(p.path, l.href, l.text, 'authored', `${edsHost('main')}${p.path}`))));
+}
+(eds?.authored || []).forEach((s) => {
   s.blocks.forEach((b) => b.rows.flat().forEach((c) => c.links.forEach((l) => add(`S${s.index}`, l.href, l.text || l.title || c.images[0]?.alt, 'authored'))));
   s.defaultContent.forEach((d) => d.links.forEach((l) => add(`S${s.index}`, l.href, l.text, 'authored')));
 });
-const widest = Object.keys(eds.widths).map(Number).sort((a, b) => b - a)[0];
-eds.widths[widest].sections.forEach((s) => s.blocks.forEach((b) => b.links.forEach((l) => add(`S${s.index}`, l.href, l.name, 'rendered'))));
+if (eds) {
+  const widest = Object.keys(eds.widths).map(Number).sort((a, b) => b - a)[0];
+  eds.widths[widest].sections.forEach((s) => s.blocks.forEach((b) => b.links.forEach((l) => add(`S${s.index}`, l.href, l.name, 'rendered'))));
+}
 
 const flagsOf = (href, abs) => {
   const f = [];
@@ -75,7 +88,7 @@ for (let i = 0; i < entries.length; i += 4) {
     let abs = null;
     if (/^(mailto|tel):/i.test(e.href)) return { ...e, kind: 'mail/phone' };
     if (e.href && !e.href.startsWith('#') && !/^javascript:/i.test(e.href)) {
-      try { abs = new URL(e.href, urls.eds).href; } catch { /* not a URL */ }
+      try { abs = new URL(e.href, e.base).href; } catch { /* not a URL */ }
     }
     const res = abs ? await status(abs) : null;
     return {

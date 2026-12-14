@@ -2,7 +2,9 @@
 // files go, Playwright, and live pages through the excat live-fetch.js (Bright Data fallback).
 // Node 18+ (global fetch). No dependencies besides Playwright.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import {
+  existsSync, mkdirSync, readdirSync, writeFileSync,
+} from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -101,7 +103,7 @@ export function liveFetchScript() {
 /**
  * One live page or file, saved to `out` (the live site is bot-protected: live-fetch.js falls back
  * to Bright Data; run one at a time). Tries twice.
- * @returns {boolean}
+ * @returns {object|null} live-fetch's result ({ httpStatus, finalUrl, … }), or null
  */
 export function fetchLive(url, out) {
   const script = liveFetchScript();
@@ -112,10 +114,185 @@ export function fetchLive(url, out) {
         encoding: 'utf8', timeout: 240000, stdio: ['ignore', 'pipe', 'ignore'],
       });
       const last = res.trim().split('\n').pop();
-      if (/"status":"(direct|bright-data|ok)"/.test(last) && existsSync(out)) return true;
+      if (/"status":"(direct|bright-data|ok)"/.test(last) && existsSync(out)) {
+        // { status, url, finalUrl, httpStatus, … }: where the live page really answered
+        try { return JSON.parse(last); } catch { return { status: 'ok', url }; }
+      }
     } catch { /* again */ }
   }
-  return false;
+  return null;
 }
 
 export const squash = (text, max = 300) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+// ---------- Document Authoring (read only) and block parsing, for block mode ----------
+
+export const DA_LIST = `https://admin.da.live/list/${ORG}/${SITE}`;
+export const DA_SOURCE = `https://admin.da.live/source/${ORG}/${SITE}`;
+// not pages using a block: drafts, the block library and docs, tools, media, sheets' data folder
+export const SKIP_FOLDERS = /^\/(drafts|docs|tools|media-da|data|\.[^/]*)(\/|$)|\/drafts(\/|$)|\/\.[^/]*(\/|$)/;
+// copies, backups and test folders or pages (e.g. /en-uk/find-copy, /en-uk/find-backup, /en-uk/testing2):
+// left out unless asked (--include-copies), and always counted in the report
+export const COPY_PATHS = /(^|\/)[^/]*-(copy|backup|bak|old)(\d*)(\/|$)|(^|\/)(test|tests|testing)\d*([-_][^/]*)?(\/|$)|(^|\/)copy-of-/i;
+
+/**
+ * Every page (.html) in Document Authoring under `root`, skipping SKIP_FOLDERS; follows the
+ * continuation token; `concurrency` folders at a time.
+ * @returns {Promise<{pages: {path: string, lastModified: number}[], errors: string[]}>} paths
+ *   without .html, e.g. /en-uk/index
+ */
+export async function daPages(root = '', { concurrency = 8, skip = SKIP_FOLDERS } = {}) {
+  const pages = [];
+  const queue = [root];
+  const errors = [];
+  const listFolder = async (folder) => {
+    let token = null;
+    do {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await fetch(`${DA_LIST}${folder}`, { headers: token ? { 'da-continuation-token': token } : {}, signal: AbortSignal.timeout(60000) });
+      if (!res.ok) {
+        errors.push(`${res.status} ${folder}${res.headers.get('x-excat-auth') ? ` (${res.headers.get('x-excat-auth')})` : ''}`);
+        return;
+      }
+      token = res.headers.get('da-continuation-token');
+      // eslint-disable-next-line no-await-in-loop
+      const items = await res.json();
+      items.forEach((it) => {
+        const rel = it.path.replace(`/${ORG}/${SITE}`, '');
+        if (!it.ext) { if (!skip.test(`${rel}/`)) queue.push(rel); } else if (it.ext === 'html' && !skip.test(rel)) {
+          pages.push({ path: rel.replace(/\.html$/, ''), lastModified: it.lastModified });
+        }
+      });
+    } while (token);
+  };
+  while (queue.length) {
+    const batch = queue.splice(0, concurrency);
+    // eslint-disable-next-line no-await-in-loop
+    await Promise.all(batch.map(listFolder));
+  }
+  if (errors.length && !pages.length) throw new Error(`Document Authoring list refused: ${errors.slice(0, 3).join('; ')}`);
+  return { pages: pages.sort((a, b) => a.path.localeCompare(b.path)), errors };
+}
+
+/** A page's Document Authoring source (HTML), cached in `cacheDir` by lastModified. */
+export async function daSource(path, lastModified, cacheDir) {
+  const { existsSync: has, readFileSync: read, writeFileSync: write } = await import('node:fs');
+  const file = cacheDir && join(cacheDir, `${path.replace(/^\//, '').replace(/[^a-z0-9._-]+/gi, '_')}.${lastModified || 0}.html`);
+  if (file && has(file)) return read(file, 'utf8');
+  const res = await fetch(`${DA_SOURCE}${path}.html`, { signal: AbortSignal.timeout(60000) });
+  if (!res.ok) return null;
+  const html = await res.text();
+  if (file) write(file, html);
+  return html;
+}
+
+/** The direct child <div>s of an HTML fragment (balanced), as { open, inner } */
+export function childDivs(html) {
+  const out = [];
+  const re = /<div\b[^>]*>|<\/div>/gi;
+  let depth = 0;
+  let start = -1;
+  let open = '';
+  let m = re.exec(html);
+  while (m) {
+    if (m[0][1] !== '/') {
+      if (depth === 0) { start = m.index + m[0].length; [open] = m; }
+      depth += 1;
+    } else {
+      depth -= 1;
+      if (depth === 0 && start >= 0) { out.push({ open, inner: html.slice(start, m.index) }); start = -1; }
+    }
+    m = re.exec(html);
+  }
+  return out;
+}
+
+const linksOf = (h) => [...h.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => ({
+  href: m[1].replace(/&amp;/g, '&'),
+  text: m[2].replace(/<img\b[^>]*alt="([^"]*)"[^>]*>/gi, ' $1 ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60),
+}));
+const textOf = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+/**
+ * Every instance of a block in a page's HTML (DA source or .plain.html): its options and rows,
+ * with a row "shape" for comparing how authors use it. Nested blocks (e.g. a Buttons table inside
+ * a cell) are found too, and named in the shape.
+ * @param {string} html
+ * @param {string} block the block's name as a class, e.g. "columns", "carousel-cards"
+ * @returns {{options: string[], section: number, rows: object[], shape: string}[]}
+ */
+export function blockInstances(html, block) {
+  const main = html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] ?? html;
+  const found = [];
+  const visit = (fragment, section) => {
+    childDivs(fragment).forEach(({ open, inner }) => {
+      const cls = (open.match(/class="([^"]*)"/)?.[1] || '').trim().split(/\s+/).filter(Boolean);
+      if (cls[0] === block) {
+        const rows = childDivs(inner).map((r) => childDivs(r.inner).map((c) => ({
+          text: textOf(c.inner).slice(0, 80),
+          image: /<img\b|<picture\b/i.test(c.inner),
+          link: /<a\b/i.test(c.inner),
+          heading: /<h[1-6]\b/i.test(c.inner),
+          nested: [...c.inner.matchAll(/<div class="([a-z0-9-]+)[^"]*"/g)].map((x) => x[1]).filter((x) => x !== block)[0]
+            || (/<table\b/i.test(c.inner) ? textOf(c.inner).split(' ')[0].toLowerCase() : undefined),
+        })));
+        const kind = (cells) => {
+          const first = cells[0] || {};
+          if (cells.some((c) => c.nested)) return `[${cells.find((c) => c.nested).nested}]`;
+          // a short text label in the first cell and something after it: a key row
+          if (cells.length === 2 && first.text && !first.image && !first.heading && first.text.length <= 24 && !/[.!?]$/.test(first.text)) return `key:${first.text.toLowerCase().replace(/\s+/g, '-')}`;
+          return cells.map((c) => [c.image && 'img', c.heading && 'h', c.link && 'a', !c.image && !c.heading && !c.link && c.text && 't'].filter(Boolean).join('+') || '-').join('|');
+        };
+        const kinds = rows.map(kind);
+        // the shape: the distinct kinds of rows, in first-seen order (how many repeat doesn't matter)
+        const shape = [...new Set(kinds)].join(' / ') || '(empty: no rows)';
+        found.push({
+          options: cls.slice(1), section, rows: rows.length, kinds, shape, links: linksOf(inner),
+        });
+      }
+      // nested blocks in cells
+      if (cls[0] !== block && /<div\b/i.test(inner)) visit(inner, section);
+    });
+  };
+  childDivs(main).forEach((sec, i) => visit(sec.inner, i));
+  // a block written as a nested table inside another block's cell (e.g. a Buttons table in a
+  // Lounge List row): its first cell is the block name, with options in brackets
+  const title = blockTitle(block).toLowerCase();
+  childDivs(main).forEach((sec, i) => {
+    [...sec.inner.matchAll(/<table\b[\s\S]*?<\/table>/gi)].forEach((t) => {
+      const first = textOf(t[0].match(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/i)?.[1] || '');
+      const m = first.match(/^(.+?)\s*(?:\((.*)\))?$/);
+      if (!m || m[1].toLowerCase() !== title) return;
+      const rows = [...t[0].matchAll(/<tr\b[\s\S]*?<\/tr>/gi)].slice(1).map((r) => [...r[0].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)]
+        .map((c) => (/<a\b/i.test(c[1]) ? 'a' : (textOf(c[1]) ? 't' : '-'))).join('|'));
+      found.push({
+        options: (m[2] || '').split(',').map((x) => x.trim().toLowerCase().replace(/\s+/g, '-')).filter(Boolean),
+        section: i,
+        rows: rows.length,
+        kinds: rows,
+        shape: `nested table: ${[...new Set(rows)].join(' / ')}`,
+        nested: true,
+        links: linksOf(t[0]),
+      });
+    });
+  });
+  return found;
+}
+
+/** The block's display name in the library sheet style: "carousel-cards" → "Carousel Cards" */
+export const blockTitle = (name) => name.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+
+/**
+ * Where a block's finished story is kept between sessions, so a second request for the same block
+ * updates it (the temporary run folders don't survive a restart): `.eds-jira-story/stories/` in
+ * the repository. A dot-folder is never served, and it ignores itself in git (its own .gitignore),
+ * so stories are never committed.
+ */
+export function storyFile(block) {
+  const base = join(process.cwd(), '.eds-jira-story');
+  const folder = join(base, 'stories');
+  mkdirSync(folder, { recursive: true });
+  const ignore = join(base, '.gitignore');
+  if (!existsSync(ignore)) writeFileSync(ignore, '# local JIRA story drafts (eds-jira-story skill): never committed\n*\n');
+  return join(folder, `${block}.md`);
+}

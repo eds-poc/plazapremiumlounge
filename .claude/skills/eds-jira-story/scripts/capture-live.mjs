@@ -22,13 +22,19 @@ const dir = runDir(urls.path, o.get('out'));
 
 // 1. the page
 let htmlFile = o.get('html');
+let fetched = null;
 if (!htmlFile) {
   htmlFile = join(dir, 'live.html');
-  if (!fetchLive(urls.live, htmlFile)) {
+  fetched = fetchLive(urls.live, htmlFile);
+  if (!fetched) {
     console.error(`Could not fetch ${urls.live} (blocked or down). Try again later, or pass --html <saved page>.`);
     process.exit(1);
   }
 }
+// where live really answered: a redirect or another status means the live page isn't certain
+const finalUrl = fetched?.finalUrl || urls.live;
+const samePage = new URL(finalUrl).pathname.replace(/\/$/, '').toLowerCase() === new URL(urls.live).pathname.replace(/\/$/, '').toLowerCase();
+const liveCertain = !fetched || ((fetched.httpStatus ?? 200) === 200 && samePage);
 const html = readFileSync(htmlFile, 'utf8');
 
 // 2. its stylesheets (same site only: Bootstrap/CDN libraries say nothing about the design), and
@@ -191,9 +197,14 @@ found.forEach((s) => {
 });
 
 const result = {
-  urls, captured: new Date().toISOString(), cssFiles, title: squash(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200), sections: found,
+  urls,
+  fetch: fetched ? { httpStatus: fetched.httpStatus, finalUrl, via: fetched.status } : { from: htmlFile },
+  liveCertain,
+  captured: new Date().toISOString(),
+  cssFiles, title: squash(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200), sections: found,
 };
 writeFileSync(join(dir, 'live.json'), JSON.stringify(result, null, 2));
+if (!liveCertain) console.log(`⚠ LIVE PAGE NOT CERTAIN: ${urls.live} answered ${fetched.httpStatus} at ${finalUrl}. Ask the user for the right live URL (then --live <URL>).`);
 console.log(`Live ${urls.live} → ${join(dir, 'live.json')} (${cssFiles.length} stylesheet(s)${inlineCss ? ' + the page\'s own CSS' : ''}, ${allRules.length} rules)`);
 found.forEach((s) => {
   console.log(`  L${s.index}: <${s.tag} class="${squash(s.class, 60)}">${s.hidden ? ' (hidden)' : ''}${s.inside ? ` in ${s.inside}` : ''} — ${squash(s.headings[0] || s.text, 70)}`);

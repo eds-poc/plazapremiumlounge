@@ -6,6 +6,7 @@
 // section between their partners ("by position"). Marks the default exclusions (header, footer,
 // newsletter, hero booking widget) and anything named with --exclude.
 // Usage: node map-sections.mjs --url <page URL> [--out <dir>] [--exclude "<word>,<word>"] [--include-all]
+//   [--block <name>]   (block mode: only the sections holding that block; no default exclusions)
 // Reads <dir>/eds.json and <dir>/live.json; writes <dir>/map.json; prints the numbered list.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +20,10 @@ const dir = runDir(urls.path, o.get('out'));
 const eds = JSON.parse(readFileSync(join(dir, 'eds.json'), 'utf8'));
 const live = JSON.parse(readFileSync(join(dir, 'live.json'), 'utf8'));
 const extra = (o.get('exclude') || '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
-const includeAll = o.has('include-all');
+// --block <name>: only the sections holding that block (block mode); no default exclusions, since
+// the user named the block (it may sit in a footer or a hero)
+const onlyBlock = (o.get('block') || '').trim().toLowerCase().replace(/\s+/g, '-');
+const includeAll = o.has('include-all') || !!onlyBlock;
 
 const STOP = new Set('a an and the of to for in on at with your our you we is are be by from or more'.split(' '));
 const words = (t) => new Set(String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -148,10 +152,12 @@ const list = groups.map((g) => {
     })),
   };
 });
-writeFileSync(join(dir, 'map.json'), JSON.stringify({ urls, sections: list }, null, 2));
+const shown = onlyBlock ? list.filter((g) => g.eds.some((e) => e.blocks.some((b) => b.split(' ')[0] === onlyBlock))) : list;
+if (onlyBlock && !shown.length) console.log(`(no EDS section of this page holds the ${onlyBlock} block)`);
+writeFileSync(join(dir, 'map.json'), JSON.stringify({ urls, block: onlyBlock || undefined, sections: shown }, null, 2));
 
 console.log(`Sections of ${urls.path} (live ↔ EDS) → ${join(dir, 'map.json')}`);
-list.forEach((s) => {
+shown.forEach((s) => {
   const edsPart = s.eds.map((e) => `${e.id} ${e.blocks.join(' + ') || 'default content'}${Object.keys(e.metadata).length ? ` [${Object.entries(e.metadata).map(([k, v]) => `${k}=${v}`).join(', ')}]` : ''}`).join(' | ') || '—';
   const head = s.number ? `${String(s.number).padStart(2)}.` : ' –  ';
   console.log(`${head} ${squash(s.name, 60)} — ${s.status}${s.excluded ? ` — LEFT OUT (${s.excluded})` : ''}\n      live: ${s.live ? `${s.live.id} .${squash(s.live.class, 50)}` : '—'}\n      EDS:  ${edsPart}`);
