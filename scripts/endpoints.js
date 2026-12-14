@@ -71,8 +71,8 @@ const BOOKING_ENDPOINTS = {
   // serviceStartDate "2026-12-10", serviceStartTime "10:00", and h-captcha-response, a fresh
   // token from the site key paired with the API's hCaptcha secret)
   bookingRequest: '/api/v1/web/ppg-app/formSubmit',
-  // the Newsletter block's submit (POST, JSON: { email }); answers 202 { status: 'accepted' }, or
-  // 400 VALIDATION_ERROR without a valid email
+  // the Newsletter block's submit (POST, JSON: { email, firstName, lastName }); answers 202
+  // { status: 'accepted' }, or 400 VALIDATION_ERROR without a valid email
   newsletter: '/api/v1/web/ppg-app/subscribenewsletter',
 };
 

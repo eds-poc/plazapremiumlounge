@@ -17,13 +17,13 @@ const FIELDS = {
 };
 
 /**
- * The newsletter API's request body: the email only (the names and the consent are asked for on
- * the page, as the source's, but not sent).
+ * The newsletter API's request body: the email and the names ('' when not filled in); the consent
+ * is asked for on the page, as the source's, but not sent.
  * @param {object} values The form's values by key
- * @returns {{email: string}}
+ * @returns {{email: string, firstName: string, lastName: string}}
  */
 function payload(values) {
-  return { email: values.email };
+  return { email: values.email, firstName: values.firstName || '', lastName: values.lastName || '' };
 }
 
 /**
@@ -46,8 +46,8 @@ function arrowInEmail(form) {
  * and shown above the footer on every page. A maroon panel with the heading and copy (one-cell rows
  * before the first field) on the left and the form on the right: one authored row per field
  * (Field | Label | Placeholder | Required | Error) and the rows submit / success / error; the
- * button is an arrow in the email field. Sent to the newsletter API (subscribenewsletter), the
- * email only. A page with the metadata
+ * button is an arrow in the email field. Sent to the newsletter API (subscribenewsletter): the
+ * email and the names. A page with the metadata
  * `hide-newsletter` true (the metadata sheet's column, or the page's own) has no band.
  * @param {Element} block The Newsletter block element
  */

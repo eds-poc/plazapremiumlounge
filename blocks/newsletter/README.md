@@ -49,8 +49,10 @@ fields are built and nothing is sent.
 
 The form is sent to the booking API's `subscribenewsletter`
 (`/api/v1/web/ppg-app/subscribenewsletter`, the `newsletter` endpoint in `scripts/endpoints.js`):
-a POST of JSON with **the email only**, `{ "email": "guest@example.com" }`. The names and the
-consent are asked for on the page, as on the source, but not sent.
+a POST of JSON with the email and the names,
+`{ "email": "guest@example.com", "firstName": "Alex", "lastName": "Guest" }` (both names are
+required in the footer's table, so they're always filled in). The consent is asked for on the page,
+as on the source, but not sent.
 
 - Subscribed: `202` with `{ "status": "accepted", "event": "email_signup_lounge", … }`; the form
   gives way to the **success** message.
