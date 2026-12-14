@@ -107,34 +107,21 @@
   color: var(--s2-gray-600);
 }
 
-/* Namespace heading — a button so it's collapsible/expandable */
-.tag-namespace {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 8px 16px;
-  font-family: inherit;
+/* Region (namespace) row — the tree's top level, with its own checkbox (project change) */
+.tag-region {
+  background-color: var(--s2-gray-50);
+}
+
+.tag-region:hover {
+  background-color: var(--s2-gray-100);
+}
+
+.tag-region-name {
   font-size: 12px;
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--s2-gray-700);
-  background-color: var(--s2-gray-50);
-  border: none;
-  cursor: pointer;
-  position: sticky;
-  top: 0;
-}
-
-.tag-namespace:hover {
-  background-color: var(--s2-gray-100);
-}
-
-.tag-namespace-caret {
-  display: inline-block;
-  width: 1em;
-  text-align: center;
 }
 
 /* Tag item — indented by its depth in the tree (project change) */

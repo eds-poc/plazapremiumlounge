@@ -30,32 +30,85 @@ import { getTagValue, matchSelectedTags } from './values.js';
 import { buildTagTree, withAncestors, ancestorPathsOf } from './tree.js';
 
 /**
+ * A tag's description, in a click-to-toggle popover (Popover API + CSS anchor
+ * positioning) rather than a hover-only `title`, which never shows on touch.
+ * @param {Element} row Where the icon and popover go
+ * @param {string} id A unique id for the popover
+ * @param {string} label What the description is for (screen readers)
+ * @param {string} description
+ */
+function appendDescription(row, id, label, description) {
+  const descId = `tag-description-${id}`;
+  const anchorName = `--tag-description-anchor-${id}`;
+
+  const tagDescriptionIcon = document.createElement('button');
+  tagDescriptionIcon.type = 'button';
+  tagDescriptionIcon.className = 'tag-description-icon';
+  tagDescriptionIcon.textContent = 'ⓘ';
+  tagDescriptionIcon.setAttribute('popovertarget', descId);
+  tagDescriptionIcon.setAttribute('aria-label', `Show description for ${label}`);
+  tagDescriptionIcon.style.setProperty('anchor-name', anchorName);
+  // The rest of the row toggles the checkbox on click — this button
+  // should only open its popover.
+  tagDescriptionIcon.addEventListener('click', (e) => e.stopPropagation());
+  row.appendChild(tagDescriptionIcon);
+
+  const tagDescriptionPopover = document.createElement('div');
+  tagDescriptionPopover.id = descId;
+  tagDescriptionPopover.className = 'tag-description-popover';
+  tagDescriptionPopover.setAttribute('popover', 'auto');
+  tagDescriptionPopover.textContent = description;
+  tagDescriptionPopover.style.setProperty('position-anchor', anchorName);
+  tagDescriptionPopover.addEventListener('click', (e) => e.stopPropagation());
+  row.appendChild(tagDescriptionPopover);
+}
+
+/**
+ * The region's own tag: the tag directly under a namespace that has the
+ * namespace's name, e.g. `americas` in namespace `americas` (its `Value`
+ * inserts the whole region). Shown as the region row's checkbox, not as a
+ * child of the region.
+ * @param {Object[]} tags
+ * @param {string} namespace
+ * @returns {Object|undefined}
+ */
+function regionTagOf(tags, namespace) {
+  return tags.find((tag) => tag.namespace === namespace && !tag.category
+    && tag.tag === namespace);
+}
+
+/**
  * Project change: renders the (already-filtered) tag list as a collapsible
- * tree under a collapsible heading per namespace, preserving sheet order.
- * A tag with child tags gets a caret that expands/collapses them; the tag
- * itself stays selectable. Tags start collapsed (only each namespace's top
- * level shows) unless they're in `expandedNodes`; while `isSearching`, every
- * namespace and tag is expanded so matches show in place, and the author's
- * own expand/collapse state comes back once the search is cleared.
+ * tree, one level per row: Region (namespace) > Country > City > Airport >
+ * Property, preserving sheet order. Every row with child tags gets a caret
+ * that expands/collapses them; every row stays selectable. The region row's
+ * checkbox is the region's own tag (see regionTagOf), so it isn't repeated
+ * among the region's children. Regions and tags start collapsed unless
+ * they're in `expandedNamespaces` / `expandedNodes`; while `isSearching`,
+ * everything is expanded so matches show in place, and the author's own
+ * expand/collapse state comes back once the search is cleared.
  * @param {Element} resultsContainer
  * @param {Object[]} tags Tags to render, each carrying its own `index`
  *   into the full tag list (used as the `selectedTags` key)
+ * @param {Map<string, {description: string, tag: Object|undefined}>} regions
+ *   Each namespace's description and own tag, from the full tag list
  * @param {Set<number>} selectedTags
- * @param {Set<string>} collapsedNamespaces Namespaces the author collapsed
+ * @param {Set<string>} expandedNamespaces Namespaces the author expanded
  * @param {Set<string>} expandedNodes Paths of tags the author expanded
  * @param {boolean} isSearching
  * @param {Function} onToggleTag Called with a tag's `index` and the
  *   checkbox's new checked state when it's toggled
  * @param {Function} onToggleNamespace Called with a namespace name when
- *   its heading is clicked
+ *   its caret is clicked
  * @param {Function} onToggleNode Called with a tag's path when its caret
  *   is clicked
  */
 function renderTagList(
   resultsContainer,
   tags,
+  regions,
   selectedTags,
-  collapsedNamespaces,
+  expandedNamespaces,
   expandedNodes,
   isSearching,
   onToggleTag,
@@ -124,34 +177,7 @@ function renderTagList(
       tagValueRow.appendChild(count);
     }
 
-    if (tag.description) {
-      // Descriptions open in a click-to-toggle popover (Popover API + CSS
-      // anchor positioning) rather than a hover-only `title`, which never
-      // shows on touch.
-      const descId = `tag-description-${tag.index}`;
-      const anchorName = `--tag-description-anchor-${tag.index}`;
-
-      const tagDescriptionIcon = document.createElement('button');
-      tagDescriptionIcon.type = 'button';
-      tagDescriptionIcon.className = 'tag-description-icon';
-      tagDescriptionIcon.textContent = 'ⓘ';
-      tagDescriptionIcon.setAttribute('popovertarget', descId);
-      tagDescriptionIcon.setAttribute('aria-label', `Show description for ${tag.tag}`);
-      tagDescriptionIcon.style.setProperty('anchor-name', anchorName);
-      // The rest of the row toggles the checkbox on click — this button
-      // should only open its popover.
-      tagDescriptionIcon.addEventListener('click', (e) => e.stopPropagation());
-      tagValueRow.appendChild(tagDescriptionIcon);
-
-      const tagDescriptionPopover = document.createElement('div');
-      tagDescriptionPopover.id = descId;
-      tagDescriptionPopover.className = 'tag-description-popover';
-      tagDescriptionPopover.setAttribute('popover', 'auto');
-      tagDescriptionPopover.textContent = tag.description;
-      tagDescriptionPopover.style.setProperty('position-anchor', anchorName);
-      tagDescriptionPopover.addEventListener('click', (e) => e.stopPropagation());
-      tagValueRow.appendChild(tagDescriptionPopover);
-    }
+    if (tag.description) appendDescription(tagValueRow, tag.index, tag.tag, tag.description);
 
     tagInfo.addEventListener('click', () => {
       checkbox.checked = !checkbox.checked;
@@ -165,31 +191,95 @@ function renderTagList(
     if (nodeExpanded) children.forEach((child) => renderTag(child, depth + 1));
   };
 
-  namespaces.forEach((rootTags, namespace) => {
-    const expanded = isSearching || !collapsedNamespaces.has(namespace);
+  /** The region (namespace) row: caret, the region tag's checkbox, name, count, description. */
+  const renderRegion = (namespace, children) => {
+    const expanded = isSearching || expandedNamespaces.has(namespace);
+    const region = regions.get(namespace) || {};
+    const own = region.tag;
 
-    if (namespace) {
-      const heading = document.createElement('button');
-      heading.type = 'button';
-      heading.className = 'tag-namespace';
-      heading.setAttribute('aria-expanded', String(expanded));
+    const regionItem = document.createElement('div');
+    regionItem.className = 'tag-item tag-region';
+    regionItem.style.setProperty('--tag-depth', 0);
 
-      const caret = document.createElement('span');
-      caret.className = 'tag-namespace-caret';
-      caret.textContent = expanded ? '▾' : '▸';
-      heading.appendChild(caret);
-
-      const label = document.createElement('span');
-      label.textContent = namespace;
-      heading.appendChild(label);
-
-      heading.addEventListener('click', () => onToggleNamespace(namespace));
-      resultsContainer.appendChild(heading);
+    if (children.length) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'tag-node-toggle';
+      toggle.textContent = expanded ? '▾' : '▸';
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.setAttribute('aria-label', `${expanded ? 'Collapse' : 'Expand'} ${namespace}`);
+      toggle.disabled = isSearching;
+      toggle.addEventListener('click', () => onToggleNamespace(namespace));
+      regionItem.appendChild(toggle);
+    } else {
+      const spacer = document.createElement('span');
+      spacer.className = 'tag-node-spacer';
+      regionItem.appendChild(spacer);
     }
 
-    if (!expanded) return;
+    // a region without its own tag has nothing to insert: no checkbox
+    let checkbox = null;
+    if (own) {
+      checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'tag-checkbox';
+      checkbox.checked = selectedTags.has(own.index);
+      checkbox.setAttribute('aria-label', `Select ${namespace}`);
+      checkbox.addEventListener('change', (e) => onToggleTag(own.index, e.target.checked));
+      regionItem.appendChild(checkbox);
+    } else {
+      const spacer = document.createElement('span');
+      spacer.className = 'tag-node-spacer';
+      regionItem.appendChild(spacer);
+    }
 
-    rootTags.forEach((tag) => renderTag(tag, 0));
+    const info = document.createElement('div');
+    info.className = 'tag-info';
+    const row = document.createElement('div');
+    row.className = 'tag-value-row';
+    info.appendChild(row);
+
+    const name = document.createElement('span');
+    name.className = 'tag-value tag-region-name';
+    name.textContent = namespace;
+    row.appendChild(name);
+
+    if (children.length) {
+      const count = document.createElement('span');
+      count.className = 'tag-category-badge';
+      count.textContent = String(children.length);
+      count.title = `${children.length} tag${children.length === 1 ? '' : 's'} inside`;
+      row.appendChild(count);
+    }
+
+    const description = region.description || own?.description;
+    if (description) appendDescription(row, `region-${namespace}`, namespace, description);
+
+    // clicking the name ticks the region (as any row); without a checkbox it opens the region
+    info.addEventListener('click', () => {
+      if (!checkbox) {
+        onToggleNamespace(namespace);
+        return;
+      }
+      checkbox.checked = !checkbox.checked;
+      checkbox.dispatchEvent(new Event('change'));
+    });
+
+    regionItem.appendChild(info);
+    resultsContainer.appendChild(regionItem);
+    return expanded;
+  };
+
+  namespaces.forEach((rootTags, namespace) => {
+    // tags outside any namespace: top level, as before
+    if (!namespace) {
+      rootTags.forEach((tag) => renderTag(tag, 0));
+      return;
+    }
+    const own = regions.get(namespace)?.tag;
+    const children = rootTags.filter((tag) => tag.path !== own?.path);
+    if (!renderRegion(namespace, children)) return;
+    children.forEach((tag) => renderTag(tag, 1));
   });
 }
 
@@ -224,8 +314,13 @@ function displayTaxonomy(taxonomyData, actions) {
     return;
   }
 
-  const flatTags = flattenTaxonomyTags(parseTaxonomyTree(taxonomyData.data));
+  const tree = parseTaxonomyTree(taxonomyData.data);
+  const flatTags = flattenTaxonomyTags(tree);
   const tags = flatTags.map((tag, index) => ({ ...tag, index }));
+  // each region (namespace): its description and its own tag, for the region rows
+  const regions = new Map(tree.namespaces.map((ns) => [
+    ns.name, { description: ns.description, tag: regionTagOf(tags, ns.name) },
+  ]));
 
   const searchContainer = document.createElement('div');
   searchContainer.className = 'search-container';
@@ -260,7 +355,8 @@ function displayTaxonomy(taxonomyData, actions) {
   container.appendChild(selectedTagsSummary);
 
   const selectedTags = new Set();
-  const collapsedNamespaces = new Set();
+  // Project change: regions start collapsed, as every other level; names here are open.
+  const expandedNamespaces = new Set();
   // Project change: tags with children start collapsed; paths here are open.
   const expandedNodes = new Set();
   let lastVisibleTags = tags;
@@ -274,7 +370,7 @@ function displayTaxonomy(taxonomyData, actions) {
   const resetBtn = document.createElement('sl-button');
   resetBtn.type = 'button';
   resetBtn.textContent = 'Reset';
-  resetBtn.title = 'Clear selected tags, search, and collapsed namespaces';
+  resetBtn.title = 'Clear selected tags and search, and collapse every region';
   resetBtn.className = 'primary outline';
 
   const sendSelectedBtn = document.createElement('sl-button');
@@ -331,8 +427,9 @@ function displayTaxonomy(taxonomyData, actions) {
     renderTagList(
       resultsContainer,
       visibleTags,
+      regions,
       selectedTags,
-      collapsedNamespaces,
+      expandedNamespaces,
       expandedNodes,
       isSearching,
       (index, checked) => {
@@ -345,10 +442,10 @@ function displayTaxonomy(taxonomyData, actions) {
         updateSelectedSummary();
       },
       (namespace) => {
-        if (collapsedNamespaces.has(namespace)) {
-          collapsedNamespaces.delete(namespace);
+        if (expandedNamespaces.has(namespace)) {
+          expandedNamespaces.delete(namespace);
         } else {
-          collapsedNamespaces.add(namespace);
+          expandedNamespaces.add(namespace);
         }
         render(lastVisibleTags);
       },
@@ -392,6 +489,7 @@ function displayTaxonomy(taxonomyData, actions) {
       matchedIndexes.forEach((index) => {
         selectedTags.add(index);
         // Open the tree down to each ticked tag so it's visible.
+        expandedNamespaces.add(tags[index].namespace);
         ancestorPathsOf(tags[index]).forEach((path) => expandedNodes.add(path));
       });
       render(lastVisibleTags);
@@ -430,7 +528,7 @@ function displayTaxonomy(taxonomyData, actions) {
 
   resetBtn.addEventListener('click', () => {
     selectedTags.clear();
-    collapsedNamespaces.clear();
+    expandedNamespaces.clear();
     expandedNodes.clear();
     searchInput.value = '';
     searchClearBtn.hidden = true;

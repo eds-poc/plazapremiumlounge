@@ -14,19 +14,25 @@ It lives in `/plugins/tags/` because `tools/` is listed in `.hlxignore` and is n
 - **Read Selection** matches whole comma-separated tags (value or path) instead of
   substrings, so a short value is not ticked because it appears inside a longer path.
   It also accepts the HTML selection the new editor returns.
-- **Collapsible tree:** tags are shown nested under their parent tag (e.g.
-  `hong-kong` > `hong-kong` > `hong-kong-international-airport` > lounges), each
-  level with its own expand/collapse caret and a count of the tags inside. The list
-  opens collapsed to each namespace's top level; searching shows the matches in
-  place with their parents, Read Selection opens the tree down to each ticked tag,
-  and Reset collapses it again. Parent tags stay selectable. See `tree.js`.
+- **Collapsible tree:** one level per row, Region > Country > City > Airport >
+  Property (e.g. `americas` > `argentina` > `buenos-aires` >
+  `ministro-pistarini-international-airport` > `star-alliance-lounge-buenos-aires`),
+  each level with its own expand/collapse caret and a count of the tags inside. The
+  list opens collapsed to the regions; searching shows the matches in place with their
+  parents, Read Selection opens the tree down to each ticked tag, and Reset collapses
+  it again. Every row stays selectable. See `tree.js`.
+- **Region rows:** each namespace is the tree's top row, with a checkbox. The checkbox
+  is the region's own tag (the tag under the namespace with the namespace's name, e.g.
+  `americas` with Value `americas`), so ticking the region inserts its Value, and that
+  tag isn't repeated among the region's children. A namespace without its own tag has
+  no checkbox (clicking its name opens it).
 - `flattenTaxonomyTags` in `taxonomy.js` keeps each row's extra columns (`extra`).
 
 ## Sync tags app
 
 `sync.html` is a small DA app that rebuilds `taxonomy.json` from the pages in a folder
-(default `/en-uk/finds`). Each page's location becomes a tag, e.g.
-`/en-uk/finds/china-regions/hong-kong/hong-kong` → `china-regions:hong-kong/hong-kong`
+(registered with `/en-uk/find`). Each page's location becomes a tag, e.g.
+`/en-uk/find/china-regions/hong-kong/hong-kong` → `china-regions:hong-kong/hong-kong`
 (the first folder is the namespace), with the page's Metadata **Title** as its
 description. An author clicks **Check for changes**, reviews the list, then **Save
 changes** (optionally publishing the tag list).
@@ -47,7 +53,7 @@ Registered in the DA site config (**CONFIG > apps**):
 
 | title | description | image | path |
 | ----- | ----------- | ----- | ---- |
-| Sync tags | Add tags for new /finds/ pages to the tag list | `https://main--plazapremiumlounge--eds-poc.aem.live/plugins/tags/classification.svg` | `/app/eds-poc/plazapremiumlounge/plugins/tags/sync?root=/en-uk/finds` |
+| Sync tags | Add tags for new /find/ pages to the tag list | `https://main--plazapremiumlounge--eds-poc.aem.live/plugins/tags/classification.svg` | `/app/eds-poc/plazapremiumlounge/plugins/tags/sync?root=/en-uk/find` |
 
 ## Registration
 
