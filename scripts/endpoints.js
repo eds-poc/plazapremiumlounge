@@ -20,6 +20,12 @@ const BOOKING_ENDPOINTS = {
   // creates a cart with the products and answers its cartId; GET ?cartId=&locale= reads it;
   // DELETE ?cartId= deletes (empties) it
   cart: '/api/v1/web/ppg-app/cart',
+  // the login modal's submit (POST, JSON: username, password, rememberMe): the JWT in the answer's
+  // Authorization header; the body is { memberStatusCode, membershipID } (as main)
+  login: '/api/v1/web/ppg-app/Login',
+  // an inactive member's verification email sent again (POST, JSON: mbrEmailId; Authorization:
+  // Bearer <jwt>; scripts/member-status.js; as main)
+  resendActivationLink: '/api/v1/web/ppg-app/ResendActivationLink',
   // properties for lists of regions, countries, airports and property codes (POST, JSON body;
   // languageCode in the address): every property of the regions asked for
   filteredProperties: '/api/v1/web/ppg-app/getFilteredProperties',
@@ -81,8 +87,6 @@ const ENDPOINTS = {
   // until its API exists; its areas come from groupBookingAreas with form: 'bookingRequest'
   bookingRequest: '/api/v1/web/app_demo/BookingRequest',
   groupBookingAreas: '/api/v1/web/app_demo/GetGroupBookingAreas',
-  // the login modal's submit (POST, JSON: username, password); answers with a JWT
-  login: '/api/v1/web/app_demo/Login',
   // the forgot password modal's submit (POST, JSON: lastName, email)
   forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),

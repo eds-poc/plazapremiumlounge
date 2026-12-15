@@ -2,13 +2,17 @@
  * Account forms: the Form blocks whose button row has an `action:`, sent as JSON to their API on
  * submit (blocks/form/form.js loads this script on the first send). The button is busy until the
  * answer is in; a refusal's message shows under the button.
- * - `action: login`: `{ username, password }` to the Login API. A success answers `{ jwt, … }`: a
- *   `jwt` that is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
+ * - `action: login`: `{ username, password, rememberMe }` to the Login API. A success answers the
+ *   token in its `Authorization: Bearer <jwt>` response header (read from response.headers;
+ *   else the body's `jwt`), and the member's `memberStatusCode`: other than 1028, the membership
+ *   is inactive and the System Alert shows (scripts/member-status.js). Otherwise a `jwt` that
+ *   is well formed and not expired (scripts/auth.js) logs the visitor in: the token is
  *   stored, the member's details for analytics are kept (scripts/member.js), the data layers get
  *   the login (Adobe's "login success", GA4's `login`: trackLogin), and the page
  *   reloads, its header then logged in (or the visitor goes to the page in the
- *   address's `redirectUrl`, the members' page they came from). A refusal answers `{ errorCode,
- *   message }` or `{ error }`.
+ *   address's `redirectUrl`, the members' page they came from). A refusal answers `{ error: {
+ *   code, message, details: { downstreamCode, downstreamMessage } } }` (the ppg-app Login; the
+ *   older `{ errorCode, message }` and `{ error }` are read too: refusalOf).
  * - `action: forgot-password`: `{ lastName, email }` to the ForgotPassword API. A refusal answers
  *   `{ resetCode: 'E…', resetMsg }` (with HTTP 200) or `{ error, fields }`; otherwise the email is
  *   sent: the fields give way to the success message (the row's `success:`, else the default).
@@ -19,6 +23,7 @@ import { isTokenValid, redirectTarget, setToken } from './auth.js';
 import { pushEvent } from './adobe-datalayer.js';
 import { pushGtagEvent, trackAllError } from './gtag-datalayer.js';
 import { storeMember } from './member.js';
+import { isInactiveMember, showInactiveMember } from './member-status.js';
 
 /**
  * GA4's `login` (window.dataLayer, scripts/gtag-datalayer.js) after a successful login: how (by
@@ -77,6 +82,46 @@ function send(form, endpoint, body, done) {
 }
 
 /**
+ * A refusal's message and code, in either of the services' answers: `{ errorCode, message }` or
+ * `{ error: 'text' }` (app_demo), or `{ error: { code, message, details: { downstreamCode,
+ * downstreamMessage } } }` (ppg-app, e.g. Login: the member service's own message and code first).
+ * @param {*} data The answer
+ * @returns {{message: string, code: string}}
+ */
+function refusalOf(data) {
+  const { error } = data || {};
+  if (error && typeof error === 'object') {
+    return {
+      message: String(error.details?.downstreamMessage || error.message || ''),
+      code: String(error.details?.downstreamCode || error.code || ''),
+    };
+  }
+  return {
+    message: String(data?.message || (typeof error === 'string' ? error : '') || ''),
+    code: String(data?.errorCode || ''),
+  };
+}
+
+/**
+ * A login answer's token: its `Authorization` header (response.headers, `Bearer ` optional), else
+ * the body's `jwt`, for when the browser can't read the header (it must be
+ * listed in Access-Control-Expose-Headers). A successful answer with neither says so in the
+ * console.
+ * @param {Response} res
+ * @param {*} data The answer's body
+ * @returns {string}
+ */
+function loginTokenOf(res, data) {
+  const header = (res.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const token = header || (typeof data?.jwt === 'string' ? data.jwt.trim() : '');
+  if (res.ok && !token) {
+    // eslint-disable-next-line no-console
+    console.warn('Login: no token in the answer (neither a readable Authorization header nor jwt)');
+  }
+  return token;
+}
+
+/**
  * The value of the form's field of a type (by type, so whatever its label in each language).
  * @param {HTMLFormElement} form
  * @param {string} type
@@ -87,19 +132,31 @@ function valueOf(form, type) {
 }
 
 /**
- * Login: the email as `username` and the password; logged in by a valid `jwt` (the page reloads,
- * so the header shows the account badge).
+ * Login: the email as `username`, the password and `rememberMe` (the Remember me checkbox, true or
+ * false); logged in by a valid JWT, from the answer's
+ * Authorization header (the page reloads, so the header shows the account badge).
  * @param {HTMLFormElement} form
  * @returns {Promise<void>}
  */
 function login(form) {
   const password = form.querySelector('input[type="password"]');
   if (!password) return Promise.resolve();
-  return send(form, 'login', { username: valueOf(form, 'email'), password: password.value }, ({ res, data }, show) => {
-    const token = typeof data?.jwt === 'string' ? data.jwt : '';
+  // Remember me (the form's one checkbox, whatever its label's language): rememberMe true / false
+  const rememberMe = !!form.querySelector('input[type="checkbox"]')?.checked;
+  const body = { username: valueOf(form, 'email'), password: password.value, rememberMe };
+  return send(form, 'login', body, ({ res, data }, show) => {
+    const token = loginTokenOf(res, data);
     if (res.ok && token && isTokenValid(token)) {
       setToken(token);
       password.value = '';
+      // an inactive membership (a memberStatusCode other than 1028): the System Alert instead of
+      // the logged-in page (Continue logs out again; scripts/member-status.js)
+      if (isInactiveMember(data)) {
+        showInactiveMember({
+          token, email: valueOf(form, 'email'), trigger: form.querySelector('button[type="submit"]'),
+        });
+        return Promise.resolve();
+      }
       // the member's details for analytics, kept before the page moves on (the button stays
       // busy meanwhile; at most a few seconds, then the page moves on without them)
       return storeMember(token).then((member) => {
@@ -117,7 +174,8 @@ function login(form) {
       });
     }
     // a refusal (its message), or an answer whose token is missing, broken or expired
-    show((!token && (data?.message || data?.error)) || translate('loginError'), false, data?.errorCode);
+    const refusal = refusalOf(data);
+    show((!token && refusal.message) || translate('loginError'), false, refusal.code);
     return Promise.resolve();
   });
 }
