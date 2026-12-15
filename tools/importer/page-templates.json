@@ -202,6 +202,55 @@
           ]
         }
       ]
+    },
+    {
+      "name": "offer-text",
+      "urls": [
+        "https://www.plazapremiumlounge.com/en-uk/Offers/BDOTravelSale2025"
+      ],
+      "description": "Offer page whose body is plain authored text (.fr-view without its own CSS/JS): the page banner, the title, then the offer text as default content in one inset section",
+      "blocks": [
+        {
+          "name": "image",
+          "instances": [
+            ".contentWrapper .pageBanner .pagebannerImg"
+          ]
+        },
+        {
+          "name": "title",
+          "instances": [
+            ".contentWrapper section.offer .title-wrapper"
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "id": "section-banner",
+          "name": "Page banner",
+          "selector": [
+            ".contentWrapper .pageBanner"
+          ],
+          "style": null,
+          "blocks": [
+            "image"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "section-1",
+          "name": "Page title and offer text",
+          "selector": [
+            ".contentWrapper section.offer"
+          ],
+          "style": "inset",
+          "blocks": [
+            "title"
+          ],
+          "defaultContent": [
+            ".fr-view"
+          ]
+        }
+      ]
     }
   ]
 }
