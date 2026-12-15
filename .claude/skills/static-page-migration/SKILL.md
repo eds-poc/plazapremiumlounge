@@ -120,10 +120,15 @@ Run files go in `migration-work/static-migration/`.
        { "live": 0, "name": "…", "status": "Supported|Partially Supported|Unsupported",
          "blocks": ["Title (center)", "Columns (media-image, slider)"],
          "sectionMetadata": { "background": "grey" }, "defaultContent": "heading + paragraph",
-         "notes": "…", "missing": "only for Partially/Unsupported: what's missing" } ] }
+         "edsSection": 1, "notes": "…", "missing": "only for Partially/Unsupported: what's missing" } ] }
      ```
    - For each live section: the blocks and options that reproduce it (catalog entries), the
      section metadata, the default content, and what's left out or differs.
+   - **Content between the sections** (e.g. an offer page's general terms in a `.container-fluid`
+     after `section.offer`) is listed as a section too. Map it like the others.
+   - `edsSection`: when several live sections build one EDS section (e.g. the offer text and the
+     general terms, together in one inset section), give them the same number. verify-pages checks
+     the blocks per EDS section.
    - The page status follows its sections.
 
    Then **stop**. Show the mapping and the unsupported list, and wait for approval.

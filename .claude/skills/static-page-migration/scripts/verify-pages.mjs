@@ -14,7 +14,9 @@
 //  - the URL: the page's path is the sheet row's EDS Page URL.
 // Usage: node verify-pages.mjs --urls <file> | --url <URL> … [--widths 375,1440] [--host <local>]
 // Writes migration-work/static-migration/verify.json; prints ok / FAIL / WARN lines.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync, readFileSync, readdirSync, writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import {
   LIVE, LOCAL, SHEET, THIRD, UA, WORK, authoredBlocks, blockClass, childDivs, chromium, edsPathOf, ensureDir, opts,
@@ -54,8 +56,11 @@ for (const url of urls) {
   const key = await snapshotKey(url);
   const analysisFile = join(WORK, 'pages', `${key.replace(/[^a-z0-9._-]+/gi, '_')}.json`);
   const live = existsSync(analysisFile) ? JSON.parse(readFileSync(analysisFile, 'utf8')) : null;
-  const mappingFile = live && join(WORK, live.template, 'mapping.json');
-  const mapping = mappingFile && existsSync(mappingFile) ? JSON.parse(readFileSync(mappingFile, 'utf8')) : null;
+  // the approved mapping that lists this page (template ids change as the analysis improves)
+  const mapping = readdirSync(WORK, { withFileTypes: true }).filter((d) => d.isDirectory())
+    .map((d) => join(WORK, d.name, 'mapping.json')).filter((f) => existsSync(f))
+    .map((f) => JSON.parse(readFileSync(f, 'utf8')))
+    .find((m) => (m.pages || []).includes(url)) || null;
   const row = sheet.find((r) => r['Live Page URL'] === url);
   const localUrl = `${host}/content${path.endsWith('/') ? `${path}index` : path}`;
   console.log(`\n${url}\n  → ${localUrl}`);
@@ -131,7 +136,14 @@ for (const url of urls) {
       const blocks = authoredBlocks(plain);
       if (mapping?.sections) {
         // (the mapping's sections in page order; unsupported ones aren't on the page)
-        const expected = mapping.sections.filter((s) => s.status !== 'Unsupported').map((s) => (s.blocks || []).map(blockClass));
+        // (live sections that share an EDS section, `edsSection`, are one section on EDS)
+        const groups = [];
+        mapping.sections.filter((s) => s.status !== 'Unsupported').forEach((s, i) => {
+          const at = s.edsSection ?? i;
+          const g = groups.find((x) => x.at === at) || groups[groups.push({ at, blocks: [] }) - 1];
+          g.blocks.push(...(s.blocks || []).map(blockClass));
+        });
+        const expected = groups.sort((a, b) => a.at - b.at).map((g) => g.blocks);
         const same = JSON.stringify(expected) === JSON.stringify(blocks);
         check(same ? 'ok' : 'FAIL', 'blocks per section as the approved mapping', same ? '' : `expected ${JSON.stringify(expected)}, got ${JSON.stringify(blocks)}`);
       } else check('WARN', 'no approved mapping.json to compare the blocks with', JSON.stringify(blocks));

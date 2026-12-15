@@ -56,12 +56,22 @@ function analyse(source) {
     return kids.length >= 2 ? kids : [s];
   });
   if (!sections.length) sections = [...main.children].filter((n) => sq(n.textContent).length > 20 || n.querySelector('img'));
+  else {
+    // content between the sections (e.g. an offer page's terms in a .container-fluid after
+    // section.offer) is page content too: each such element with text or an image, in page order
+    const between = [...main.querySelectorAll('div, article, aside')].filter((n) => !n.closest('section, header, footer, nav')
+      && !SKIP.test(n.className) && !n.hasAttribute('hidden') && !/\bd-none\b/.test(n.className)
+      && (n.matches('.fr-view') || (!n.parentElement.closest('div:not(.contentWrapper):not(main)') && sq(n.textContent).length > 20))
+      && !n.parentElement.closest('.fr-view'));
+    sections = [...sections, ...between.filter((n) => !between.some((o) => o !== n && o.contains(n)))]
+      .sort((x, y) => (x.compareDocumentPosition(y) & 4 ? -1 : 1));
+  }
   const PLAIN_OK = /^(P|H[1-6]|UL|OL|LI|A|STRONG|B|EM|I|U|BR|IMG|TABLE|THEAD|TBODY|TR|TD|TH|SUP|SUB|HR|BLOCKQUOTE|SPAN)$/;
   return {
     lang: (doc.documentElement.getAttribute('lang') || '').toLowerCase(),
     meta,
     sections: sections.map((s, index) => {
-      const frs = [...s.querySelectorAll('.fr-view')].map((fr) => {
+      const frs = [...(s.matches('.fr-view') ? [s] : []), ...s.querySelectorAll('.fr-view')].map((fr) => {
         const tags = [...fr.querySelectorAll('*')].map((n) => n.tagName);
         const own = !!fr.querySelector('style, script, template[data-inert-script], link[rel="stylesheet"], iframe, form')
           || tags.some((t) => !PLAIN_OK.test(t) && t !== 'DIV')
@@ -81,7 +91,20 @@ function analyse(source) {
           .filter((n) => visible(n) && !n.querySelector('p,td,h1,h2,h3,h4,h5,h6'))
           // (a list item's own text, without its sub-list: each sub-item is its own chunk)
           .map((n) => { const c = n.cloneNode(true); c.querySelectorAll('ul, ol').forEach((l) => l.remove()); return sq(c.textContent, 400); })
-          .filter((t) => t.length >= 2)],
+          .filter((t) => t.length >= 2),
+          // text written straight into a container with line breaks (e.g. a plain .fr-view):
+          // each line between <br>s / block elements is a chunk too
+          ...[s, ...s.querySelectorAll('div, section, article, td')].filter((el) => visible(el)
+            && [...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.replace(/\u00a0/g, ' ').trim()))
+            .flatMap((el) => {
+              const lines = [];
+              let cur = '';
+              [...el.childNodes].forEach((c) => {
+                if (c.nodeType === 1 && (c.tagName === 'BR' || /^(P|DIV|UL|OL|LI|H[1-6]|TABLE|SECTION)$/.test(c.tagName))) { lines.push(cur); cur = ''; } else cur += c.textContent;
+              });
+              lines.push(cur);
+              return lines.map((l) => sq(l, 400)).filter((l) => l.replace(/\u00a0/g, ' ').trim().length >= 2);
+            })],
         paragraphs: [...s.querySelectorAll('p')].filter(visible).length,
         lists: [...s.querySelectorAll('ul, ol')].filter((l) => visible(l) && !l.closest('nav')).map((l) => l.children.length),
         tables: [...s.querySelectorAll('table')].map((t) => `${t.rows.length}×${t.rows[0]?.cells.length || 0}`),
