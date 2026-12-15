@@ -167,7 +167,10 @@ export default function decorate(block) {
     const items = Array.isArray(order.orderItems) ? order.orderItems : [];
     const visit = groupItems(items)[0] || { main: items[0] || {}, addOns: [] };
     const { main: item, addOns: booked } = visit;
-    const currency = orderCurrency(order);
+    // the booking's currency (its prices', else its payment's; else the order's own fields): the
+    // services and add-ons ask in it (GetServices refuses a request without one)
+    const currency = orderCurrency(order) || String(order.currencyCode || order.currency
+      || item.currencyCode || '');
     const zone = loungeZone(order);
     const leadMinutes = (Number(item.propertyLeadTime) || 1) * 60;
     const start = String(item.startDate || '').match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/);
@@ -781,12 +784,24 @@ export default function decorate(block) {
       pending = new AbortController();
       const { signal } = pending;
       const startDateTime = startOf();
+      // the lounge: its property, and its airport or its location (the API takes either; the
+      // booking may give only the location, in its catalogue code)
       const where = {
-        propertyCode: item.propertyCode, iataCode: item.iataCode, currencyCode: currency,
+        propertyCode: String(item.propertyCode || ''),
+        ...(item.iataCode ? { iataCode: String(item.iataCode) } : {}),
+        ...(locationCode ? { locationCode } : {}),
+        currencyCode: currency,
       };
       const atBooking = state.day === original.day && state.time === original.time;
 
       postJson('propertyServices', { startDateTime, ...where }, signal).then((json) => {
+        // a refusal comes as a 200 with an errorCode (or an error): said in the console, the
+        // list kept (as the source's, which keeps its list)
+        if (json?.errorCode || json?.error) {
+          const why = json.message || json.error?.details?.downstreamMessage
+            || json.error?.message || json.error;
+          throw new Error(`GetServices ${json.errorCode || json.error?.code || ''}: ${why}`);
+        }
         const list = Array.isArray(json?.items) ? json.items : [];
         const match = list.find((x) => x.serviceCode && x.serviceCode === item.serviceCode)
           || list.find((x) => String(x.serviceType).toUpperCase() === 'LOUNGE');
@@ -805,7 +820,11 @@ export default function decorate(block) {
         refresh();
         // the service moved to another product: its add-ons
         if (state.service !== before) loadAddOns();
-      }).catch(() => { /* the list as it is */ });
+      }).catch((error) => {
+        // the list as it is
+        // eslint-disable-next-line no-console
+        if (!signal.aborted) console.warn('edit-booking: the services could not be loaded', error);
+      });
 
       loadAddOns();
     };

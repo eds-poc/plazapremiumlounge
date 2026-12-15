@@ -97,20 +97,25 @@ const services = (booked) => ({
  * fulfilment (or a promise of one); by default the visit's fixture.
  */
 async function open({
-  width, booking, answer, addons,
+  width, booking, answer, addons, servicesAnswer,
 }) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, userAgent: UA });
   page.setDefaultTimeout(15000);
   page.errors = [];
   page.addonRequests = [];
+  page.serviceRequests = [];
+  page.warnings = [];
+  page.on('console', (m) => { if (m.type() === 'warning') page.warnings.push(m.text()); });
   page.other = [];
   page.on('pageerror', (e) => page.errors.push(`pageerror ${e.message}`));
   await page.route(THIRD, (r) => r.abort());
   await page.route(/GetOrderDetail/, (r) => (r.request().method() === 'OPTIONS'
     ? r.fulfill({ status: 204, headers: cors }) : r.fulfill(json(booking))));
-  await page.route(/GetServices/, (r) => (r.request().method() === 'OPTIONS'
-    ? r.fulfill({ status: 204, headers: cors })
-    : r.fulfill(json(services(booking.orderItems[0].productCode)))));
+  await page.route(/GetServices/, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    page.serviceRequests.push({ url: r.request().url(), body: JSON.parse(r.request().postData()) });
+    return r.fulfill(json(servicesAnswer || services(booking.orderItems[0].productCode)));
+  });
   await page.route(/ppg-app\/add-ons-list/, async (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     const body = JSON.parse(r.request().postData());
@@ -228,6 +233,10 @@ for (const width of widths) {
     productCode: 'PRD3874', locationCode: 'LCTN517', propertyCode: 'PRPRTY813', currencyCode: 'HKD', serviceCode: 'SRVC1619', iataCode: 'HKG', startDateTime: `${DAY} 14:00:00`, guests: { adult: 2, child: 1 },
   }), JSON.stringify(first));
   check(`${width} no call to the old GetAddOns placeholder or the sample file`, !page.other.length, page.other.join(' '));
+  const svc = page.serviceRequests[0];
+  check(`${width} GetServices (ppg-app): the start, lounge, airport, location (from the catalogue code) and currency`, /ppg-app\/GetServices/.test(svc?.url) && JSON.stringify(svc.body) === JSON.stringify({
+    startDateTime: `${DAY} 14:00:00`, propertyCode: 'PRPRTY813', iataCode: 'HKG', locationCode: 'LCTN517', currencyCode: 'HKD',
+  }), JSON.stringify(svc));
   let s = await section(page);
   check(`${width} the list: the booked XO Sauce (Edit) and Luggage Wrapping on sale (Add)`, !s.hidden && s.rows.some((r) => /XO Sauce.*\|Edit$/.test(r)) && s.rows.some((r) => /Luggage Wrapping.*\|Add$/.test(r)) && s.rows.length === 2, JSON.stringify(s));
 
@@ -321,6 +330,22 @@ for (const width of widths) {
   s = await section(down);
   check(`${width} the add-ons API failing: the booked XO Sauce only`, JSON.stringify(rowNames(s)) === JSON.stringify(['Plaza Premium Lounge XO Sauce (100g)']) && !s.note, JSON.stringify(s));
   await down.close();
+
+  // 2b. a booking without its airport code: GetServices asked with the location only (the API
+  // takes either); a refusal (200 with an errorCode) keeps the booked service and is logged
+  const noIata = gate35();
+  noIata.orderItems.forEach((i) => { delete i.iataCode; });
+  const refused = await open({
+    width,
+    booking: noIata,
+    answer: GATE35,
+    servicesAnswer: { errorCode: 'DCPE094', message: 'Either LocationCode or IATACode is mandatory' },
+  });
+  const asked = refused.serviceRequests[0]?.body || {};
+  const serviceOptions = await refused.evaluate(() => [...document.querySelector('.edit-booking-form select:not(.edit-booking-time select)')?.options || []].map((o) => o.textContent));
+  check(`${width} no airport code: GetServices asked with the location (LCTN517), no iataCode`, asked.locationCode === 'LCTN517' && !('iataCode' in asked), JSON.stringify(asked));
+  check(`${width} GetServices refusing (200 DCPE094): the booked service kept, a console warning, no page error`, serviceOptions.join() === 'Lounge Use - 3 Hours' && refused.warnings.some((w) => /DCPE094/.test(w)) && !refused.errors.length, JSON.stringify([serviceOptions, refused.warnings]));
+  await refused.close();
 
   // 3. Gate 60: per person (2 adults, 1 child), nothing booked
   const pp = await open({

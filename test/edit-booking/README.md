@@ -4,8 +4,8 @@ Browser checks for the Edit Booking block (`blocks/edit-booking`). Not served: `
 `test/*`. Same setup as `test/booking-widget` (its harness): the local preview, or `BW_HOST`;
 `PLAYWRIGHT`; `AXE_CORE` (the path to `axe.min.js`) adds the axe check.
 
-`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (30 checks a
-width, 31 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
+`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (33 checks a
+width, 34 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
 token in storage. GetOrderDetail (a Hong Kong lounge visit for 2 adults and 1 child), GetServices (the
 booked product and a 5-hour one) and `ppg-app/add-ons-list` are routed. The add-ons API answers
 with the stage's real answers (`fixtures/`, 2026-12-10: PRPRTY813 Gate 35, per unit; PRPRTY814
@@ -27,6 +27,9 @@ Gate 60, per person), varied per request where a check needs it.
 - None on sale: the `addonsUnavailable` note, the booked add-on kept. A slow older answer after a
   newer request: ignored.
 - The API failing: the booked add-on only.
+- GetServices (ppg-app): the start, lounge, airport, location (from the catalogue code) and
+  currency. A booking without its airport code: asked with the location only; a refusal (200
+  DCPE094) keeps the booked service, logs a warning, no page error.
 - Per person (Gate 60): Adults and Children, a new Shower opening at 1 adult (HKD 250.00, Add);
   All guests: Shower 2 × HKD 250 + 1 × HKD 250 = HKD 750.00 (the API's 500 for 2 adults, 250 for
   1 child, split), Sakura 2 × HKD 108 + the child free = HKD 216.00. No adults: no children (at

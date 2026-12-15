@@ -113,9 +113,17 @@ the source: its name and address (the arrow on the right) fold its details away.
 ## APIs
 
 - **GetOrderDetail** (POST, login token): the booking, as View Booking.
-- **GetServices** (POST, `{ startDateTime: "2026-12-01 17:00:00", propertyCode, iataCode,
-  currencyCode }`): the lounge's services; the one with the booking's `serviceCode` (else the
-  LOUNGE one) gives the products (`availableProducts[].productCode`, `displayName`).
+- **GetServices** (`ppg-app/GetServices`, POST, `{ startDateTime: "2026-12-01 17:00:00",
+  propertyCode, iataCode, locationCode, currencyCode }`): the lounge's services; the one with
+  the booking's `serviceCode` (else the LOUNGE one) gives the products
+  (`availableProducts[].productCode`, `displayName`).
+  - **The lounge**: its airport (`iataCode`) when the booking gives it, and its location
+    (`locationCode`, else the one its catalogue code names, `…-LCTN636-…`). The API needs either:
+    without both it refuses ("Either LocationCode or IATACode is mandatory", DCPE094).
+  - **The currency**: the booking's prices' (else its payment's, else the order's
+    `currencyCode`); without one it refuses (DCPE003).
+  - **A refusal comes as a 200** with an `errorCode` (or a 400 `{ error }`, e.g. a start in the
+    past, DCPE090): the list keeps the booked service, and the console says why.
 - **The add-ons API** (`ppg-app/add-ons-list`, POST, no login; `scripts/add-ons.js`
   `fetchAddOns`, shared with Book Your Visit, see `blocks/add-ons/README.md`). The request, from
   the booking and the choices:
