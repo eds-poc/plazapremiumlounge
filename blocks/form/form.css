@@ -87,7 +87,9 @@
   box-sizing: border-box;
   width: 1em;
   height: 1em;
-  margin: 1px 0 0;
+
+  /* centred on the label's first line (its line height less the box's 1em, halved) */
+  margin: calc((var(--line-height-body) * 1em - 1em) / 2) 0 0;
   border: 1px solid var(--color-brand-primary);
   border-radius: var(--radius-circle);
   background-color: var(--color-background);

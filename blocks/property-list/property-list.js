@@ -7,11 +7,12 @@ import {
 } from '../../scripts/gtag-datalayer.js';
 import apiUrl from '../../scripts/endpoints.js';
 import { getLanguage, translate } from '../../scripts/i18n.js';
+import { readLoungeIndex } from '../../scripts/lounge-index.js';
 import {
-  buildPropertyCard, loadPropertyCardStyles, readSignupButton, readViewButton,
+  buildPropertyCard, loadPropertyCardStyles, readListingParams,
 } from '../../scripts/property-card.js';
 import {
-  el, fetchJson, getApiLanguage, isPreview, readProperty, setLoading, toKey,
+  el, fetchJson, getApiLanguage, isPreview, propertyDetailPath, readProperty, setLoading, toKey,
 } from '../../scripts/properties.js';
 import { toUtcDateTime } from '../../scripts/utility.js';
 
@@ -445,7 +446,6 @@ function renderResults(results, properties, selected, status, onClear, prefix, s
         id: `${prefix}-${n}`,
         eager: n === 0,
         view: settings.view,
-        signup: settings.signup,
         rank: n + 1,
         // View: the data layer's "view lounge" and GA4's select_item; the name: select_item
         onView: (property, rank) => {
@@ -497,16 +497,27 @@ function showMessage(results, text, retry, hint) {
 }
 
 /**
- * The authored settings: rows of name | value, `city-code` (e.g. HKHKG), `view-button` (a link,
- * e.g. [View now](/en-uk/find/lounge), or plain text) and `signup-button` (a link, e.g.
- * [Join here](…)); names ignore capitals and spaces. A table with a single value is read as the
- * city code.
+ * The cards' View button (and name link): the site's label (View, as the source), to the lounge's
+ * own page from the lounge index (see scripts/lounge-index.js; `index` is set once it's read), else
+ * the lounge template page, with the listing's own choices (readListingParams).
+ * @returns {{label: string, base: string, params: Object<string, string>, index: Object|null}}
+ */
+function readView() {
+  return {
+    label: translate('propertyView'), base: propertyDetailPath(), params: readListingParams(), index: null,
+  };
+}
+
+/**
+ * The authored settings: rows of name | value, `city-code` (e.g. HKHKG) and `iata-code` (e.g.
+ * HKG); names ignore capitals and spaces. A table with a single value is read as the city code.
+ * Every card has a View button (see readView); other rows are ignored.
  * @param {HTMLElement} block
- * @returns {{city: string, view: Object|null, signup: {href: string, label: string}|null}}
+ * @returns {{city: string, iata: string, view: Object|null}}
  */
 function readSettings(block) {
   const rows = [...block.children].map((row) => [...row.children]);
-  const settings = { city: '', view: null, signup: null };
+  const settings = { city: '', iata: '', view: readView() };
   const pairs = rows.filter((cells) => cells.length >= 2);
   if (!pairs.length) {
     settings.city = block.textContent.trim().replace(/\s+/g, '').toUpperCase();
@@ -515,15 +526,22 @@ function readSettings(block) {
   pairs.forEach(([name, value]) => {
     const key = toKey(name.textContent);
     if (key === 'city-code') settings.city = value.textContent.trim().replace(/\s+/g, '').toUpperCase();
-    if (key === 'view-button') settings.view = readViewButton(value, 'property-list');
-    if (key === 'signup-button') settings.signup = readSignupButton(value);
+    // (optional) one airport or station of the city, e.g. HKG or HKKW: an airport listing page
+    if (key === 'iata-code') {
+      const code = value.textContent.trim().replace(/\s+/g, '').toUpperCase();
+      if (/^[A-Z0-9]+$/.test(code)) settings.iata = code;
+      // eslint-disable-next-line no-console
+      else if (code && isPreview()) console.warn(`property-list: iata-code "${code}" is not a code (letters and digits only); the whole city is shown`);
+    }
   });
   return settings;
 }
 
 /**
- * Decorates the property list block: the authored city code (e.g. HKHKG) is all it needs (plus an
- * optional sign-up link for the loyalty line). The API address comes from scripts/endpoints.js
+ * Decorates the property list block: the authored city code (e.g. HKHKG) is all it needs. An
+ * optional airport code (`iata-code`, e.g. HKG)
+ * makes it an airport listing: that airport's or station's lounges only (and the city's passes),
+ * whatever the page address asks. The API address comes from scripts/endpoints.js
  * (the API domain + the `properties` path), the language from the page's site folder (or the
  * page metadata `language-code`); the block fetches the city's properties and renders them in
  * location groups, with filters (airport, service type, features). The first property list on a
@@ -588,16 +606,22 @@ export default async function decorate(block) {
     const url = apiUrl('properties');
     url.searchParams.set('cityCode', city);
     // the airport chosen in the page address (?airport=KUL, e.g. the home page search widget's
-    // links), for the first list on the page: one code, letters and digits only
-    const airport = useUrl
+    // links), for the first list on a city page: one code, letters and digits only. An airport
+    // listing page (`iata-code`) asks for the whole city instead: the service's answer for one
+    // airport leaves out the city's passes, which the source's airport pages list too (the block
+    // keeps the airport's lounges itself, below), and the address can't change its airport
+    const airport = !settings.iata && useUrl
       ? (new URLSearchParams(window.location.search).get('airport') || '').trim().toUpperCase()
       : '';
     if (/^[A-Z0-9]+$/.test(airport)) url.searchParams.set('iataCode', airport);
     url.searchParams.set('languageCode', getApiLanguage());
+    // the lounges' own pages (the lounge index), for the View links, read meanwhile
+    const pages = readLoungeIndex();
     let items;
     let count;
     try {
       ({ items, count } = await fetchProperties(url.href));
+      settings.view.index = await pages;
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('property-list: could not load', url.href, error);
@@ -607,9 +631,15 @@ export default async function decorate(block) {
     }
     if (crumb) drawCrumb(crumb, items[0]?.countryName);
     if (useUrl) setListingPage((items.find((item) => item.cityName)?.cityName || '').trim());
-    const properties = items.map(readProperty).filter(Boolean);
-    if (!properties.length) {
-      showMessage(results, translate('propertyEmpty'), null, `City code "${city}" returned no lounges.`);
+    // an airport listing page: that airport's (or station's) lounges only, then the city's passes,
+    // as the source's airport pages
+    const properties = items.map(readProperty).filter(Boolean)
+      .filter((p) => !settings.iata || p.pass || p.iata.toUpperCase() === settings.iata);
+    // (none: nothing at all on a city page; no lounge at the airport on an airport page)
+    if (settings.iata ? !properties.some((p) => !p.pass) : !properties.length) {
+      showMessage(results, translate('propertyEmpty'), null, settings.iata
+        ? `City code "${city}" has no lounges at "${settings.iata}".`
+        : `City code "${city}" returned no lounges.`);
       return;
     }
     // (cards without their stylesheet would show unstyled, then move: wait for it; a missing one

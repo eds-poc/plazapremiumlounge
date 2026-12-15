@@ -132,6 +132,47 @@ dialog.modal.pass-modal .pass-modal-add {
   width: 100%;
 }
 
+/* a members-only pass (isStLoginMandatory): the source's dark pop-up */
+dialog.modal.pass-modal-exclusive {
+  /* (the source's navy and teal) */
+  --pass-modal-exclusive-bg: #002639;
+  --pass-modal-exclusive-button: #005270;
+}
+
+dialog.modal.pass-modal-exclusive .modal-content {
+  background-color: var(--pass-modal-exclusive-bg);
+}
+
+/* (the source's spacing) */
+dialog.modal.pass-modal-exclusive .pass-modal-info {
+  padding: var(--spacing-12) var(--spacing-7) var(--spacing-10);
+  color: var(--color-text-inverse);
+}
+
+dialog.modal.pass-modal-exclusive .pass-modal-head {
+  margin-bottom: calc(2 * var(--spacing-7));
+}
+
+/* (room above the button, for paragraphs or plain text) */
+dialog.modal.pass-modal-exclusive .pass-modal-description {
+  margin-bottom: var(--spacing-7);
+}
+
+dialog.modal.pass-modal-exclusive .pass-modal-description > :last-child {
+  margin-bottom: 0;
+}
+
+dialog.modal.pass-modal-exclusive button.button.primary.pass-modal-add {
+  border-color: var(--pass-modal-exclusive-button);
+  background-color: var(--pass-modal-exclusive-button);
+}
+
+dialog.modal.pass-modal-exclusive button.button.primary.pass-modal-add:is(:hover, :focus-visible) {
+  border-color: var(--color-text-inverse);
+  background-color: var(--color-background);
+  color: var(--pass-modal-exclusive-button);
+}
+
 @media (width >=768px) {
   dialog.modal.pass-modal {
     width: var(--pass-modal-width);

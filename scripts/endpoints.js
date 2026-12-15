@@ -21,11 +21,8 @@ const BOOKING_ENDPOINTS = {
   // DELETE ?cartId= deletes (empties) it
   cart: '/api/v1/web/ppg-app/cart',
   // the login modal's submit (POST, JSON: username, password, rememberMe): the JWT in the answer's
-  // Authorization header; the body is { memberStatusCode, membershipID } (as main)
+  // Authorization header; the body is { memberStatusCode, membershipID }
   login: '/api/v1/web/ppg-app/Login',
-  // an inactive member's verification email sent again (POST, JSON: mbrEmailId; Authorization:
-  // Bearer <jwt>; scripts/member-status.js; as main)
-  resendActivationLink: '/api/v1/web/ppg-app/ResendActivationLink',
   // properties for lists of regions, countries, airports and property codes (POST, JSON body;
   // languageCode in the address): every property of the regions asked for
   filteredProperties: '/api/v1/web/ppg-app/getFilteredProperties',
@@ -46,47 +43,57 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
-  // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>):
-  // looked up by the member (as main; app_demo's looked it up by the token's first name, so it
-  // also gave other members' bookings); one that isn't theirs is BKNG001
-  getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
-  // a member's booking changed (Edit Booking's Confirm; POST, JSON: OrderId, StartDate
-  // "24-Dec-2026", StartTime "1900", the lounge, guests, service, product and AdditionalServices,
-  // see blocks/edit-booking/README.md; Authorization: Bearer <jwt>): answers { success, message,
-  // html }, the html the change's booking summary (its price lines)
-  submitBookingChanges: '/api/v1/web/ppg-app/submitbookingchanges',
+  // the countries with their phone codes (GET ?languageCode=en-uk, zh-cn …)
+  countries: '/api/v1/web/ppg-app/GetCountries',
+  // the Signup Form submit (account registration; POST, JSON: blocks/signup-form payload())
+  signUp: '/api/v1/web/ppg-app/Register',
+  // the Contact Form submit (POST, JSON: blocks/contact-form payload(); hCaptcha's captchaToken)
+  contact: '/api/v1/web/ppg-app/contact-us',
+  // an inactive member's verification email sent again (POST, JSON: mbrEmailId; Authorization:
+  // Bearer <jwt>; scripts/member-status.js)
+  resendActivationLink: '/api/v1/web/ppg-app/ResendActivationLink',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
+  // the properties (lounges) of a city (GET ?cityCode=, optionally &iataCode=, &languageCode=)
+  properties: '/api/v1/web/ppg-app/GetAllProperties',
   // a lounge's bookable services and their products for a start time (POST, JSON:
   // startDateTime "YYYY-MM-DD HH:mm:ss", propertyCode, currencyCode, and iataCode or locationCode);
-  // a refusal answers 200 with an errorCode (as main)
+  // a refusal answers 200 with an errorCode
   propertyServices: '/api/v1/web/ppg-app/GetServices',
   // the add-ons and upgrades for a lounge visit in the cart (Book Your Visit; POST, JSON:
   // productCode, locationCode, propertyCode, currencyCode, serviceCode, iataCode, startDateTime
   // "YYYY-MM-DD HH:mm:ss", guests { adult, child }); answers { addons: [...], upsell: [...] }
   // (see blocks/add-ons/README.md)
   addOnsList: '/api/v1/web/ppg-app/add-ons-list',
+  // the logged-in member's bookings (POST, JSON: languageCode, propertyTypeCode, status; the
+  // login token as a Bearer token)
+  bookingList: '/api/v1/web/ppg-app/GetBookingList',
+  // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>):
+  // looked up by the member; one that isn't theirs is BKNG001
+  getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
+  // a member's booking changed (Edit Booking's Confirm; POST, JSON: OrderId, StartDate
+  // "24-Dec-2026", StartTime "1900", the lounge, guests, service, product and AdditionalServices,
+  // see blocks/edit-booking/README.md; Authorization: Bearer <jwt>): answers { success, message,
+  // html }, the html the change's booking summary (its price lines)
+  submitBookingChanges: '/api/v1/web/ppg-app/submitbookingchanges',
+  // the logged-in member's profile saved (POST, JSON: the Profile Form's payload(); Authorization:
+  // Bearer <jwt>)
+  updateProfile: '/api/v1/web/ppg-app/UpdateProfile',
+  // the Booking Form (group-form) submit: a group booking request (POST, JSON: the group form's
+  // payload(), blocks/booking-form)
+  groupBooking: '/api/v1/web/ppg-app/groupBooking',
+  // the lounge booking request, the Make a Booking page's Booking Form (POST, JSON: the form's
+  // fields by key, e.g. locationOfService, locationOfServiceCity, emailAddress, noOfAdults,
+  // serviceStartDate "2026-12-10", serviceStartTime "10:00", and h-captcha-response, a fresh
+  // token from the site key paired with the API's hCaptcha secret)
+  bookingRequest: '/api/v1/web/ppg-app/formSubmit',
+  // the Newsletter block's submit (POST, JSON: { email, firstName, lastName }); answers 202
+  // { status: 'accepted' }, or 400 VALIDATION_ERROR without a valid email
+  newsletter: '/api/v1/web/ppg-app/subscribenewsletter',
 };
 
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
-  properties: '/api/v1/web/app_demo/GetAllProperties',
-  // countries with their phone codes, for the forms' country and phone fields
-  countries: '/api/v1/web/app_demo/GetCountries',
-  // the Signup Form submit (account registration)
-  signUp: '/api/v1/web/app_demo/Register',
-  // the Newsletter submit: a placeholder path until the newsletter API exists
-  newsletter: '/api/v1/web/app_demo/Newsletter',
-  // the Contact Form submit: a placeholder path until the contact API exists
-  contact: '/api/v1/web/app_demo/Contact',
-  // the Booking Form (group-form) submit, and the areas of service of a location (POST, JSON:
-  // locationOfService, languageCode; answer: { items: [{ value, text }] }): placeholder paths until
-  // the group booking APIs exist
-  groupBooking: '/api/v1/web/app_demo/GroupBooking',
-  // the lounge booking request (the Booking Form): a placeholder path
-  // until its API exists; its areas come from groupBookingAreas with form: 'bookingRequest'
-  bookingRequest: '/api/v1/web/app_demo/BookingRequest',
-  groupBookingAreas: '/api/v1/web/app_demo/GetGroupBookingAreas',
   // the forgot password modal's submit (POST, JSON: lastName, email)
   forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
@@ -95,9 +102,6 @@ const ENDPOINTS = {
   // the logged-in member's profile (GET, Authorization: Bearer <jwt>)
   getProfile: '/api/v1/web/app_demo/GetProfile',
   propertyDetail: '/api/v1/web/app_demo/GetPropertyDetail',
-  // the logged-in member's bookings (POST, JSON: languageCode, propertyTypeCode, status; the
-  // login token as a Bearer token)
-  bookingList: '/api/v1/web/app_demo/GetBookingList',
   // resending a booking's confirmation (POST, JSON: orderId): a placeholder path until its API
   // exists
   resendBookingConfirmation: '/api/v1/web/app_demo/ResendBookingConfirmation',
