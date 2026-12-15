@@ -54,8 +54,17 @@ async function open(width) {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     const body = JSON.parse(r.request().postData());
     page.prices.push(body);
-    // (as the stage: one guest per unit for the room service)
+    // (as the stage: the room service refused without SelectedRoomQuantity, and priced one guest
+    // per unit, whatever the rooms)
     const room = body.serviceCode === 'SRVC1621';
+    if (room && !(Number.isInteger(body.SelectedRoomQuantity) && body.SelectedRoomQuantity > 0)) {
+      return r.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        headers: cors,
+        body: JSON.stringify({ error: { code: 'VALIDATION_ERROR', details: {}, message: 'SelectedRoomQuantity must be a positive integer' } }),
+      });
+    }
     const guests = body.guests.adult + body.guests.child;
     return r.fulfill(json(room && guests > 1 ? { count: 0, entity: 'products', items: [] } : PRICE));
   });
@@ -130,6 +139,10 @@ for (const width of widths) {
   await plus('children');
   s = await state(page);
   check(`${width} 1 room: + adult and + child pulled back (1 adult, 0 children)`, s.adults === 1 && s.children === 0, JSON.stringify(s));
+  await getPrice();
+  s = await state(page);
+  let asked = page.prices.at(-1);
+  check(`${width} Get Price, 1 room: SelectedRoomQuantity 1, 1 adult, the unit price`, asked?.serviceCode === 'SRVC1621' && asked.SelectedRoomQuantity === 1 && asked.guests.adult === 1 && asked.guests.child === 0 && !('rooms' in asked) && s.price === `HKD ${UNIT.toFixed(2)}`, JSON.stringify([asked, s.price]));
   await choose('rooms', '2');
   await plus('adults');
   await plus('children');
@@ -141,8 +154,8 @@ for (const width of widths) {
   check(`${width} 3 rooms: 2 adults + 1 child`, s.adults === 2 && s.children === 1 && s.maxC === 1, JSON.stringify(s));
   await getPrice();
   s = await state(page);
-  const asked = page.prices.at(-1);
-  check(`${width} Get Price, 3 rooms: one unit asked (1 adult), the price × 3`, asked?.serviceCode === 'SRVC1621' && asked.guests.adult === 1 && asked.guests.child === 0 && !('rooms' in asked) && s.price === `HKD ${(UNIT * 3).toFixed(2)}`, JSON.stringify([asked, s.price]));
+  asked = page.prices.at(-1);
+  check(`${width} Get Price, 3 rooms: SelectedRoomQuantity 3, one unit asked (1 adult), the price × 3`, asked?.serviceCode === 'SRVC1621' && asked.SelectedRoomQuantity === 3 && asked.guests.adult === 1 && asked.guests.child === 0 && !('rooms' in asked) && s.price === `HKD ${(UNIT * 3).toFixed(2)}`, JSON.stringify([asked, s.price]));
   await choose('rooms', '1');
   s = await state(page);
   check(`${width} fewer rooms: the guests pulled back to 1 adult, the price cleared`, s.adults === 1 && s.children === 0 && !s.price, JSON.stringify(s));
@@ -159,6 +172,9 @@ for (const width of widths) {
   await choose('rooms', '2');
   await plus('adults');
   await getPrice();
+  s = await state(page);
+  asked = page.prices.at(-1);
+  check(`${width} rooms changed 3 → 1 → 3 → 2, Get Price: SelectedRoomQuantity 2, the price × 2`, asked?.SelectedRoomQuantity === 2 && asked.guests.adult === 1 && s.price === `HKD ${(UNIT * 2).toFixed(2)}`, JSON.stringify([asked, s.price]));
   await page.locator(`${F} .property-detail-reserve`).click();
   await page.waitForTimeout(3000);
   const product = page.carts.at(-1)?.products?.[0];
@@ -176,7 +192,7 @@ for (const width of widths) {
   check(`${width} switch to Lounge: Rooms hidden and back to 1, the usual limits, 2 adults kept`, s.rooms === 'hidden' && hiddenValue === '1' && s.adults === 2 && s.maxA === 9, JSON.stringify([s, hiddenValue]));
   await p2.locator(`${p2.F} .property-detail-get-price:not(.property-detail-reserve)`).click();
   await p2.waitForTimeout(1500);
-  check(`${width} Lounge's Get Price: its guests as chosen, no rooms`, p2.prices.at(-1)?.guests.adult === 2 && !('rooms' in p2.prices.at(-1)), JSON.stringify(p2.prices.at(-1)));
+  check(`${width} Lounge's Get Price: its guests as chosen, no rooms, no SelectedRoomQuantity`, p2.prices.at(-1)?.serviceCode === 'SRVC1619' && p2.prices.at(-1).guests.adult === 2 && !('rooms' in p2.prices.at(-1)) && !('SelectedRoomQuantity' in p2.prices.at(-1)), JSON.stringify(p2.prices.at(-1)));
   await p2.locator(`${p2.F} select[name="service"]`).selectOption({ label: 'Private Resting Area' });
   s = await state(p2);
   check(`${width} back to Private Resting Area: 1 room, 1 adult`, s.rooms === '1' && s.adults === 1, JSON.stringify(s));

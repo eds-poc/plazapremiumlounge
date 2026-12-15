@@ -9,7 +9,7 @@
 import { getMetadata } from './aem.js';
 
 // the source's language sites (folder → language tag)
-const SITES = {
+export const SITES = {
   'en-uk': 'en-GB',
   'zh-cn': 'zh-CN',
   'zh-hk': 'zh-HK',
@@ -173,6 +173,10 @@ const TEXTS = {
   },
   propertyFilters: {
     en: 'Filters', zh: '筛选', 'zh-HK': '篩選', ja: '絞り込み', pt: 'Filtros',
+  },
+  // the listing cards' button to the lounge's page (the source's wording, 2026-12-11)
+  propertyView: {
+    en: 'View', zh: '查看', 'zh-HK': '查看', ja: '表示', pt: 'Ver',
   },
   propertyAll: {
     en: 'All', zh: '全部', 'zh-HK': '全部', ja: 'すべて', pt: 'Todo',
@@ -361,6 +365,40 @@ const TEXTS = {
   formSubmit: {
     en: 'Submit', zh: '提交', 'zh-HK': '提交', ja: '送信', pt: 'Enviar',
   },
+  // the title of the group booking's success dialog (the source's "Submission Successful!")
+  formSuccessTitle: {
+    en: 'Submission Successful!', zh: '提交成功！', 'zh-HK': '提交成功！', ja: '送信が完了しました', pt: 'Envio realizado com sucesso!',
+  },
+  // the System Alert after logging in with an inactive membership (scripts/member-status.js)
+  memberAlertTitle: {
+    en: 'System Alert', zh: '系统提示', 'zh-HK': '系統提示', ja: 'システムアラート', pt: 'Alerta do Sistema',
+  },
+  memberInactive: {
+    en: 'Your membership is inactive.', zh: '您的会籍尚未激活。', 'zh-HK': '您的會籍尚未啟用。', ja: '会員資格が有効になっていません。', pt: 'Sua associação está inativa.',
+  },
+  memberInactiveText: {
+    en: 'Please click on the verification link sent via email within 24 hours to verify your account and activate your membership.',
+    zh: '请在 24 小时内点击电子邮件中的验证链接，以验证您的账户并激活会籍。',
+    'zh-HK': '請於 24 小時內點擊電郵中的驗證連結，以驗證您的帳戶並啟用會籍。',
+    ja: '24時間以内にメールで送信された認証リンクをクリックして、アカウントを認証し、会員資格を有効にしてください。',
+    pt: 'Clique no link de verificação enviado por e-mail em até 24 horas para verificar sua conta e ativar sua associação.',
+  },
+  memberResend: {
+    en: 'Resend verification email', zh: '重新发送验证邮件', 'zh-HK': '重新發送驗證電郵', ja: '認証メールを再送信', pt: 'Reenviar e-mail de verificação',
+  },
+  memberContinue: {
+    en: 'Continue', zh: '继续', 'zh-HK': '繼續', ja: '続ける', pt: 'Continuar',
+  },
+  memberResendSent: {
+    en: 'Activation link has been sent successfully.', zh: '激活链接已成功发送。', 'zh-HK': '啟用連結已成功發送。', ja: '有効化リンクを送信しました。', pt: 'O link de ativação foi enviado com sucesso.',
+  },
+  memberResendError: {
+    en: 'We couldn’t send the activation link. Please try again.', zh: '无法发送激活链接，请重试。', 'zh-HK': '無法發送啟用連結，請重試。', ja: '有効化リンクを送信できませんでした。もう一度お試しください。', pt: 'Não foi possível enviar o link de ativação. Tente novamente.',
+  },
+  // the title of a form's thank-you dialog after a successful send (e.g. Contact Us)
+  formThankYou: {
+    en: 'Thank You!', zh: '谢谢！', 'zh-HK': '謝謝！', ja: 'ありがとうございます！', pt: 'Obrigado!',
+  },
   formSending: {
     en: 'Sending…', zh: '提交中…', 'zh-HK': '提交中…', ja: '送信中…', pt: 'Enviando…',
   },
@@ -375,6 +413,16 @@ const TEXTS = {
   },
   profileLoadError: {
     en: 'We couldn’t load your profile.', zh: '无法加载您的资料。', 'zh-HK': '無法載入您的資料。', ja: 'プロフィールを読み込めませんでした。', pt: 'Não foi possível carregar seu perfil.',
+  },
+  // the Update Profile's dialog after a save, as the source's: its title and message
+  profileSavedTitle: {
+    en: 'Thank you!', zh: '谢谢！', 'zh-HK': '謝謝！', ja: 'ありがとうございます！', pt: 'Obrigado!',
+  },
+  profileSaved: {
+    en: 'Your profile has been updated!', zh: '您的资料已更新！', 'zh-HK': '您的資料已更新！', ja: 'プロフィールを更新しました！', pt: 'Seu perfil foi atualizado!',
+  },
+  profileSaveError: {
+    en: 'We couldn’t update your profile. Please try again.', zh: '无法更新您的资料，请重试。', 'zh-HK': '無法更新您的資料，請重試。', ja: 'プロフィールを更新できませんでした。もう一度お試しください。', pt: 'Não foi possível atualizar seu perfil. Tente novamente.',
   },
   profilePoints: {
     en: '{points} (valid until {date})', zh: '{points}（有效期至 {date}）', 'zh-HK': '{points}（有效期至 {date}）', ja: '{points}（{date} まで有効）', pt: '{points} (válido até {date})',
@@ -566,6 +614,14 @@ const TEXTS = {
   // (a pass's Add to Cart once it's in the cart: the source's pass pop-up's wording)
   quickBuyAddMore: {
     en: 'Add More', zh: '新增更多', 'zh-HK': '新增更多', ja: 'さらに追加', pt: 'Adicionar Mais',
+  },
+  // (a members-only pass's Learn more button)
+  passExclusiveSt: {
+    en: 'Exclusive To Smart Traveller Only',
+    zh: '仅限 Smart Traveller 会员',
+    'zh-HK': '僅限 Smart Traveller 會員',
+    ja: 'Smart Traveller 会員限定',
+    pt: 'Exclusivo para Smart Traveller',
   },
   quickBuyLocation: {
     en: '{location} Plaza Premium Lounge', zh: '{location} 环亚机场贵宾室', 'zh-HK': '{location} 環亞機場貴賓室', ja: '{location} プラザプレミアムラウンジ', pt: '{location} Plaza Premium Lounge',
@@ -824,6 +880,14 @@ const TEXTS = {
   },
   propertyPanelDetails: {
     en: 'Details', zh: '详情', 'zh-HK': '詳情', ja: '詳細', pt: 'Detalhes',
+  },
+  // the Note / Important Information panel's title (en, zh-HK and ja as the source's)
+  propertyPanelNote: {
+    en: 'Note / Important Information',
+    zh: '注意 / 重要信息',
+    'zh-HK': '注意 / 重要資訊',
+    ja: '注意 / 重要なお知らせ',
+    pt: 'Observação / Informações importantes',
   },
   propertyLocation: {
     en: 'Location', zh: '位置', 'zh-HK': '位置', ja: '場所', pt: 'Localização',

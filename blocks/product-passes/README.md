@@ -38,7 +38,11 @@ service, so they're always current.
     price, points, description and Add to Cart);
   - **Add To Cart** at the foot of the card (a row's buttons line up). The cart takes the pass (a
     `product-passes:add-to-cart` event, see [docs/cart.md](../../docs/cart.md)); while the pass is
-    in the cart, its buttons read **Add More**.
+    in the cart, its buttons read **Add More**. A pass only for members (the service's
+    `isStLoginMandatory`): a guest's Add To Cart opens the login modal instead, and the pass goes in
+    once they've logged in; logging out takes it out of the cart. Its Learn more pop-up is the
+    source's dark one, with a teal **Exclusive To Smart Traveller Only** button (it adds as Add To
+    Cart does).
 - **While the passes load** (the service takes a few seconds), three placeholder cards. The list
   is kept for the visitor's session, so a page seen again shows its passes at once while a fresh
   list is asked for.

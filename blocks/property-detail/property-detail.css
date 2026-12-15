@@ -423,12 +423,6 @@
   line-height: var(--line-height-heading);
 }
 
-.property-detail-loyalty a:any-link {
-  color: var(--color-brand-primary);
-  font-weight: var(--font-weight-campaign-bold);
-  text-decoration: underline;
-}
-
 .property-detail-fields {
   display: grid;
   grid-template-columns: 1fr;

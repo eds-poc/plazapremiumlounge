@@ -173,7 +173,8 @@ async function trackSignupSuccess(data) {
 /**
  * GA4's `sign_up` (window.dataLayer, scripts/gtag-datalayer.js), once the Register API has
  * accepted the sign up: how (by email), the new Smart Traveller member's ID (the answer's
- * membershipID, '' without one) and their residence country's code ('' for now).
+ * membershipID, '' without one) and their residence country's code (the answer's
+ * residentCountryCode, '' without one).
  * @param {Object} data The Register API's answer
  */
 function trackSignUp(data) {
@@ -181,7 +182,7 @@ function trackSignUp(data) {
     method: 'email',
     user_id: data?.membershipID ? String(data.membershipID) : '',
     user_properties: {
-      residence_country_code: '',
+      residence_country_code: data?.residentCountryCode || '',
     },
   });
 }
