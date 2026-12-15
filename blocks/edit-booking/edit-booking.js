@@ -1,6 +1,7 @@
 import apiUrl from '../../scripts/endpoints.js';
 import { fetchAddOns } from '../../scripts/add-ons.js';
-import { getToken } from '../../scripts/utility.js';
+import { fetchJson, getToken } from '../../scripts/utility.js';
+import { getApiLanguage } from '../../scripts/properties.js';
 import { authHeaders, logout } from '../../scripts/auth.js';
 import { hideLoader, showLoader } from '../../scripts/scripts.js';
 import { translate } from '../../scripts/i18n.js';
@@ -14,6 +15,8 @@ import {
 } from '../../scripts/bookings.js';
 
 let count = 0;
+// how long the lounge's detail (its airport code) may take; it often answers in under a second
+const DETAIL_TIMEOUT_MS = 15000;
 
 /**
  * Creates an element with an optional class name and text.
@@ -217,6 +220,24 @@ export default function decorate(block) {
     const currency = orderCurrency(order) || String(order.currencyCode || order.currency
       || item.currencyCode || '');
     const zone = loungeZone(order);
+    // the lounge's airport code: the booking's own, else its lounge's detail's (GetPropertyDetail,
+    // asked once): a booking doesn't always carry it, and the booking change needs it
+    let airport = String(item.iataCode || '').trim().toUpperCase();
+    const airportReady = (() => {
+      if (airport || !item.propertyCode) return Promise.resolve(airport);
+      const url = apiUrl('propertyDetail');
+      url.searchParams.set('propertyCode', String(item.propertyCode));
+      url.searchParams.set('currencyCode', currency || 'USD');
+      url.searchParams.set('languageCode', getApiLanguage());
+      return fetchJson(url.href, DETAIL_TIMEOUT_MS).then((json) => {
+        airport = String(json?.propertyDetail?.iataCode || '').trim().toUpperCase();
+        return airport;
+      }).catch((error) => {
+        // eslint-disable-next-line no-console
+        console.warn('edit-booking: the lounge\'s airport code could not be read', error);
+        return '';
+      });
+    })();
     const leadMinutes = (Number(item.propertyLeadTime) || 1) * 60;
     const start = String(item.startDate || '').match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/);
     const guests = item.guestsCount || {};
@@ -795,7 +816,7 @@ export default function decorate(block) {
         propertyCode: String(item.propertyCode || ''),
         currencyCode: currency,
         serviceCode: String(item.serviceCode || ''),
-        iataCode: String(item.iataCode || ''),
+        iataCode: airport,
         startDateTime: startOf(),
         guests: { adult: adults, child: children },
       }).then(({ addons }) => {
@@ -853,7 +874,7 @@ export default function decorate(block) {
       // booking may give only the location, in its catalogue code)
       const where = {
         propertyCode: String(item.propertyCode || ''),
-        ...(item.iataCode ? { iataCode: String(item.iataCode) } : {}),
+        ...(airport ? { iataCode: airport } : {}),
         ...(locationCode ? { locationCode } : {}),
         currencyCode: currency,
       };
@@ -974,7 +995,7 @@ export default function decorate(block) {
       StartTime: state.time,
       JourneyDetails: null,
       CurrentLoungePropertyCode: String(item.propertyCode || ''),
-      IataCode: String(item.iataCode || ''),
+      IataCode: airport,
       CurrentLoungeDate: apiDay(state.day),
       CurrentLoungeTime: state.time,
       CurrentLoungeAdultCount: adults,
@@ -1063,6 +1084,8 @@ export default function decorate(block) {
       popupBox?.setAttribute('aria-busy', 'true');
       showLoader();
       showResult('');
+      // (the airport code first, when it's still being read)
+      await airportReady;
       const request = changeRequest();
       let answer = null;
       let refused = false;

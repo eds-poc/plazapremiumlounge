@@ -4,8 +4,8 @@ Browser checks for the Edit Booking block (`blocks/edit-booking`). Not served: `
 `test/*`. Same setup as `test/booking-widget` (its harness): the local preview, or `BW_HOST`;
 `PLAYWRIGHT`; `AXE_CORE` (the path to `axe.min.js`) adds the axe check.
 
-`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (47 checks a
-width, 49 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
+`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (49 checks a
+width, 51 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
 token in storage. GetOrderDetail (a Hong Kong lounge visit for 2 adults and 1 child), GetServices (the
 booked product and a 5-hour one) and `ppg-app/add-ons-list` are routed. The add-ons API answers
 with the stage's real answers (`fixtures/`, 2026-12-10: PRPRTY813 Gate 35, per unit; PRPRTY814
@@ -52,3 +52,5 @@ Gate 60, per person), varied per request where a check needs it.
   false): its message, the choices kept; an HTTP 500 and no answer: the error text; per person
   (the booked Shower plus a child): `GuestsCount` `{ "Adult": "1", "Child": "1" }`, `Quantity` 0;
   a 401: logged out and home; axe on the confirmation and the price lines.
+- A booking without its airport code: Confirm sends the lounge's (`GetPropertyDetail` routed,
+  asked once: PRPRTY813 → HKG); a booking with one asks no detail.

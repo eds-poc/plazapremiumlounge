@@ -153,8 +153,13 @@ the source: its name and address (the arrow on the right) fold its details away.
 
   - The day in English (`24-Dec-2026`) whatever the page's language; `StartDate`/`StartTime`
     and `CurrentLoungeDate`/`CurrentLoungeTime` are both the chosen day and time; the guests are
-    the booking's; `ProductCode` the chosen Service's product; the lounge, airport, service and
-    its type the booked item's.
+    the booking's; `ProductCode` the chosen Service's product; the lounge, service and its type
+    the booked item's.
+  - **`IataCode`**: the booked item's `iataCode`; a booking without one (GetOrderDetail doesn't
+    always give it) gets its lounge's, from the lounge's detail (**GetPropertyDetail**, GET
+    `?propertyCode=&currencyCode=&languageCode=`, its `propertyDetail.iataCode`), asked once when
+    the page loads; Confirm waits for it. The add-ons and GetServices requests use it too once
+    it's in.
   - **AdditionalServices**: each add-on with something chosen (booked or added; one taken back to
     0 is left out): its `basedOn`, `serviceType`, `serviceCode` and price plan (`catalogueCode`)
     from the add-ons API (a booked one not offered: its order item's); per unit `Quantity` and

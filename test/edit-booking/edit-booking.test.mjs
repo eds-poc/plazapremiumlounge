@@ -113,6 +113,7 @@ async function open({
   page.addonRequests = [];
   page.serviceRequests = [];
   page.submitRequests = [];
+  page.detailRequests = [];
   page.warnings = [];
   page.on('console', (m) => { if (m.type() === 'warning') page.warnings.push(m.text()); });
   page.other = [];
@@ -131,6 +132,11 @@ async function open({
     page.addonRequests.push(body);
     const given = addons ? await addons(body, page.addonRequests.length) : null;
     return r.fulfill(given || json(answer));
+  });
+  // the lounge's detail (its airport code, asked when the booking has none)
+  await page.route(/GetPropertyDetail/, (r) => {
+    page.detailRequests.push(r.request().url());
+    return r.fulfill(json({ propertyDetail: { iataCode: 'hkg', propertyCode: 'PRPRTY813' } }));
   });
   // the booking change (Confirm): `submitAnswer(n)` answers the n-th (a fulfilment, a promise of
   // one, or 'abort'); by default the sample's success, after a short wait
@@ -547,6 +553,22 @@ for (const width of widths) {
     check(`${width} axe: no violations (the confirmation, the price lines)`, !v.length, v.join(' | '));
   }
   await ok.close();
+
+  // 5b. a booking without its airport code: Confirm sends the lounge's (its detail's, asked once)
+  const bare = gate35();
+  bare.orderItems.forEach((i) => { delete i.iataCode; });
+  const noAirport = await open({ width, booking: bare, answer: GATE35 });
+  await setTime(noAirport, '1500');
+  await noAirport.waitForTimeout(500);
+  await noAirport.locator('.edit-booking-submit').click();
+  await noAirport.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await noAirport.locator('dialog.modal[open] .edit-booking-send').click();
+  await noAirport.waitForTimeout(1500);
+  const sentIata = noAirport.submitRequests[0]?.body.IataCode;
+  check(`${width} no airport code in the booking: Confirm sends the lounge's (its detail's, asked once, PRPRTY813 → HKG)`, sentIata === 'HKG' && noAirport.detailRequests.length === 1 && /propertyCode=PRPRTY813/.test(noAirport.detailRequests[0]), JSON.stringify([sentIata, noAirport.detailRequests]));
+  const withAirport = ok.detailRequests?.length ?? 0;
+  check(`${width} a booking with its airport code: no detail asked`, withAirport === 0, String(withAirport));
+  await noAirport.close();
 
   // 6. per person, booked (the Shower for 1 adult), a child added: GuestsCount as text, Quantity 0;
   // a refused login (401): logged out, home
