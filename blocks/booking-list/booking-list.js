@@ -20,7 +20,9 @@ import {
   buildSlider, el, getApiLanguage, isPreview, setLoading, toKey, toUrl,
 } from '../../scripts/properties.js';
 
-const TIMEOUT_MS = 8000;
+// how long a request may take before it's given up (cancelled): the booking system's member APIs
+// often take 3-7s and sometimes 20s or more (a cold start), so 8s cancelled slow but good answers
+const TIMEOUT_MS = 30000;
 const STATUS_PARAM = 'status';
 // the bookings asked of the API: the lounges'
 const PROPERTY_TYPE = 'LOUNGE';
@@ -258,16 +260,20 @@ function readBookings(items, tab, text) {
 }
 
 /**
- * POSTs JSON with a timeout and the login token. Rejects with an Error that has `status` (0 for a
- * network failure or the timeout); a 200 with an API error object (`{ errorCode, message }` or
- * `{ error }`) is a failure too.
+ * POSTs JSON with a timeout (TIMEOUT_MS) and the login token. Rejects with an Error that has
+ * `status` (0 for a network failure or the timeout); a 200 with an API error object
+ * (`{ errorCode, message }` or `{ error }`) is a failure too.
  * @param {string} url
  * @param {Object} body
  * @returns {Promise<Object|Object[]>}
  */
 async function request(url, body) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
   try {
     const resp = await fetch(url, {
       method: 'POST',
@@ -287,6 +293,10 @@ async function request(url, body) {
     }
     return json;
   } catch (error) {
+    // (the console then says it was the time limit, not the network)
+    if (timedOut) {
+      throw Object.assign(new Error(`no answer in ${TIMEOUT_MS / 1000}s`), { status: 0 });
+    }
     if (error.status === undefined) error.status = 0;
     throw error;
   } finally {

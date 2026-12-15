@@ -165,6 +165,10 @@ names (English: `30-Nov-2026`, as the source).
   `Cancelled`. The response is the tab's list of bookings (`{ items: [...] }` works too).
 - Each tab is asked for once, the first time it's shown, and kept for the page; a failed request
   isn't kept, so opening the tab again asks again.
+- A request waits up to **30 seconds** (`TIMEOUT_MS`) for the answer, then is given up (the
+  browser shows it as cancelled) and the tab shows the **Error** text; the console says "no answer
+  in 30s". The booking system often takes 3-7 seconds and sometimes 20 or more; the earlier 8
+  seconds cancelled slow but good answers.
 - A 401 or 403 (`{ "error": "…" }`) logs the visitor out and goes home (`logout`). Any other
   failure, or a `{ error }` or `{ errorCode, message }` answer, shows the **Error** text in that
   tab.
