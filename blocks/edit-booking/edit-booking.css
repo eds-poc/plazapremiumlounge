@@ -300,26 +300,52 @@ main > .section:has(> .edit-booking-wrapper) {
   list-style: none;
 }
 
+/* each service: its name, and once chosen (the source's selected service, maroon 500) what's
+   chosen under it in grey ("Adult(s):1x Shower - 30 Mins"; #666, as the source's #999 is too faint
+   on the warm grey for 4.5:1); its button at the bottom right, 23% of the row */
 .edit-booking .edit-booking-addon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-6);
+  --edit-booking-addon-button-width: 23%;
+  --edit-booking-addon-selected: rgb(221 218 207 / 40%);
+  --edit-booking-addon-button-wide: 15px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--edit-booking-addon-button-width);
+  align-items: end;
+  gap: 0 var(--spacing-6);
   margin-bottom: var(--spacing-4);
   border-bottom: 1px solid var(--color-text-strong);
-  padding-bottom: var(--spacing-6);
+  padding: var(--spacing-2) 0 var(--spacing-6);
 }
 
 .edit-booking .edit-booking-addon-name {
-  flex: 0 1 230px;
+  grid-column: 1;
+  align-self: center;
   color: var(--color-text-control);
   font-weight: var(--font-weight-light);
 }
 
+.edit-booking .edit-booking-addon.is-selected .edit-booking-addon-name {
+  color: var(--color-brand-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.edit-booking .edit-booking-addon-detail {
+  grid-column: 1;
+  padding: var(--spacing-2) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-light);
+}
+
+.edit-booking .edit-booking-addon-detail:empty {
+  display: none;
+}
+
 /* the service's button: white with a maroon line (the source's tertiary button, 12px below 992px) */
 .edit-booking .edit-booking-addon-button {
-  flex: none;
-  min-width: 79px;
+  grid-area: 1 / 2 / span 2;
+  align-self: end;
+  width: 100%;
   border: 1px solid var(--color-brand-primary);
   border-radius: 24px;
   padding: var(--spacing-2);
@@ -394,90 +420,6 @@ main > .section:has(> .edit-booking-wrapper) {
   --form-row-gap: var(--spacing-6);
 }
 
-/* an add-on's description (14px, its links underlined), its image (at most 200px tall) and unit */
-.edit-booking-popup .edit-booking-addon-details {
-  display: grid;
-  gap: var(--spacing-4);
-  font-size: var(--font-size-sm);
-}
-
-.edit-booking-popup .edit-booking-addon-description :is(p, ul, ol) {
-  margin: 0 0 var(--spacing-3);
-}
-
-.edit-booking-popup .edit-booking-addon-description a:any-link {
-  color: var(--color-brand-primary);
-  text-decoration: underline;
-}
-
-.edit-booking-popup .edit-booking-addon-image {
-  display: block;
-  width: 100%;
-  max-height: 200px;
-  border-radius: var(--radius-md);
-  object-fit: cover;
-}
-
-.edit-booking-popup .edit-booking-addon-unit {
-  margin: 0;
-  font-weight: var(--font-weight-medium);
-}
-
-.edit-booking-popup .edit-booking-quantity {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-6);
-}
-
-.edit-booking-popup .edit-booking-addon-popup {
-  display: grid;
-  gap: var(--spacing-3);
-}
-
-.edit-booking-popup .edit-booking-stepper {
-  display: flex;
-  align-items: center;
-  width: 150px;
-  border-radius: var(--radius-input);
-  background-color: var(--color-surface-warm);
-}
-
-.edit-booking-popup .edit-booking-step {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  background: none;
-  color: var(--color-brand-primary);
-  font: inherit;
-  font-size: var(--font-size-lg);
-  cursor: pointer;
-}
-
-.edit-booking-popup .edit-booking-step:disabled {
-  color: var(--color-disabled-text);
-  cursor: default;
-}
-
-.edit-booking-popup .edit-booking-qty {
-  flex: 1;
-  text-align: center;
-}
-
-.edit-booking-popup .edit-booking-all {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-}
-
-.edit-booking-popup .edit-booking-total-line {
-  margin: var(--spacing-6) 0 0;
-}
-
-.edit-booking-popup .edit-booking-total {
-  color: var(--color-brand-primary-action);
-}
 
 .edit-booking-popup .edit-booking-changes {
   margin: 0;
@@ -531,6 +473,10 @@ main > .section:has(> .edit-booking-wrapper) {
   .edit-booking .edit-booking-addons {
     margin-inline: 0;
   }
+
+  .edit-booking .edit-booking-addon-detail {
+    font-size: inherit;
+  }
 }
 
 /* from 992px (the source's desktop): the form instead of the rows, the summary card beside (a
@@ -565,15 +511,38 @@ main > .section:has(> .edit-booking-wrapper) {
     background: none;
   }
 
+  /* the name, what's chosen and the button side by side (26%, 51%, 23%, as the source's); a
+     chosen service on a 35px round light sand pill, its name 30px in, what's chosen in maroon */
   .edit-booking .edit-booking-addon {
+    grid-template-columns: 26% 51% minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
     margin-bottom: var(--spacing-4);
     border-bottom: 0;
+    border-radius: var(--radius-pill);
     padding: var(--spacing-4) 0;
   }
 
+  .edit-booking .edit-booking-addon.is-selected {
+    background-color: var(--edit-booking-addon-selected);
+  }
+
+  .edit-booking .edit-booking-addon.is-selected .edit-booking-addon-name {
+    padding-left: var(--spacing-9);
+  }
+
+  .edit-booking .edit-booking-addon-detail {
+    grid-column: 2;
+    padding: 0 var(--spacing-6) 0 var(--spacing-9);
+    color: var(--color-brand-primary);
+    font-size: inherit;
+    font-weight: var(--font-weight-medium);
+  }
+
   .edit-booking .edit-booking-addon-button {
-    width: 180px;
-    font-size: 15px;
+    grid-area: 1 / 3;
+    justify-self: end;
+    max-width: 180px;
   }
 
   .edit-booking .edit-booking-summary {
@@ -593,6 +562,232 @@ main > .section:has(> .edit-booking-wrapper) {
     flex-wrap: wrap;
     gap: 0 0.3em;
     padding-bottom: 3px;
+  }
+}
+
+/* an add-on's pop-up, as the source's (measured at 1440 and 375px): 400px from 576px (else the
+   screen less 8px a side), in the middle of the screen, 20px round, the bar showing only the close.
+   Its name 20px/300 over its description 20px/500, the image, then the quantities between two
+   lines: the label (16px/500, black) on the left, a 31px warm grey pill on the right (7 of 12
+   columns), its − and + 16px in from its ends, hidden at the limits; All Guests under them; then
+   the service total (its amount 20px/500, black) beside a 160px outlined Edit or Add */
+dialog.modal.edit-booking-addon-modal {
+  --edit-booking-popup-width: 400px;
+  --edit-booking-stepper-height: 31px;
+  --edit-booking-step-size: 20px;
+  --edit-booking-save-width: 160px;
+  --edit-booking-save-radius: 24px;
+  --edit-booking-save-size: 15px;
+  --edit-booking-gutter: var(--spacing-stack);
+
+  margin-block: auto;
+}
+
+dialog.modal.edit-booking-addon-modal .modal-header {
+  justify-content: flex-end;
+  padding-block: var(--spacing-5);
+}
+
+.edit-booking-addon-modal .edit-booking-popup {
+  display: block;
+  color: var(--color-text-control);
+}
+
+.edit-booking-addon-modal .edit-booking-addon-head {
+  padding: var(--spacing-bootstrap-3) 0;
+}
+
+.edit-booking-addon-modal :is(.edit-booking-addon-title, .edit-booking-addon-description) {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-heading);
+}
+
+.edit-booking-addon-modal .edit-booking-addon-title {
+  font-weight: var(--font-weight-light);
+}
+
+.edit-booking-addon-modal .edit-booking-addon-description {
+  font-weight: var(--font-weight-medium);
+}
+
+.edit-booking-addon-modal .edit-booking-addon-description :is(p, ul, ol) {
+  margin: 0;
+}
+
+.edit-booking-addon-modal .edit-booking-addon-description a:any-link {
+  color: var(--color-brand-primary);
+  text-decoration: underline;
+}
+
+.edit-booking-addon-modal .edit-booking-addon-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.edit-booking-addon-modal :is(.edit-booking-addon-image, .edit-booking-addon-unit)[hidden] {
+  display: none;
+}
+
+.edit-booking-addon-modal .edit-booking-addon-unit {
+  margin: var(--spacing-3) 0 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.edit-booking-addon-modal .edit-booking-addon-people {
+  margin-top: var(--spacing-7);
+}
+
+.edit-booking-addon-modal .edit-booking-quantities {
+  display: grid;
+  gap: var(--spacing-3);
+  border-block: 1px solid var(--color-border-translucent);
+  padding: var(--spacing-6) 0;
+}
+
+.edit-booking-addon-modal .edit-booking-quantity {
+  display: grid;
+  grid-template-columns: calc((100% + var(--edit-booking-gutter)) * 5 / 12 - var(--edit-booking-gutter)) minmax(0, 1fr);
+  gap: var(--edit-booking-gutter);
+  align-items: center;
+}
+
+.edit-booking-addon-modal .edit-booking-quantity-label {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-medium);
+}
+
+.edit-booking-addon-modal .edit-booking-stepper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--edit-booking-stepper-height);
+  border-radius: var(--radius-input);
+  background-color: var(--color-surface-warm);
+}
+
+.edit-booking-addon-modal .edit-booking-qty {
+  color: var(--color-text-control);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  outline: 0;
+}
+
+.edit-booking-addon-modal .edit-booking-step {
+  position: absolute;
+  top: 50%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--edit-booking-step-size);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.edit-booking-addon-modal .edit-booking-minus {
+  left: var(--spacing-bootstrap-3);
+}
+
+.edit-booking-addon-modal .edit-booking-plus {
+  right: var(--spacing-bootstrap-3);
+}
+
+.edit-booking-addon-modal .edit-booking-step[hidden] {
+  display: none;
+}
+
+.edit-booking-addon-modal .edit-booking-step:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+/* the limit's message (the source's red text, under the quantity) */
+.edit-booking-addon-modal .edit-booking-quantity-message {
+  margin: var(--spacing-3) 0 0;
+  color: var(--color-error);
+}
+
+.edit-booking-addon-modal .edit-booking-quantity-message:empty {
+  display: none;
+}
+
+.edit-booking-addon-modal .edit-booking-popup .edit-booking-all {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-5);
+  margin-top: var(--spacing-3);
+  color: var(--color-text-strong);
+  font-size: inherit;
+  font-weight: var(--font-weight-medium);
+}
+
+.edit-booking-addon-modal .edit-booking-popup .edit-booking-all .form-check-input {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+}
+
+.edit-booking-addon-modal .edit-booking-addon-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-stack) 0 var(--spacing-3);
+}
+
+.edit-booking-addon-modal .edit-booking-total-line {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  margin: 0;
+}
+
+.edit-booking-addon-modal .edit-booking-total {
+  padding-left: var(--spacing-2);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+}
+
+.edit-booking-addon-modal .edit-booking-addon-save {
+  flex: none;
+  width: var(--edit-booking-save-width);
+  border: 1px solid var(--color-brand-primary);
+  border-radius: var(--edit-booking-save-radius);
+  padding: var(--spacing-2) var(--spacing-6);
+  background-color: var(--color-background);
+  color: var(--color-brand-primary);
+  font: inherit;
+  font-size: var(--edit-booking-save-size);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-relaxed);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.edit-booking-addon-modal .edit-booking-addon-save:hover,
+.edit-booking-addon-modal .edit-booking-addon-save:focus-visible {
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+}
+
+/* breakpoint-exception: the source Bootstrap modal's (576px) */
+@media (width >= 576px) {
+  dialog.modal.edit-booking-addon-modal {
+    width: var(--edit-booking-popup-width);
+    margin-block: auto;
+  }
+}
+
+/* breakpoint-exception: the source's xl (1200px): the services' buttons 15px */
+@media (width >= 1200px) {
+  .edit-booking .edit-booking-addon-button {
+    font-size: var(--edit-booking-addon-button-wide);
   }
 }
 

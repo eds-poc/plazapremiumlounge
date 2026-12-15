@@ -6,7 +6,7 @@ import { openModal } from '../../scripts/modal-dialog.js';
 import buildBookingSteps from '../../scripts/booking-steps.js';
 import safeDescription from '../../scripts/safe-description.js';
 import {
-  bookingId, bookingLoader, dayText, fetchOrder, groupItems, itemPrice, money, orderCurrency,
+  bookingId, bookingLoader, dayText, fetchOrder, groupItems, itemPrice, orderCurrency,
   readTexts,
 } from '../../scripts/bookings.js';
 
@@ -183,6 +183,7 @@ export default function decorate(block) {
     // ones on sale for the chosen time and service (the add-ons API: their prices, stock,
     // description and image)
     const addOnCode = (addOn) => addOn.productCode || addOn.productDisplayName;
+    const isPerPerson = (basedOn) => /person/i.test(String(basedOn || ''));
     const catalog = new Map(booked.map((addOn) => {
       const qty = Number(addOn.quantity) || 1;
       const rates = addOn.itemPriceDetails?.baseRate || [];
@@ -201,12 +202,26 @@ export default function decorate(block) {
     }));
     let addOnsUnavailable = false;
 
-    // the booking as booked, and as the visitor changes it
+    // how much of an add-on is booked: per unit its quantity; per person the adults and children
+    // it's for (its price groups' counts, else its quantity as adults)
+    const bookedAmount = (addOn) => {
+      const qty = Number(addOn.quantity) || 1;
+      if (!isPerPerson(addOn.basedOn)) return { qty, adult: 0, child: 0 };
+      const rates = addOn.itemPriceDetails?.baseRate || [];
+      const countOf = (group) => Number(rates.find((x) => x.groups === group)?.count) || 0;
+      const adult = countOf('adult');
+      const child = countOf('child');
+      if (adult || child) return { qty: 0, adult, child };
+      return { qty: 0, adult: Math.min(qty, adults) || qty, child: 0 };
+    };
+
+    // the booking as booked, and as the visitor changes it (each add-on: { qty } per unit,
+    // { adult, child } per person)
     const original = {
       day: start?.[1] || '',
       time: start?.[2] ? `${start[2]}${start[3]}` : '',
       service: bookedService.code,
-      addOns: new Map(booked.map((addOn) => [addOnCode(addOn), Number(addOn.quantity) || 1])),
+      addOns: new Map(booked.map((addOn) => [addOnCode(addOn), bookedAmount(addOn)])),
     };
     const state = { ...original, addOns: new Map(original.addOns) };
     const serviceName = (code) => [...services, bookedService].find((x) => x.code === code)?.name || '';
@@ -400,23 +415,41 @@ export default function decorate(block) {
     const sumTime = summaryRow(text('summaryTime'));
     const sumGuests = summaryRow(text('summaryGuests'));
     const sumServices = summaryRow(text('summaryServices'));
+    // the add-ons chosen, on their own row (as the source's "Additional Services:")
+    const sumAddOns = summaryRow(translate('cartAdditionalServices'));
     summary.append(summaryRows);
 
     const timeValue = (value, node) => {
       node.replaceChildren(value);
       if (value && text('hours')) node.append(el('span', 'edit-booking-unit', text('hours')));
     };
-    const qtyOf = (code, map = state.addOns) => map.get(code) || 0;
+    const NONE = { qty: 0, adult: 0, child: 0 };
+    const amountOf = (code, map = state.addOns) => ({ ...NONE, ...map.get(code) });
+    // how many: the quantity, or the adults and children together
+    const qtyOf = (code, map = state.addOns) => {
+      const { qty, adult, child } = amountOf(code, map);
+      return qty + adult + child;
+    };
+    const sameAmount = (a, b) => a.qty === b.qty && a.adult === b.adult && a.child === b.child;
     const changed = () => state.day !== original.day || state.time !== original.time
       || state.service !== original.service
-      || [...catalog.keys()].some((code) => qtyOf(code) !== qtyOf(code, original.addOns));
-    const servicesNodes = () => {
-      const nodes = [el('span', 'edit-booking-service', serviceName(state.service))];
-      catalog.forEach((entry, code) => {
-        if (qtyOf(code) > 0) nodes.push(el('span', 'edit-booking-service', `${qtyOf(code)} x ${entry.name}`));
-      });
-      return nodes;
+      || [...catalog.keys()]
+        .some((code) => !sameAmount(amountOf(code), amountOf(code, original.addOns)));
+    // an add-on's lines as the source writes them: "2x Name" per unit; per person one line a
+    // group, "Adult(s):1x Name" (`spaced`, the summary's: "Adult(s): 1x Name")
+    const amountLines = (code, map = state.addOns, spaced = false) => {
+      const entry = catalog.get(code);
+      const { qty, adult, child } = amountOf(code, map);
+      if (!entry) return [];
+      if (!isPerPerson(entry.basedOn)) return qty > 0 ? [`${qty}x ${entry.name}`] : [];
+      const gap = spaced ? ' ' : '';
+      return [[text('adults'), adult], [text('children'), child]]
+        .filter(([, n]) => n > 0)
+        .map(([label, n]) => `${label}:${gap}${n}x ${entry.name}`);
     };
+    const addOnNodes = () => [...catalog.keys()]
+      .flatMap((code) => amountLines(code, state.addOns, true))
+      .map((line) => el('span', 'edit-booking-service', line));
 
     // the page from the state: the form, the rows, the summary, the add-ons and Submit
     const refresh = () => {
@@ -432,9 +465,18 @@ export default function decorate(block) {
       sumDate.textContent = dayText(state.day);
       timeValue(state.time, sumTime);
       sumGuests.textContent = guestsText(false);
-      sumServices.replaceChildren(...servicesNodes());
+      sumServices.replaceChildren(el('span', 'edit-booking-service', serviceName(state.service)));
+      const chosen = addOnNodes();
+      sumAddOns.replaceChildren(...chosen);
+      sumAddOns.parentElement.hidden = !chosen.length;
+      // each add-on's row: chosen (its amount shown, the source's selected look) or not; Edit once
+      // booked or chosen, else Add
       addOnActions.forEach((action, code) => {
-        action.textContent = qtyOf(code) > 0 ? text('edit') : text('add');
+        const li = action.closest('.edit-booking-addon');
+        const lines = amountLines(code);
+        li?.classList.toggle('is-selected', lines.length > 0);
+        li?.querySelector('.edit-booking-addon-detail')?.replaceChildren(...lines.flatMap((line, i) => (i ? [el('br'), line] : [line])));
+        action.textContent = catalog.get(code)?.booked || qtyOf(code) > 0 ? text('edit') : text('add');
       });
       submit.hidden = !changed();
     };
@@ -445,16 +487,18 @@ export default function decorate(block) {
      * @param {string} title
      * @param {() => Node[]} nodes Its content, built on the first open (the modal is kept)
      * @param {HTMLElement} trigger
+     * @param {{hiddenTitle?: boolean, styles?: string[]}} [options] hiddenTitle: the title for
+     *   screen readers only (its bar shows just the close); styles: the dialog's classes
      */
-    const popup = (key, title, nodes, trigger) => openModal({
+    const popup = (key, title, nodes, trigger, options = {}) => openModal({
       key: `edit-booking-${key}-${orderId}`,
       trigger,
       content: () => {
         // the modal sits outside the block: its content in a box of the block's own (the form
         // styles for its fields)
         const box = el('div', 'form-fields edit-booking-popup');
-        box.append(el('h2', '', title), ...nodes());
-        return [box];
+        box.append(el('h2', options.hiddenTitle ? 'visually-hidden' : '', title), ...nodes());
+        return Object.assign([box], { styles: options.styles });
       },
     });
     const confirmButton = (onConfirm) => {
@@ -467,9 +511,62 @@ export default function decorate(block) {
     };
 
     /**
-     * An add-on's popup (built on its first open): its description, image and unit, the quantity
-     * (per unit, up to its stock) or the adults and children it's for (per person, with All
-     * guests), and its total from the unit prices.
+     * A − value + stepper as the source's: a warm grey pill, − and + hidden at its limits (focus
+     * moves to what's left).
+     * @param {string} label
+     * @returns {{line: HTMLElement, set: (value: number, min: number, max: number) => void,
+     *   get: () => number, wrap: HTMLElement}}
+     */
+    const stepper = (label) => {
+      const line = el('div', 'edit-booking-quantity');
+      const name = el('span', 'edit-booking-quantity-label', label);
+      count += 1;
+      name.id = `edit-booking-qty-label-${count}`;
+      const wrap = el('div', 'edit-booking-stepper');
+      wrap.setAttribute('role', 'group');
+      wrap.setAttribute('aria-labelledby', name.id);
+      const minus = button('edit-booking-step edit-booking-minus', '−');
+      const plus = button('edit-booking-step edit-booking-plus', '+');
+      minus.setAttribute('aria-label', translate('propertyFewer', { group: label }));
+      plus.setAttribute('aria-label', translate('propertyMoreOf', { group: label }));
+      const value = el('output', 'edit-booking-qty', 0);
+      value.tabIndex = -1;
+      let now = 0;
+      let low = 0;
+      let high = 0;
+      const set = (n, min = low, max = high) => {
+        low = min;
+        high = Math.max(min, max);
+        now = Math.max(low, Math.min(high, n));
+        value.value = String(now);
+        const focused = document.activeElement;
+        minus.hidden = now <= low;
+        plus.hidden = now >= high;
+        // a hidden button's focus goes to the other, else the value
+        if (focused?.hidden && (focused === minus || focused === plus)) {
+          const other = focused === minus ? plus : minus;
+          (other.hidden ? value : other).focus();
+        }
+      };
+      const step = (by) => {
+        set(now + by);
+        wrap.dispatchEvent(new CustomEvent('edit-booking:step', { bubbles: true, detail: { by } }));
+      };
+      minus.addEventListener('click', () => step(-1));
+      plus.addEventListener('click', () => step(1));
+      wrap.append(minus, value, plus);
+      line.append(name, wrap);
+      return {
+        line, wrap, set, get: () => now,
+      };
+    };
+
+    /**
+     * An add-on's popup (built on its first open), as the source's: its name, description and
+     * image, the quantity (per unit: from what's booked up to the stock) or the adults and children
+     * it's for (per person: from what's booked up to the booking's guests, at most 2 children an
+     * adult, with All Guests), the service total, and Edit or Add. A message under the quantity
+     * says when its limit is reached.
      * @param {string} code
      * @returns {() => void} opens it
      */
@@ -477,92 +574,113 @@ export default function decorate(block) {
     const addOnPopup = (code) => {
       if (addOnPopups.has(code)) return addOnPopups.get(code);
       const entry = catalog.get(code);
-      const perPerson = /person/i.test(entry.basedOn);
-      const total = el('b', 'edit-booking-total');
-      const stepper = (label, limit) => {
-        const wrap = el('div', 'edit-booking-stepper');
-        const minus = button('edit-booking-step', '−');
-        const plus = button('edit-booking-step', '+');
-        const value = el('output', 'edit-booking-qty', 0);
-        minus.setAttribute('aria-label', `${label} −`);
-        plus.setAttribute('aria-label', `${label} +`);
-        const set = (n) => {
-          value.value = String(Math.max(0, Math.min(limit(), n)));
-          minus.disabled = Number(value.value) <= 0;
-          plus.disabled = Number(value.value) >= limit();
-        };
-        const step = (by) => {
-          set(Number(value.value) + by);
-          wrap.dispatchEvent(new Event('change', { bubbles: true }));
-        };
-        minus.addEventListener('click', () => step(-1));
-        plus.addEventListener('click', () => step(1));
-        const line = el('div', 'edit-booking-quantity');
-        line.append(el('span', 'edit-booking-quantity-label', label), wrap);
-        wrap.append(minus, value, plus);
-        return { line, set, get: () => Number(value.value) };
-      };
-      // per unit: up to the stock left plus the booked quantity (99 when the stock isn't known),
-      // and no more than the product allows (`limit`; never below what's booked)
-      const stock = () => {
-        const bookedQty = qtyOf(code, original.addOns);
-        const left = entry.stock === undefined ? 99 : entry.stock + bookedQty;
-        return entry.limit ? Math.max(bookedQty, Math.min(entry.limit, left)) : left;
-      };
+      const perPerson = isPerPerson(entry.basedOn);
       const lines = perPerson
-        ? [stepper(text('adults'), () => adults), stepper(text('children'), () => children)]
-        : [stepper(text('quantity'), stock)];
+        ? [stepper(translate('editBookingAddOnAdults')), stepper(translate('editBookingAddOnChildren'))]
+        : [stepper(text('quantity'))];
+      const quantities = el('div', 'edit-booking-quantities');
+      quantities.append(...lines.map((l) => l.line));
+      const note = el('p', 'edit-booking-quantity-message');
+      note.setAttribute('role', 'alert');
+      let noteTimer;
+      const say = (words, brief = false) => {
+        clearTimeout(noteTimer);
+        note.textContent = words;
+        if (brief) noteTimer = setTimeout(() => { note.textContent = ''; }, 3000);
+      };
       const all = el('label', 'form-check-label edit-booking-all');
       const allBox = el('input', 'form-check-input');
       allBox.type = 'checkbox';
       all.prepend(allBox, ` ${text('allGuests')}`);
+
+      // the limits: per person the booked adults and children at least, the booking's adults
+      // (at most 9) and at most 2 children an adult (and the booking's children, at most 9); per
+      // unit the booked quantity at least, the stock at most (no limit when it isn't known)
+      const asBooked = () => amountOf(code, original.addOns);
+      const adultMax = () => Math.min(adults, 9);
+      const childMax = (adult) => Math.min(children, 2 * adult, 9);
+      const unitMax = () => (entry.stock === undefined
+        ? Infinity : Math.max(entry.stock, asBooked().qty));
+      const setPeople = (adult, child) => {
+        lines[0].set(adult, asBooked().adult, adultMax());
+        lines[1].set(child, asBooked().child, childMax(lines[0].get()));
+        allBox.checked = lines[0].get() === adultMax() && lines[1].get() === childMax(adultMax());
+      };
+
+      // the total as the source shows it: the currency and the amount with 2 decimals (per unit at
+      // least one unit's price)
+      const total = el('b', 'edit-booking-total');
       const updateTotal = () => {
         const amount = perPerson
           ? lines[0].get() * entry.adultPrice + lines[1].get() * entry.childPrice
-          : lines[0].get() * entry.unitPrice;
-        total.textContent = money(amount, entry.currency || currency);
-        if (perPerson) allBox.checked = lines[0].get() === adults && lines[1].get() === children;
+          : (lines[0].get() || 1) * entry.unitPrice;
+        total.textContent = `${entry.currency || currency} ${amount.toFixed(2)}`;
       };
-      allBox.addEventListener('change', () => {
-        lines[0].set(allBox.checked ? adults : 0);
-        lines[1].set(allBox.checked ? children : 0);
+      quantities.addEventListener('edit-booking:step', (e) => {
+        if (perPerson) {
+          setPeople(lines[0].get(), lines[1].get());
+        } else if (e.detail.by > 0 && lines[0].get() >= unitMax()) {
+          say(translate('editBookingMaxQuantity', { n: unitMax() }), true);
+        } else say('');
         updateTotal();
       });
-      const details = el('div', 'edit-booking-addon-details');
-      const box = el('div', 'edit-booking-addon-popup');
-      box.addEventListener('change', updateTotal);
+      allBox.addEventListener('change', () => {
+        // (as the source's: ticking chooses every guest; unticking changes nothing)
+        if (allBox.checked) setPeople(adultMax(), childMax(adultMax()));
+        updateTotal();
+      });
+
+      const head = el('div', 'edit-booking-addon-head');
+      const title = el('p', 'edit-booking-addon-title', entry.name);
+      const description = el('div', 'edit-booking-addon-description');
+      head.append(title, description);
+      const image = el('img', 'edit-booking-addon-image');
+      image.alt = entry.name;
+      // (an image that doesn't load leaves no gap)
+      image.addEventListener('error', () => { image.hidden = true; });
+      const unit = el('p', 'edit-booking-addon-unit');
+      const people = el('div', 'edit-booking-addon-people');
+      people.append(quantities);
+      if (perPerson && text('allGuests')) people.append(all);
+      people.append(note);
+      const save = button('edit-booking-addon-save');
+      const foot = el('div', 'edit-booking-addon-foot');
       const totalLine = el('p', 'edit-booking-total-line');
       totalLine.append(el('span', '', text('serviceTotal')), ' ', total);
-      box.append(...lines.map((l) => l.line));
-      if (perPerson && text('allGuests')) box.append(all);
-      box.append(totalLine);
-      const save = button('button tertiary edit-booking-addon-save');
+      totalLine.setAttribute('aria-live', 'polite');
+      foot.append(totalLine, save);
       save.addEventListener('click', () => {
-        state.addOns.set(code, perPerson ? lines[0].get() + lines[1].get() : lines[0].get());
+        if (!perPerson && lines[0].get() < asBooked().qty) {
+          say(translate('editBookingMinQuantity', { n: asBooked().qty }));
+          return;
+        }
+        state.addOns.set(code, perPerson
+          ? { qty: 0, adult: lines[0].get(), child: lines[1].get() }
+          : { qty: lines[0].get(), adult: 0, child: 0 });
         refresh();
         save.closest('dialog')?.close();
       });
       const open = () => {
         // the details as the latest answer gives them
-        details.replaceChildren();
-        if (entry.description) details.append(el('div', 'edit-booking-addon-description'));
-        details.firstChild?.append(safeDescription(entry.description));
-        if (entry.image) {
-          const img = el('img', 'edit-booking-addon-image');
-          img.src = entry.image;
-          img.alt = entry.name;
-          img.loading = 'lazy';
-          details.append(img);
-        }
-        if (entry.unitLabel) details.append(el('p', 'edit-booking-addon-unit', entry.unitLabel));
-        const qty = qtyOf(code);
+        title.textContent = entry.name;
+        description.replaceChildren(safeDescription(entry.description || ''));
+        description.hidden = !entry.description;
+        image.hidden = !entry.image;
+        if (entry.image && image.getAttribute('src') !== entry.image) image.src = entry.image;
+        unit.textContent = entry.unitLabel || '';
+        unit.hidden = !entry.unitLabel;
+        say('');
+        // what's chosen so far; a new add-on starts at 1 (per person 1 adult)
+        const chosen = amountOf(code);
+        const fresh = qtyOf(code) === 0 && !entry.booked;
         if (perPerson) {
-          lines[0].set(Math.min(qty, adults));
-          lines[1].set(Math.max(0, qty - adults));
-        } else lines[0].set(qty);
-        save.textContent = qty > 0 ? text('update') : text('add');
+          setPeople(fresh ? Math.min(1, adultMax()) : chosen.adult, fresh ? 0 : chosen.child);
+        } else lines[0].set(chosen.qty || 1, asBooked().qty, unitMax());
+        save.textContent = entry.booked || qtyOf(code) > 0 ? text('edit') : text('add');
         updateTotal();
-        popup(`addon-${code}`, entry.name, () => [details, box, save], addOnActions.get(code));
+        popup(`addon-${code}`, entry.name, () => [head, image, unit, people, foot], addOnActions.get(code), {
+          hiddenTitle: true, styles: ['edit-booking-addon-modal'],
+        });
       };
       addOnPopups.set(code, open);
       return open;
@@ -577,7 +695,9 @@ export default function decorate(block) {
         const action = button('edit-booking-addon-button');
         action.addEventListener('click', () => addOnPopup(code)());
         addOnActions.set(code, action);
-        li.append(el('span', 'edit-booking-addon-name', entry.name), action);
+        // its name, what's chosen ("Adult(s):1x Shower - 30 Mins", filled in by refresh) and
+        // Add or Edit
+        li.append(el('span', 'edit-booking-addon-name', entry.name), el('span', 'edit-booking-addon-detail'), action);
         return li;
       }));
       // the note as authored (its link to customer service kept)
@@ -765,8 +885,14 @@ export default function decorate(block) {
       if (state.time !== original.time) lines.push([text('summaryTime'), original.time, state.time]);
       if (state.service !== original.service) lines.push([text('summaryServices'), serviceName(original.service), serviceName(state.service)]);
       catalog.forEach((entry, code) => {
-        const before = qtyOf(code, original.addOns);
-        if (qtyOf(code) !== before) lines.push([`${entry.name}:`, before, qtyOf(code)]);
+        const before = amountOf(code, original.addOns);
+        const after = amountOf(code);
+        if (sameAmount(before, after)) return;
+        // per person: the adults and children ("2, 0 → 3, 1" as "Adult(s) 2, Child(ren) 0")
+        const shown = (amount) => (isPerPerson(entry.basedOn)
+          ? `${text('adults')} ${amount.adult}, ${text('children')} ${amount.child}`
+          : amount.qty);
+        lines.push([`${entry.name}:`, shown(before), shown(after)]);
       });
       changesList.replaceChildren(...lines.map(([label, before, after]) => {
         const li = el('li');

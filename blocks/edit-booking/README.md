@@ -28,13 +28,26 @@ text with Try again. The site's loader shows until the booking is in.
 - **Additional services**: the booked add-ons (Edit) and the ones on sale for the chosen day, time
   and service (Add), from the **add-ons API** (below, the same as Book Your Visit's), refreshed
   when the day, the time or the service changes (an older answer that comes after a newer request
-  is ignored). Add or Edit opens a popup: the description, image and unit, the quantity (per unit:
-  up to the stock left plus what's booked, and no more than the product allows) or the adults and
-  children it's for (per person, with All guests), and the service total. An add-on sold out (or
-  not available) that isn't booked isn't listed; a booked one keeps its row, its quantity up to
-  what's booked. An add-on no longer on sale after a change leaves the list (unless booked). If the
-  API fails, the section shows the booked add-ons only (none: no section). If it answers none on
-  sale for a booking with add-ons, the **addonsUnavailable** note shows (the source's message).
+  is ignored).
+  - **Each row**: the add-on's name; once chosen (booked or added), what's chosen
+    ("2x XO Sauce", per person "Adult(s):1x Shower - 30 Mins" and "Child(ren):1x …") on the
+    staging site's light sand row; **Edit** once booked or chosen, else **Add**. The summary
+    lists the chosen add-ons under **Additional Services:** ("Adult(s): 1x Shower - 30 Mins").
+  - **Add or Edit opens a popup** as the staging site's: the name over the description, the
+    image and unit, the quantity, then the **service total** ("MYR 321.45", 2 decimals) beside
+    **Edit** (booked or chosen) or **Add**. − and + hide at their limits.
+  - **Per unit**: **Quantity**, from what's booked (it can't go lower; "Minimum quantity is N")
+    up to the stock (`availableInventory`; "Maximum available quantity is N" when + reaches it).
+    A new add-on opens at 1.
+  - **Per person**: **Adults** and **Children**, from what's booked up to the booking's adults
+    (at most 9) and children (at most 2 an adult, and 9), with **All Guests** (ticking chooses
+    every guest). A new add-on opens at 1 adult.
+  - An add-on sold out (or not available) that isn't booked isn't listed; a booked one keeps its
+    row. An add-on no longer on sale after a change leaves the list (unless booked). If the API
+    fails, the section shows the booked add-ons only (none: no section). If it answers none on
+    sale for a booking with add-ons, the **addonsUnavailable** note shows (the source's message).
+  - The popup's own words (Adults, Children, the limits' messages, Additional Services) come
+    from the site's translations, not the table.
 
 Once something changed, **Submit & Review Changes** shows: a popup lists each change (before →
 after) under the confirmation text. Its Confirm button stays disabled until the booking change

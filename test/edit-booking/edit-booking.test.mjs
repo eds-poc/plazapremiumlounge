@@ -69,9 +69,12 @@ function order({
         productCode: a.code,
         productDisplayName: a.name,
         serviceType: 'ADDON',
-        basedOn: 'Per Unit',
+        basedOn: a.basedOn || 'Per Unit',
         quantity: a.quantity,
-        itemPriceDetails: price(108 * a.quantity),
+        // per person: its price groups with their counts (the adults and children it's for)
+        itemPriceDetails: a.groups
+          ? { productTotalPrice: { totalPrice: 250 }, baseRate: a.groups.map((g) => ({ currency: 'HKD', ...g })) }
+          : price(108 * a.quantity),
       })),
     ],
   };
@@ -128,12 +131,18 @@ async function open({
   return page;
 }
 
-/** The add-ons section: each row's name and its button's text, and the note. */
+/**
+ * The add-ons section: each row's name and its button's text, and the note; what each chosen row
+ * shows (`details`), and the summary's Additional Services row.
+ */
 const section = (page) => page.evaluate(() => {
   const s = document.querySelector('.edit-booking-addons');
+  const extra = [...document.querySelectorAll('.edit-booking-summary-row')].find((r) => /Additional/.test(r.textContent));
   return {
     hidden: s.hidden,
     rows: [...s.querySelectorAll('.edit-booking-addon')].map((li) => `${li.querySelector('.edit-booking-addon-name').textContent}|${li.querySelector('.edit-booking-addon-button').textContent}`),
+    details: [...s.querySelectorAll('.edit-booking-addon.is-selected .edit-booking-addon-detail')].map((d) => d.innerText.replace(/\n/g, ' / ')),
+    summary: extra && !extra.hidden ? [...extra.querySelectorAll('dd span')].map((x) => x.textContent) : [],
     note: s.querySelector('.edit-booking-addons-note')?.textContent.trim() || '',
   };
 });
@@ -142,7 +151,7 @@ const rowNames = (s) => s.rows.map((r) => r.split('|')[0]);
 /** Opens an add-on's popup (by its name). */
 async function openAddOn(page, name) {
   await page.locator('.edit-booking-addon', { hasText: name }).locator('.edit-booking-addon-button').click();
-  await page.waitForSelector('dialog.modal[open] .edit-booking-addon-popup');
+  await page.waitForSelector('dialog.modal[open] .edit-booking-addon-people');
 }
 const popup = (page) => page.evaluate(() => {
   const d = document.querySelector('dialog.modal[open]');
@@ -150,17 +159,26 @@ const popup = (page) => page.evaluate(() => {
     title: d.querySelector('h2')?.textContent,
     labels: [...d.querySelectorAll('.edit-booking-quantity-label')].map((l) => l.textContent),
     qty: [...d.querySelectorAll('.edit-booking-qty')].map((q) => Number(q.value || q.textContent)),
-    plusDisabled: [...d.querySelectorAll('.edit-booking-step:last-child')].map((b) => b.disabled),
+    // − and + are hidden at their limits (as the source's)
+    minusHidden: [...d.querySelectorAll('.edit-booking-minus')].map((b) => b.hidden),
+    plusHidden: [...d.querySelectorAll('.edit-booking-plus')].map((b) => b.hidden),
     total: d.querySelector('.edit-booking-total')?.textContent,
     unit: d.querySelector('.edit-booking-addon-unit')?.textContent || '',
-    image: !!d.querySelector('.edit-booking-addon-image'),
+    image: !!d.querySelector('.edit-booking-addon-image[src]'),
+    name: d.querySelector('.edit-booking-addon-title')?.textContent || '',
     description: (d.querySelector('.edit-booking-addon-description')?.textContent || '').slice(0, 30),
+    save: d.querySelector('.edit-booking-addon-save')?.textContent,
+    message: d.querySelector('.edit-booking-quantity-message')?.textContent || '',
+    allChecked: !!d.querySelector('.edit-booking-all input')?.checked,
   };
 });
-const plus = (page, i, times = 1) => page.evaluate(([n, k]) => {
-  const b = document.querySelectorAll('dialog.modal[open] .edit-booking-stepper')[n].querySelectorAll('.edit-booking-step')[1];
+// (clicked from the page, also once hidden: the stepper keeps to its limits)
+const step = (page, i, which, times = 1) => page.evaluate(([n, w, k]) => {
+  const b = document.querySelectorAll('dialog.modal[open] .edit-booking-stepper')[n].querySelector(`.edit-booking-${w}`);
   for (let j = 0; j < k; j += 1) b.click();
-}, [i, times]);
+}, [i, which, times]);
+const plus = (page, i, times = 1) => step(page, i, 'plus', times);
+const minus = (page, i, times = 1) => step(page, i, 'minus', times);
 const closePopup = (page) => page.evaluate(() => document.querySelector('dialog.modal[open]')?.close());
 // the form's time and service (also on phones, where the rows' popups set the same state)
 const setTime = (page, time) => page.evaluate((t) => {
@@ -213,25 +231,28 @@ for (const width of widths) {
   let s = await section(page);
   check(`${width} the list: the booked XO Sauce (Edit) and Luggage Wrapping on sale (Add)`, !s.hidden && s.rows.some((r) => /XO Sauce.*\|Edit$/.test(r)) && s.rows.some((r) => /Luggage Wrapping.*\|Add$/.test(r)) && s.rows.length === 2, JSON.stringify(s));
 
-  // per unit: Luggage Wrapping, the booked lounge's plan (HKD 80.75), up to its limit 10 (stock 30)
+  // per unit, not booked: Luggage Wrapping, the booked lounge's plan (HKD 80.75); it opens at 1,
+  // up to its stock (30, as the source's; the product's own limit 10 isn't used)
   await openAddOn(page, 'Luggage Wrapping');
   let p = await popup(page);
-  check(`${width} Luggage Wrapping's popup: Quantity, its unit label, image and description from the API`, p.labels.join() === 'Quantity' && p.unit === 'Pieces' && p.image && p.description.length > 0, JSON.stringify(p));
-  await plus(page, 0, 12);
+  check(`${width} Luggage Wrapping's popup: its name and description over the image, Quantity, its unit label; Add`, p.labels.join() === 'Quantity' && p.unit === 'Pieces' && p.image && p.description.length > 0 && /Luggage/.test(p.name) && p.save === 'Add', JSON.stringify(p));
+  check(`${width} Luggage Wrapping opens at 1 (HKD 80.75), − shown (back to 0 allowed: not booked)`, p.qty[0] === 1 && p.total === 'HKD 80.75' && !p.minusHidden[0], JSON.stringify(p));
+  await plus(page, 0, 40);
   p = await popup(page);
-  check(`${width} Luggage Wrapping: + stops at the product's limit 10 (stock 30); total 10 × HKD 80.75`, p.qty[0] === 10 && p.plusDisabled[0] && p.total === 'HKD 807.50', JSON.stringify(p));
+  check(`${width} Luggage Wrapping: + stops at the stock 30, + hidden, the limit said; total 30 × HKD 80.75 (no grouping)`, p.qty[0] === 30 && p.plusHidden[0] && p.total === 'HKD 2422.50' && /Maximum available quantity is 30/.test(p.message), JSON.stringify(p));
   await closePopup(page);
-  // the booked XO Sauce: stock 15 + the 1 booked, capped at 10
+  // the booked XO Sauce (1): at least what's booked, up to its stock 15
   await openAddOn(page, 'XO Sauce');
   p = await popup(page);
-  check(`${width} XO Sauce (booked 1): opens at 1, HKD 108.00`, p.qty[0] === 1 && p.total === 'HKD 108.00', JSON.stringify(p));
-  await plus(page, 0, 12);
+  check(`${width} XO Sauce (booked 1): opens at 1, HKD 108.00, − hidden (not below what's booked), Edit`, p.qty[0] === 1 && p.total === 'HKD 108.00' && p.minusHidden[0] && p.save === 'Edit', JSON.stringify(p));
+  await minus(page, 0, 2);
+  await plus(page, 0, 20);
   p = await popup(page);
-  check(`${width} XO Sauce: + stops at 10 (the product's limit; stock 15 + 1 booked)`, p.qty[0] === 10 && p.plusDisabled[0], JSON.stringify(p));
+  check(`${width} XO Sauce: − does nothing at 1; + stops at the stock 15`, p.qty[0] === 15 && p.plusHidden[0], JSON.stringify(p));
   await closePopup(page);
   // add 2 Luggage Wrapping: Submit & Review lists it
   await openAddOn(page, 'Luggage Wrapping');
-  await plus(page, 0, 2);
+  await plus(page, 0, 1);
   await page.locator('dialog.modal[open] .edit-booking-addon-save').click();
   await page.waitForTimeout(300);
   s = await section(page);
@@ -239,6 +260,7 @@ for (const width of widths) {
   await page.waitForSelector('dialog.modal[open] .edit-booking-changes');
   const changes = await page.evaluate(() => [...document.querySelectorAll('dialog.modal[open] .edit-booking-changes li')].map((li) => li.textContent));
   check(`${width} added 2 Luggage Wrapping: its row says Edit; Submit & Review lists "0 → 2"`, s.rows.some((r) => /Luggage Wrapping.*\|Edit$/.test(r)) && changes.some((c) => /Luggage Wrapping.*0 → 2/.test(c)), JSON.stringify([s.rows, changes]));
+  check(`${width} the rows show what's chosen ("1x XO…", "2x Luggage…"); the summary's Additional Services lists both`, s.details.some((d) => /^1x .*XO Sauce/.test(d)) && s.details.some((d) => /^2x .*Luggage Wrapping/.test(d)) && s.summary.length === 2, JSON.stringify(s));
   await closePopup(page);
 
   // a time change asks again with the new start
@@ -310,11 +332,15 @@ for (const width of widths) {
   check(`${width} Gate 60: Shower and Sakura (per person) on sale, at Add`, s.rows.length === 2 && s.rows.every((r) => r.endsWith('|Add')) && s.rows.some((r) => /Shower/.test(r)), JSON.stringify(s));
   await openAddOn(pp, 'Shower');
   p = await popup(pp);
-  check(`${width} Shower's popup: Adults and Children steppers, none chosen`, p.labels.length === 2 && p.qty.join() === '0,0' && p.total === 'HKD 0.00', JSON.stringify(p));
+  check(`${width} Shower's popup (not booked): Adults and Children, it opens at 1 adult (HKD 250.00), Add`, p.labels.join() === 'Adults,Children' && p.qty.join() === '1,0' && p.total === 'HKD 250.00' && p.save === 'Add', JSON.stringify(p));
   await pp.locator('dialog.modal[open] .edit-booking-all input').check();
   await pp.waitForTimeout(200);
   p = await popup(pp);
   check(`${width} All guests: 2 adults × HKD 250 + 1 child × HKD 250 = HKD 750.00 (the API's 500 for 2 adults, 250 for 1 child, split)`, p.qty.join() === '2,1' && p.total === 'HKD 750.00', JSON.stringify(p));
+  // at most 2 children an adult: no adults, no children
+  await minus(pp, 0, 2);
+  p = await popup(pp);
+  check(`${width} adults down to 0: children down to 0 too (at most 2 an adult), All guests unticked`, p.qty.join() === '0,0' && p.plusHidden[1] && !p.allChecked, JSON.stringify(p));
   await closePopup(pp);
   await openAddOn(pp, 'Sakura');
   await pp.locator('dialog.modal[open] .edit-booking-all input').check();
@@ -325,6 +351,32 @@ for (const width of widths) {
   check(`${width} Gate 60's request: its product and lounge, the guests`, request.productCode === 'PRD3769' && request.propertyCode === 'PRPRTY814' && request.guests.adult === 2 && request.guests.child === 1, JSON.stringify(request));
   check(`${width} no page errors (per person)`, !pp.errors.length, pp.errors.join(' | '));
   await pp.close();
+
+  // 4. Gate 60 with the Shower booked for 1 adult (its price group's count): not below that
+  const ppBooked = await open({
+    width,
+    booking: order({
+      property: 'PRPRTY814',
+      product: 'PRD3769',
+      catalogue: 'PRD3769-Regular-PRPRTY814-LOUNGE-LCTN517-RTPLN3771',
+      addOns: [{
+        code: 'PRD3356', name: 'Shower', quantity: 1, basedOn: 'Per Person', groups: [{ groups: 'adult', count: 1, price: 250 }],
+      }],
+    }),
+    answer: GATE60,
+  });
+  s = await section(ppBooked);
+  check(`${width} booked Shower: its row shows "Adult(s):1x …" (Edit), the summary "Adult(s): 1x …"`, s.details.some((d) => /^Adult\(s\):1x /.test(d)) && s.summary.some((x) => /^Adult\(s\): 1x /.test(x)) && s.rows.some((r) => /\|Edit$/.test(r)), JSON.stringify(s));
+  await openAddOn(ppBooked, s.rows.find((r) => /\|Edit$/.test(r)).split('|')[0]);
+  p = await popup(ppBooked);
+  check(`${width} booked Shower's popup: 1 adult, − hidden (not below what's booked), Edit`, p.qty.join() === '1,0' && p.minusHidden[0] && p.save === 'Edit', JSON.stringify(p));
+  await plus(ppBooked, 1, 1);
+  await ppBooked.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await ppBooked.waitForTimeout(300);
+  s = await section(ppBooked);
+  check(`${width} plus a child, saved: the row shows both groups, the summary too`, s.details.some((d) => /Adult\(s\):1x .* \/ Child\(ren\):1x /.test(d)) && s.summary.length === 2, JSON.stringify(s));
+  check(`${width} no page errors (per person, booked)`, !ppBooked.errors.length, ppBooked.errors.join(' | '));
+  await ppBooked.close();
   /* eslint-enable no-await-in-loop */
 }
 await browser.close();
