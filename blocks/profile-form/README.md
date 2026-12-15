@@ -3,8 +3,8 @@
 The logged-in member's profile form (the live site's Update Profile): two boxes, Basic Information
 and Optional Information, filled from the GetProfile API with the member's login token; the
 newsletter checkbox and Save below. Authors write the texts; the block's code sets the fields, where
-each value comes from, and the layout. **Save** sends the profile to the UpdateProfile API (see
-[Saving](#saving-updateprofile)).
+each value comes from, and the layout. **Save** sends the profile to the updateMemberProfile API (see
+[Saving](#saving-updatememberprofile)).
 
 The page needs a login: a guest on a members' page (`members-only` true in the metadata sheet, e.g.
 a row `/**/membership/**`) is sent to the home page with the page in `?redirectUrl=`; the login
@@ -56,9 +56,9 @@ profile." with Try again.
 | nationality | `nationality` | Only by a name; stays Select until the API gives one |
 | isReceivePromotion | `isReceivePromotion` | |
 
-## Saving (UpdateProfile)
+## Saving (updateMemberProfile)
 
-Save posts the profile to `/api/v1/web/ppg-app/UpdateProfile` (`updateProfile` in
+Save posts the profile to `/api/v1/web/ppg-app/updateMemberProfile` (`updateProfile` in
 `scripts/endpoints.js`) with the login token (`Authorization: Bearer <jwt>`):
 
 ```json

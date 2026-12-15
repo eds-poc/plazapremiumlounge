@@ -65,7 +65,7 @@ const BOOKING_ENDPOINTS = {
   getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
   // the logged-in member's profile saved (POST, JSON: the Profile Form's payload(); Authorization:
   // Bearer <jwt>)
-  updateProfile: '/api/v1/web/ppg-app/UpdateProfile',
+  updateProfile: '/api/v1/web/ppg-app/updateMemberProfile',
   // the Booking Form (group-form) submit: a group booking request (POST, JSON: the group form's
   // payload(), blocks/booking-form)
   groupBooking: '/api/v1/web/ppg-app/groupBooking',
