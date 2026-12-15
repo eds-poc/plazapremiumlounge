@@ -48,7 +48,7 @@ function analyse(source) {
     if (/\bd-(sm|md|lg|xl)-none\b/.test(box.className) && !/\bd-none\b/.test(box.className)) return 'mobile';
     return /\bd-none\b.*\bd-(sm|md|lg|xl)-(block|flex|inline-block|grid)\b/.test(box.className) ? 'desktop' : 'hidden';
   };
-  const SKIP = /(^|\s)(newsletter|cookie|modal|offcanvas|bw-addon|booking-?widget|home-landing-booking)/i;
+  const SKIP = /(^|\s)(newsletter-wrapper|cookie|modal|offcanvas|bw-addon|booking-?widget|home-landing-booking)/i;
   const main = doc.querySelector('main, .contentWrapper, #main, [role="main"]') || doc.body;
   let sections = [...main.querySelectorAll('section')].filter((s) => !s.parentElement.closest('section') && !s.closest('header, footer') && !SKIP.test(s.className) && !s.hasAttribute('hidden'));
   sections = sections.flatMap((s) => {
@@ -63,7 +63,11 @@ function analyse(source) {
       && !SKIP.test(n.className) && !n.hasAttribute('hidden') && !/\bd-none\b/.test(n.className)
       && (n.matches('.fr-view') || (!n.parentElement.closest('div:not(.contentWrapper):not(main)') && sq(n.textContent).length > 20))
       && !n.parentElement.closest('.fr-view'));
-    sections = [...sections, ...between.filter((n) => !between.some((o) => o !== n && o.contains(n)))]
+    // forms outside the sections (e.g. a sign-up form in a .container-fluid) are content too
+    const forms = [...main.querySelectorAll('form')].filter((f) => !f.closest('section, header, footer, nav, .modal, [hidden]')
+      && !SKIP.test(f.className) && !SKIP.test(f.parentElement?.className || ''));
+    const picked = [...between, ...forms.map((f) => (f.parentElement && !f.parentElement.matches('main, .contentWrapper, .container-fluid') ? f.parentElement : f))];
+    sections = [...sections, ...picked.filter((n) => !picked.some((o) => o !== n && o.contains(n)))]
       .sort((x, y) => (x.compareDocumentPosition(y) & 4 ? -1 : 1));
   }
   const PLAIN_OK = /^(P|H[1-6]|UL|OL|LI|A|STRONG|B|EM|I|U|BR|IMG|TABLE|THEAD|TBODY|TR|TD|TH|SUP|SUB|HR|BLOCKQUOTE|SPAN)$/;
@@ -87,7 +91,7 @@ function analyse(source) {
         headings: [...s.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(visible).map((h) => ({ level: h.tagName, text: sq(h.textContent, 160), only: only(h) })),
         text: sq(s.textContent, 2000),
         // each text element (headings, paragraphs, list items, cells), repeats kept, for the text check
-        chunks: [...[...s.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,dt,dd,figcaption,blockquote')]
+        chunks: [...[...s.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,dt,dd,figcaption,blockquote,label')]
           .filter((n) => visible(n) && !n.querySelector('p,td,h1,h2,h3,h4,h5,h6'))
           // (a list item's own text, without its sub-list: each sub-item is its own chunk)
           .map((n) => { const c = n.cloneNode(true); c.querySelectorAll('ul, ol').forEach((l) => l.remove()); return sq(c.textContent, 400); })
