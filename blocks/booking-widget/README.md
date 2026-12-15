@@ -141,8 +141,11 @@ the choices in the address:
   region (the menu headings above the city), with the default one-hour lead time and the
   visitor's time zone. City links without a code (e.g. `Tianjin`) come with the service's list.
   When the service answers, its list takes over: a location chosen from the menu's list carries
-  over by its code (its full name, time zone and lead time), and the nearest airport is chosen if
-  the visitor hasn't chosen.
+  over by its code (its time zone and lead time) and keeps the name the visitor chose in the box,
+  and the nearest airport is chosen if the visitor hasn't chosen.
+- **The service's answer is kept for the session** (sessionStorage `ppl-locations:<language>`,
+  a day at most), so on the next pages Where shows the service's names straight away, with no new
+  request; the menu's list is only for a tab's first page, until the service answers.
 - On the city page, `airport` selects that airport in the filters (when there are several), and
   `date` and `time` go on to the lounge pages' View now links. `adult` and `children` are kept
   in the address for the booking steps to come.

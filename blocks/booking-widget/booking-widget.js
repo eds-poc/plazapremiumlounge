@@ -277,10 +277,46 @@ function readNearest(json) {
   return { code, type: toText(option.locationTypeCode) };
 }
 
+// the locations service's answer kept for the browser session, by language
+// (`ppl-locations:en`), for a day: Where then shows its names straight away on the next pages
+const LOCATIONS_KEY = 'ppl-locations';
+const LOCATIONS_MAX_AGE = 24 * 60 * 60 * 1000;
+
+/**
+ * The locations service's answer kept for a language, if any and less than a day old.
+ * @param {string} language
+ * @returns {Object|null} { data, defaultOption }
+ */
+function readKeptLocations(language) {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(`${LOCATIONS_KEY}:${language}`));
+    const recent = Date.now() - (Number(kept?.time) || 0) < LOCATIONS_MAX_AGE;
+    return recent && Array.isArray(kept.data) && kept.data.length ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps the locations service's answer for the session (storage full or blocked: not kept).
+ * @param {string} language
+ * @param {Object} json The answer
+ */
+function keepLocations(language, json) {
+  try {
+    sessionStorage.setItem(`${LOCATIONS_KEY}:${language}`, JSON.stringify({
+      time: Date.now(), data: json.data, defaultOption: json.defaultOption ?? null,
+    }));
+  } catch {
+    // asked again on the next page
+  }
+}
+
 /**
  * The locations in the page's language and the visitor's nearest one (when it's one of them),
- * loaded once per page (every widget on it shares them). A failed load is forgotten, so Try
- * again asks again; an answer without locations is a failure.
+ * loaded once per page (every widget on it shares them): the answer kept for the session (a day
+ * at most), else asked for and kept. A failed load is forgotten, so Try again asks again; an
+ * answer without locations is a failure (and isn't kept).
  * @returns {Promise<{locations: Object[], nearest: Object|null}>}
  */
 function loadLocations() {
@@ -288,7 +324,13 @@ function loadLocations() {
   if (!loads.has(language)) {
     const url = apiUrl('geoLocation');
     url.searchParams.set('languageCode', language);
-    const load = Promise.all([fetchJson(url, LOCATIONS_TIMEOUT_MS), getCityPages()])
+    const kept = readKeptLocations(language);
+    const answer = kept ? Promise.resolve(kept) : fetchJson(url, LOCATIONS_TIMEOUT_MS)
+      .then((json) => {
+        if (Array.isArray(json?.data) && json.data.length) keepLocations(language, json);
+        return json;
+      });
+    const load = Promise.all([answer, getCityPages()])
       .then(([json, pages]) => {
         if (!Array.isArray(json?.data) || !json.data.length) throw new Error('no locations in the answer');
         const locations = readLocations(json.data, pages);
@@ -360,6 +402,9 @@ function buildWhere(id, onPick) {
   let locations = null;
   let failed = false;
   let chosen = null;
+  // the text the box shows for the chosen location (a choice from the menu's list keeps its name
+  // when the service's list takes over)
+  let chosenText = '';
   // whether the visitor (or a script) has typed or chosen: the nearest airport is then left out
   let touched = false;
   let shown = [];
@@ -406,7 +451,7 @@ function buildWhere(id, onPick) {
       return;
     }
     const query = toSearch(input.value);
-    const all = !query || (chosen && input.value === chosen.label);
+    const all = !query || (chosen && input.value === chosenText);
     shown = all ? locations : searchLocations(locations, query);
     list.replaceChildren(...shown.map((loc) => {
       const option = el('li', 'booking-widget-option', loc.label);
@@ -441,10 +486,18 @@ function buildWhere(id, onPick) {
     }
   };
 
-  const pick = (loc, auto = false) => {
+  /**
+   * Chooses a location.
+   * @param {Object} loc
+   * @param {boolean} [auto] Chosen for the visitor (the nearest airport, a script) or carried over
+   * @param {string} [text] The box's text, if not the location's name (a carried-over choice keeps
+   *   the name the visitor chose)
+   */
+  const pick = (loc, auto = false, text = loc.label) => {
     touched = true;
     chosen = loc;
-    input.value = loc.label;
+    chosenText = text;
+    input.value = text;
     showError(false);
     close();
     onPick(loc, auto);
@@ -464,7 +517,8 @@ function buildWhere(id, onPick) {
    *   loads have settled without one
    */
   const load = () => {
-    const menu = readMenuLocations()
+    // (with the service's answer kept from an earlier page, its list comes straight away instead)
+    const menu = (readKeptLocations(getApiLanguage()) ? Promise.resolve([]) : readMenuLocations())
       .then((airports) => {
         // (the service's list, once in, stays)
         if (!airports.length || (locations && !locations[0]?.fromMenu)) return;
@@ -477,10 +531,11 @@ function buildWhere(id, onPick) {
       .then((answer) => {
         ({ locations } = answer);
         failed = false;
-        // a location chosen from the menu's list: the service's own entry for its code
+        // a location chosen from the menu's list: the service's own entry for its code (its time
+        // zone and lead time), the box keeping the name the visitor chose
         const carried = chosen?.fromMenu && locations.find((loc) => loc.code === chosen.code);
         const nearest = !touched && document.activeElement !== input && answer.nearest;
-        if (carried) pick(carried, true);
+        if (carried) pick(carried, true, chosenText);
         else if (nearest) pick(nearest, true);
         else if (isOpen()) render();
       })
@@ -501,7 +556,7 @@ function buildWhere(id, onPick) {
   input.addEventListener('click', () => { if (!isOpen()) open(); });
   input.addEventListener('input', () => {
     touched = true;
-    if (chosen && input.value !== chosen.label) chosen = null;
+    if (chosen && input.value !== chosenText) chosen = null;
     showError(false);
     open();
   });
