@@ -270,6 +270,39 @@ function loadSource(state, select, map) {
   });
 }
 
+/**
+ * Fills a phone field's code from the source's guest checkout list (scripts/dial-codes.js, loaded
+ * on first use): each country by name with its code ("Hong Kong SAR China +852"), its value the
+ * code ("+852") and its 2-letter code kept on the option (`data-country`), so a country of
+ * residence picks its own one of codes shared by several (+1, +44). The preset: by its country
+ * ("+1 (US)"), else by its code ("+44": the first with it).
+ * @param {object} state
+ * @param {HTMLSelectElement} select
+ * @param {string} preset
+ */
+function loadDialCodes(state, select, preset) {
+  select.disabled = true;
+  import('./dial-codes.js').then(({ default: list }) => {
+    const country = (preset.match(/\(([A-Z]{2})\)\s*$/) || [])[1];
+    const options = list.map(([iso2, dial, name]) => ({ iso2, value: `+${dial}`, text: `${name} +${dial}` }));
+    const chosen = (country && options.find((o) => o.iso2 === country))
+      || options.find((o) => o.value === preset.split(/\s+/)[0]);
+    const keep = select.querySelector('option[value=""]');
+    select.replaceChildren(...(keep ? [keep] : []), ...options.map((o) => {
+      const option = el('option');
+      option.value = o.value;
+      option.textContent = o.text;
+      option.dataset.country = o.iso2;
+      // (the preset is also what a form reset goes back to)
+      if (o === chosen) option.defaultSelected = true;
+      return option;
+    }));
+    select.disabled = false;
+    state.loaded = true;
+    select.dispatchEvent(new CustomEvent('forms:options', { bubbles: true }));
+  });
+}
+
 let suggestCount = 0;
 
 /**
@@ -628,14 +661,21 @@ export function buildField({
     wrap.append(buildLabel(def), box);
     state.controls = [number];
     state.code = code;
-    loadSource(state, code, {
-      value: settings.get('prefix value') || 'phoneCode',
-      text: settings.get('prefix text') || 'phoneCodeCountryCode',
-      // the code chosen once the list is in: +1 (US) unless authored (`prefix default: +65 (SG)`,
-      // `+44`), none with `prefix default: none`
-      preset: settings.has('prefix default')
-        ? settings.get('prefix default').replace(/^none$/i, '') : DEFAULT_PHONE_CODE,
-    });
+    // the code chosen once the list is in: +1 (US) unless authored (`prefix default: +65 (SG)`,
+    // `+44`), none with `prefix default: none`
+    const preset = settings.has('prefix default')
+      ? settings.get('prefix default').replace(/^none$/i, '') : DEFAULT_PHONE_CODE;
+    if (/^dial codes$/i.test(settings.get('prefix list') || '')) {
+      // `prefix list: dial codes`: the source's guest checkout list (scripts/dial-codes.js), not
+      // the countries service's
+      loadDialCodes(state, code, preset);
+    } else {
+      loadSource(state, code, {
+        value: settings.get('prefix value') || 'phoneCode',
+        text: settings.get('prefix text') || 'phoneCodeCountryCode',
+        preset,
+      });
+    }
   } else {
     let control;
     if (type === 'textarea') {
@@ -940,17 +980,24 @@ export function linkFields(form) {
     const { settings } = phone.def;
     const textKey = settings.get('prefix text') || 'phoneCodeCountryCode';
     const valueKey = settings.get('prefix value') || 'phoneCode';
-    select.addEventListener('change', () => {
+    const follow = () => {
       const item = country.data?.get(select.value);
       if (!item) return;
-      // by its text first: +1 (US) and +1 (CA) share a value
+      // by its country first (a list with `data-country`: the dial codes), then by its text:
+      // +1 (US) and +1 (CA) share a value
       const options = [...phone.code.options];
-      const option = options.find((o) => o.textContent === String(item[textKey] ?? ''))
+      const iso2 = String(item.countryCode || '').toUpperCase();
+      const option = (iso2 && options.find((o) => o.dataset.country === iso2))
+        || options.find((o) => o.textContent === String(item[textKey] ?? ''))
         || options.find((o) => o.value === String(item[valueKey] ?? ''));
       if (!option || option.selected) return;
       option.selected = true;
       phone.code.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    };
+    select.addEventListener('change', follow);
+    // a code list that arrives after the country was chosen (e.g. a member's, filled in): it
+    // follows then
+    phone.code.addEventListener('forms:options', () => { if (select.value) follow(); });
   });
 }
 
