@@ -14,8 +14,8 @@ can't be built.
 
 - **Existing blocks and options only.**
   - Never create a block or an option, and never change a block's CSS or JS.
-  - Import tooling (`tools/importer/` scripts and parsers) is allowed: it builds authored tables.
-    It is not block code.
+  - Local import scripts (`migration-work/static-migration/importers/`) are allowed: they build
+    authored tables. They are working files, not block code, and they're never committed.
 - **The block catalog is the only vocabulary.** What a block does comes from its README and its
   code, never from its name ([mapping-rules.md](references/mapping-rules.md)). A **dynamic**
   block (it fetches an API, a sheet or an index) reproduces a live section only if live's section
@@ -57,6 +57,10 @@ can't be built.
   - The page **Metadata table is the last element of the last section**, never its own section.
   - Metadata uses live's values: Title without " | Plaza Premium Lounge", Description, Image,
     and for offer pages Published Date and Tag.
+- **Pages only: no branch, commit or PR per migration** (the user's choice). A migration makes EDS
+  pages and nothing else in git. The import scripts it needs are local working files in
+  `migration-work/static-migration/importers/` (git-ignored, kept for re-imports and similar
+  pages). Only a fix to this skill itself goes on the skill's branch.
 - **Local only.** The import writes the workspace (`content/`). Upload to Document Authoring, or
   preview, or publish, only when the user asks for it in their current message. The mapping sheet
   is never previewed or published, because it would become a public JSON.
@@ -69,9 +73,8 @@ Run from the repository root. Set `S=.claude/skills/static-page-migration/script
 `CI=/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts`.
 Run files go in `migration-work/static-migration/`.
 
-0. **Branch.** Work on a feature branch from an up-to-date `main`. The branch name must be short
-   enough for `<branch>--plazapremiumlounge--eds-poc.aem.page`, i.e. at most 63 characters.
-   Put the URLs, one per line, in `tools/importer/urls-<batch>.txt`.
+0. **No branch.** Stay on the current branch; a migration commits nothing. Put the URLs, one per
+   line, in `migration-work/static-migration/urls/<batch>.txt` (`$U` below).
 
 1. **Block catalog**, refreshed for every batch:
    ```
@@ -88,8 +91,8 @@ Run files go in `migration-work/static-migration/`.
 
 2. **Snapshots and analysis** (Bright Data, one page at a time):
    ```
-   node $H/prepare-snapshots.mjs --urls tools/importer/urls-<batch>.txt
-   node $S/analyze-pages.mjs --urls tools/importer/urls-<batch>.txt
+   node $H/prepare-snapshots.mjs --urls $U
+   node $S/analyze-pages.mjs --urls $U
    ```
    Per page it gives:
    - the language check;
@@ -104,7 +107,7 @@ Run files go in `migration-work/static-migration/`.
 
 3. **URLs:**
    ```
-   node $S/url-map.mjs --urls tools/importer/urls-<batch>.txt
+   node $S/url-map.mjs --urls $U
    node $S/mapping-sheet.mjs --from-urlmap
    ```
    - It gives each URL's EDS path, its changes with reasons, and its conflicts.
@@ -134,21 +137,24 @@ Run files go in `migration-work/static-migration/`.
    Then **stop**. Show the mapping and the unsupported list, and wait for approval.
 
 5. **Import** (approved groups only):
-   - **Write or extend** `tools/importer/import-<template>.js`:
-     - Base it on the house import scripts (`import-news.js`, `import-html-embed.js`).
+   - **Reuse or write** a local import script, `$I/import-<template>.js`
+     (`I=migration-work/static-migration/importers`). Reuse one already there when the page has
+     the same structure: `import-offer-text.js` (an offer page with a plain-text body),
+     `import-subscribe-newsletter.js` (banner + text + newsletter form). Otherwise:
+     - Base it on the house import scripts (`tools/importer/import-news.js`, `import-html-embed.js`).
+     - Import the shared helpers from the repository:
+       `from '../../../tools/importer/parsers/embed-code.js'`.
      - Use generic selectors, never checks for one page.
      - Only catalog blocks, with exactly the names and options approved, e.g.
        `WebImporter.Blocks.createBlock(document, { name: 'Columns (media-image, slider)', cells })`.
      - Same-site images move to the DAM (the `damPath` and `isLocal` helpers in
        `parsers/embed-code.js`).
      - The Metadata table is last in the last section.
-   - **Register the template** and its URLs in `tools/importer/page-templates.json`.
    - **Bundle and import from the snapshots:**
      ```
-     $CI/aem-import-bundle.sh --importjs tools/importer/import-<template>.js
-     node $CI/run-bulk-import.js --import-script tools/importer/import-<template>.bundle.js \
-       --urls tools/importer/urls-<batch>.txt --html-dir migration-work/source-snapshots
-     node $CI/add-urls-to-template.js --template <template> --urls tools/importer/urls-<batch>.txt
+     $CI/aem-import-bundle.sh --importjs $I/import-<template>.js
+     node $CI/run-bulk-import.js --import-script $I/import-<template>.bundle.js \
+       --urls $U --html-dir migration-work/source-snapshots
      ```
    - **Existing pages:** the import skips pages that already exist. Pass `--force` only for pages
      the user agreed to replace. A page edited by hand is kept unless the user agrees to lose the
@@ -161,7 +167,7 @@ Run files go in `migration-work/static-migration/`.
 
 6. **Validate:**
    ```
-   node $S/verify-pages.mjs --urls tools/importer/urls-<batch>.txt
+   node $S/verify-pages.mjs --urls $U
    ```
    It checks, at 375, 768, 1024 and 1440px:
    - blocks decorated, no page errors, no failed requests;
