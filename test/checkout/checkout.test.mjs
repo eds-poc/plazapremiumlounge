@@ -21,8 +21,13 @@ const HOST = process.env.BW_HOST || 'http://localhost:3000';
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const fixture = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const LOUNGE_CART = fixture('../cart/fixtures/cart.json');
-const PASS_CART = fixture('../cart/fixtures/cart-pass.json');
+// the carts' visits moved to 30 days from now (the fixtures' own dates have passed, and a past
+// visit leaves the cart)
+const AHEAD = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+const ahead = (cart) => JSON.parse(JSON.stringify(cart)
+  .replace(/("startDate"\s*:\s*")\d{4}-\d{2}-\d{2}/g, `$1${AHEAD}`));
+const LOUNGE_CART = ahead(fixture('../cart/fixtures/cart.json'));
+const PASS_CART = ahead(fixture('../cart/fixtures/cart-pass.json'));
 const COUNTRIES = fixture('./fixtures/countries.json');
 const PATH = '/en-uk/guest-checkout';
 // (the site's third-party tags: not this block's)
@@ -162,7 +167,7 @@ const tick = (page, key, on = true) => page.locator(`${field(key)} input`).setCh
   check('a valid contact number', await errorOf(page, 'contactNumber') === '');
   // the country of residence sets the code
   await page.locator(`${field('countryOfResidence')} select`).selectOption({ label: 'Hong Kong SAR, China' });
-  check('the country sets the dial code', (await page.locator(`${field('contactNumber')} select`).evaluate((s) => s.selectedOptions[0]?.textContent)) === '+852 (HK)');
+  check('the country sets the dial code', (await page.locator(`${field('contactNumber')} select`).evaluate((s) => `${s.value} (${s.selectedOptions[0]?.dataset.country})`)) === '+852 (HK)');
 
   // the emails
   const email = page.locator(`${field('emailAddress')} input`);
@@ -433,7 +438,8 @@ for (const width of [375, 576, 768, 992, 1440]) {
     const code = document.querySelector('.checkout .form-field[data-key="contactNumber"] .form-phone-code');
     return {
       title: v('title'), first: v('firstName'), last: v('lastName'), email: v('emailAddress'), confirm: v('confirmEmailAddress'), number: v('contactNumber'), country: v('countryOfResidence'),
-      code: code?.selectedOptions[0]?.textContent, dial: document.querySelector('.checkout .checkout-dial')?.textContent,
+      // (the code and its country: the list's options are the source's, "Name +code")
+      code: code?.selectedOptions[0] && `${code.value} (${code.selectedOptions[0].dataset.country})`, dial: document.querySelector('.checkout .checkout-dial')?.textContent,
       flight: v('arrivalDepartureFlight'), partner: v('partnerId'),
       locked: [...document.querySelectorAll('.checkout .form-field .form-input')].filter((i) => i.disabled && !i.closest('[hidden]') && !i.matches('select')).map((i) => i.closest('.form-field').dataset.key),
       errors: [...document.querySelectorAll('.checkout .form-field.has-error')].map((n) => n.dataset.key),
@@ -936,6 +942,113 @@ for (const lang of ['zh-cn', 'zh-hk', 'ja-jp', 'pt-br']) {
     summary: !!document.querySelector('main .checkout .checkout-summary-line'),
   }));
   check(`${lang}: Booking Steps, Title (back), the banner, Checkout; its current step, back link, fields, summary`, m.order === 'booking-steps title promo checkout' && !!m.active && m.back === `/${lang}/book-your-visit` && m.fields >= 14 && m.summary && !page.errors.length, JSON.stringify({ ...m, errors: page.errors }));
+  await page.close();
+}
+
+// the contact number's dial codes, as the source's (intl-tel-input 25.0.1: 244 countries by name
+// with their codes; typing a name moves to the first it starts with, spaces too; Enter or a click
+// chooses; ↑ ↓, Escape; a click outside; the list under the field, over the whole screen on a
+// phone), at 1440 and 375
+for (const width of [1440, 375]) {
+  // eslint-disable-next-line no-await-in-loop
+  const page = await open({ width });
+  const code = `${field('contactNumber')} .form-phone-code`;
+  const button = `${field('contactNumber')} .checkout-dial`;
+  const state = () => page.evaluate(([c, b]) => {
+    const select = document.querySelector(c);
+    const btn = document.querySelector(b);
+    const popup = document.querySelector('.checkout .checkout-dial-popup');
+    const active = popup?.querySelector('.is-active');
+    return {
+      value: select.value,
+      country: select.selectedOptions[0]?.dataset.country,
+      shown: btn.textContent,
+      title: btn.title,
+      expanded: btn.getAttribute('aria-expanded'),
+      open: !!popup && !popup.hidden,
+      active: active?.textContent,
+      activeId: btn.getAttribute('aria-activedescendant') === active?.id,
+      focus: document.activeElement === btn ? 'button' : document.activeElement?.className,
+    };
+  }, [code, button]);
+  /* eslint-disable no-await-in-loop */
+  let st = await state();
+  const select = await page.locator(code).evaluate((x) => ({ tab: x.tabIndex, hidden: x.getAttribute('aria-hidden'), n: x.options.length }));
+  check(`${width} dial codes: +1 for United States to start (its name as the tooltip), the list closed; the select only the value (244 countries)`, st.shown === '+1' && st.country === 'US' && st.title === 'United States' && st.expanded === 'false' && !st.open && select.tab === -1 && select.hidden === 'true' && select.n === 245, JSON.stringify([st, select]));
+  await page.locator(button).click();
+  st = await state();
+  const list = await page.evaluate(() => {
+    const items = [...document.querySelectorAll('.checkout .checkout-dial-option')];
+    return { count: items.length, first: items.slice(0, 3).map((li) => li.textContent), hk: items.find((li) => /^Hong Kong/.test(li.textContent))?.textContent, role: document.querySelector('.checkout .checkout-dial-options').getAttribute('role') };
+  });
+  check(`${width} dial codes: a click opens the list, the full names with their codes (244, "Afghanistan +93" first, "Hong Kong SAR China +852"), the chosen one (United States) highlighted`, st.open && st.expanded === 'true' && list.count === 244 && list.first[0] === 'Afghanistan+93' && list.hk === 'Hong Kong SAR China+852' && list.role === 'listbox' && st.active === 'United States+1' && st.activeId, JSON.stringify([st, list]));
+  // typing a full name, with its space
+  await page.keyboard.type('hong kong', { delay: 60 });
+  st = await state();
+  check(`${width} dial codes: typing "hong kong" (a space and all) moves to Hong Kong SAR China +852`, st.open && st.active === 'Hong Kong SAR China+852' && st.activeId, JSON.stringify(st));
+  await page.keyboard.press('Enter');
+  st = await state();
+  check(`${width} dial codes: Enter chooses it: +852 (HK) shown and in the field's value, the list closed, the focus on the number`, !st.open && st.value === '+852' && st.country === 'HK' && st.shown === '+852' && st.title === 'Hong Kong SAR China' && /form-phone-number/.test(st.focus), JSON.stringify(st));
+  // the first one a name starts with, a second's pause between names, the keys, Escape
+  await page.locator(button).focus();
+  await page.keyboard.press('h');
+  await page.keyboard.type('on');
+  st = await state();
+  check(`${width} dial codes: a letter on the closed button opens the list there: "hon" is Honduras (the first it starts with)`, st.open && st.active === 'Honduras+504', JSON.stringify(st));
+  await page.waitForTimeout(1100);
+  await page.keyboard.type('united k');
+  const uk = (await state()).active;
+  await page.keyboard.press('ArrowDown');
+  const down = (await state()).active;
+  await page.waitForTimeout(1100);
+  await page.keyboard.type('aland');
+  const aland = (await state()).active;
+  await page.keyboard.press('Escape');
+  st = await state();
+  check(`${width} dial codes: after a second, "united k" is United Kingdom, ↓ United States; "aland" Åland Islands (accents aside); Escape closes, nothing chosen, the focus back on the button`, uk === 'United Kingdom+44' && down === 'United States+1' && aland === 'Åland Islands+358' && !st.open && st.value === '+852' && st.focus === 'button', JSON.stringify([uk, down, aland, st]));
+  // a click on a country, a click outside
+  await page.locator(button).click();
+  await page.locator('.checkout .checkout-dial-option', { hasText: /^Canada\+1$/ }).click();
+  st = await state();
+  const canada = st;
+  await page.locator(button).click();
+  await page.mouse.click(width - 5, 895);
+  st = await state();
+  check(`${width} dial codes: a click on Canada chooses +1 (CA) (not the first +1); a click outside closes`, canada.value === '+1' && canada.country === 'CA' && !canada.open && !st.open && st.country === 'CA', JSON.stringify([canada, st]));
+  // the country of residence moves it, by its country
+  await page.locator(`${field('countryOfResidence')} select`).selectOption('41');
+  st = await state();
+  check(`${width} dial codes: choosing United Kingdom as the country of residence moves it to +44 (GB)`, st.value === '+44' && st.country === 'GB' && st.shown === '+44', JSON.stringify(st));
+  // the look
+  await page.locator(button).click();
+  const look = await page.evaluate(() => {
+    const pill = document.querySelector('.checkout .form-field[data-key="contactNumber"] .form-phone').getBoundingClientRect();
+    const popup = document.querySelector('.checkout .checkout-dial-popup');
+    const ul = popup.querySelector('.checkout-dial-options');
+    const li = popup.querySelector('.checkout-dial-option');
+    const cs = (n) => getComputedStyle(n);
+    const p = popup.getBoundingClientRect();
+    return {
+      position: cs(popup).position, under: Math.round(p.top - pill.bottom), sameWidth: Math.abs(p.width - pill.width) < 1, inset: [Math.round(ul.getBoundingClientRect().left), Math.round(innerWidth - ul.getBoundingClientRect().right), Math.round(ul.getBoundingClientRect().top)],
+      border: `${cs(popup).borderTopWidth} ${cs(popup).borderTopColor}`, radius: cs(popup).borderRadius, backdrop: cs(popup).backgroundColor,
+      listHeight: Math.round(ul.getBoundingClientRect().height), listBg: cs(ul).backgroundColor,
+      item: [cs(li).paddingTop, cs(li).fontSize, cs(li.lastChild).color, Math.round(li.getBoundingClientRect().height)],
+      active: cs(popup.querySelector('.is-active')).backgroundColor,
+    };
+  });
+  if (width > 500) {
+    check(`${width} dial codes look: right under the field (2px), its width, white, a 1px #ccc line, 3px round, 185px tall; 16px names, their codes grey (#666: the source's #999 fails 4.5:1), 8px around, 38px rows; the highlighted one 5% grey`, look.position === 'absolute' && look.under === 2 && look.sameWidth && look.border === '1px rgb(204, 204, 204)' && look.radius === '3px' && look.listHeight === 185 && look.item[0] === '8px' && look.item[1] === '16px' && look.item[2] === 'rgb(102, 102, 102)' && look.item[3] === 38 && look.active === 'rgba(0, 0, 0, 0.05)', JSON.stringify(look));
+  } else {
+    check(`${width} dial codes look: over the whole screen, dimmed (50%), the list 30px in; 14px names, their codes grey, 10px around, 41px rows`, look.position === 'fixed' && look.inset.every((x) => x === 30) && look.backdrop === 'rgba(0, 0, 0, 0.5)' && look.listBg === 'rgb(255, 255, 255)' && look.item[0] === '10px' && look.item[1] === '14px' && look.item[2] === 'rgb(102, 102, 102)' && look.item[3] === 41, JSON.stringify(look));
+  }
+  if (process.env.AXE_CORE) {
+    await page.addScriptTag({ path: process.env.AXE_CORE });
+    // eslint-disable-next-line no-undef
+    const v = await page.evaluate(async () => (await axe.run({ include: [['.checkout .form-field[data-key="contactNumber"]']] }, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(' ')).join('; ')}`));
+    check(`${width} dial codes: axe on the open list`, !v.length, v.join(' | '));
+  }
+  check(`${width} dial codes: no page errors`, !page.errors.length, page.errors.join(' | '));
+  /* eslint-enable no-await-in-loop */
   await page.close();
 }
 

@@ -13,6 +13,7 @@ import { DEFAULT_SITE, getSiteFolder, translate } from '../../scripts/i18n.js';
 import { trackBeginCheckout } from '../../scripts/mini-cart.js';
 import { isPreview } from '../../scripts/properties.js';
 import { holdLoader } from '../../scripts/scripts.js';
+import attachDialList from '../../scripts/dial-code-list.js';
 
 /*
  * The guest form's fields: their keys and the source guest checkout's rules
@@ -42,7 +43,13 @@ const FIELDS = {
     key: 'contactNumber',
     required: true,
     settings: {
-      'prefix key': 'phoneCountryCode', 'prefix default': '+1 (US)', rule: 'digits', 'max length': 12, 'total length': '7-15',
+      'prefix key': 'phoneCountryCode',
+      'prefix default': '+1 (US)',
+      // the source's own list: 244 countries by name with their codes (scripts/dial-codes.js)
+      'prefix list': 'dial codes',
+      rule: 'digits',
+      'max length': 12,
+      'total length': '7-15',
     },
   },
   email: {
@@ -296,15 +303,22 @@ export default function decorate(block) {
   form.id = formId;
   form.classList.add('checkout-form');
   // the contact number's dial code shown short ("+1"), as the source's, in a box as wide as the
-  // code (+1, +374, +44-1534); the select stays the control, over it
+  // code (+1, +374, +44-1534): a button that opens the source's list of countries, each by its
+  // full name with its code (scripts/dial-code-list.js); the select stays the value
   const code = form.querySelector('.form-phone-code');
   if (code) {
-    const dial = el('span', 'checkout-dial');
-    dial.setAttribute('aria-hidden', 'true');
+    const dial = el('button', 'checkout-dial');
     const dialBox = el('span', 'checkout-dial-box');
     code.before(dialBox);
     dialBox.append(code, dial);
-    const show = () => { dial.textContent = (code.selectedOptions[0]?.textContent || '').trim().split(/\s+/)[0] || ''; };
+    attachDialList({
+      select: code,
+      button: dial,
+      popupHost: code.closest('.form-phone'),
+      number: code.closest('.form-phone').querySelector('.form-phone-number'),
+      prefix: 'checkout-dial',
+    });
+    const show = () => { dial.textContent = code.value || ''; };
     code.addEventListener('change', show);
     // (its list arrives later, with its preset)
     new MutationObserver(() => queueMicrotask(show))

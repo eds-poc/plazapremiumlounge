@@ -54,6 +54,15 @@ It covers:
   out; the other four languages (the title by its authored order); 375 and 1440; the Smart
   Traveller card (Promo card, guests-only) left out for a member, shown to a guest
 
+- the contact number's dial codes, as the source's (intl-tel-input 25.0.1), at 1440 and 375:
+  +1 United States to start, the select only the value; a click opens the 244 countries by name
+  with their codes, the chosen one highlighted; typing "hong kong" (with its space) and Enter
+  choose +852 (HK), the focus on the number; "hon" (a letter on the closed button opens it) is
+  Honduras; after a second "united k" United Kingdom, ↓ United States, "aland" Åland Islands,
+  Escape closes; a click on Canada gives Canada's +1; a click outside closes; the country of
+  residence moves it (United Kingdom +44 (GB)); the look (under the field and its width, 185px,
+  16px rows, the codes #666; on a phone the whole dimmed screen, 30px in, 14px 41px rows); axe;
+  no page errors
 - timing, the booking system's cart answering after 4s (the block doesn't hold up the page, so the
   page and its header load before that either way): a tab with the cart shows its stored summary
   (no loader), then the answer's; an unreadable answer keeps the stored summary; a tab without it
@@ -62,7 +71,7 @@ It covers:
 
 The header checks wait for the header to load (its navigation comes after the checkout).
 
-181 checks.
+203 checks with AXE_CORE set. The carts' visits are moved to 30 days ahead, as the fixtures' own dates have passed.
 
 ```sh
 BW_HOST=http://localhost:3000 PLAYWRIGHT=/path/to/playwright/index.mjs AXE_CORE=/path/to/axe.min.js node test/checkout/checkout.test.mjs

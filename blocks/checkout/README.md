@@ -87,8 +87,24 @@ their details, as on the source (its server fills the form for a member). Nothin
   airlines holding what's typed (any case), a click (or ↓ ↑ and Enter) fills the field, Escape or
   leaving closes the list. Any other text stays allowed, as the source's.
 - Contact No.: one rounded field, the dial code shown short ("+1", following the country) at its
-  left, its part as wide as the code (55px for +1, 76px for +374, as the source's); it stays a
-  real dropdown for the keyboard and screen readers.
+  left, its part as wide as the code (55px for +1, 76px for +374, as the source's). The code is a
+  button that opens the source's list of countries (intl-tel-input 25.0.1's: 244 countries by
+  their full English names with their codes, "Hong Kong SAR China +852", in its order;
+  `scripts/dial-codes.js`):
+  - **typing a name** (letters and spaces within a second of each other, any case, accents aside)
+    moves to the first country it starts with ("hon" Honduras, "hong kong" Hong Kong SAR China);
+    a letter on the closed button opens the list there. The source closes its list on a space, so
+    a full name can't be typed there; here spaces go on with the name;
+  - **Enter** or a click chooses it (the number then has the focus), ↑ ↓ Home End move, Escape
+    and Tab close, as does a click outside; the chosen country is highlighted when it opens, and
+    the button's tooltip is its name;
+  - **the look:** under the field, its width, white with a light grey line, 3px round, 185px tall,
+    16px rows; on phones (500px and less) over the whole dimmed screen, 30px in, 14px rows, as the
+    source's. The codes are #666 (the source's #999 is too faint for 4.5:1);
+  - the country of residence still moves it (by the country's 2-letter code, so Canada gets
+    Canada's +1); the field sends the code as before (`phoneCountryCode` "+852"). The phone
+    field's setting is `prefix list: dial codes`; other forms' phone fields keep the countries
+    service's list.
 - The Privacy Policy and newsletter boxes' links open in a new tab.
 
 **Lounge vs pass:**

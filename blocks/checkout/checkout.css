@@ -46,6 +46,17 @@
      for longer codes, as the source's), the number 10px after the line */
   --checkout-dial-inset: 15px;
   --checkout-dial-caret: 4px;
+
+  /* the dial codes' list, as the source's (intl-tel-input's): under the field, a white box with a
+     light grey line, 3px round, a faint shadow, 185px tall; on phones (500px and less) over the
+     whole dimmed screen, 30px in */
+  --checkout-dial-list-line: #ccc;
+  --checkout-dial-list-radius: 3px;
+  --checkout-dial-list-shadow: 1px 1px 4px rgb(0 0 0 / 20%);
+  --checkout-dial-list-height: 185px;
+  --checkout-dial-list-active: rgb(0 0 0 / 5%);
+  --checkout-dial-list-inset: 30px;
+  --checkout-dial-list-z: calc(var(--z-megamenu) + 1);
   --checkout-number-inset: 10px;
 
   /* (the end of the page clear of the phone bar: --checkout-bar-space, the Booking Summary's,
@@ -166,6 +177,9 @@
   padding: 0;
   background-image: none;
   color: transparent;
+
+  /* (the value only: the button opens the list) */
+  pointer-events: none;
 }
 
 .checkout .checkout-form .form-phone-code option {
@@ -177,14 +191,99 @@
 }
 
 .checkout .checkout-dial {
+  position: relative;
   display: flex;
   gap: var(--spacing-2);
   align-items: center;
+  align-self: stretch;
+  border: 0;
+  padding: 0;
+  background: none;
   color: var(--color-text);
+  font: inherit;
   font-size: var(--font-size-sm);
   line-height: var(--line-height-body);
   white-space: nowrap;
-  pointer-events: none;
+  cursor: pointer;
+}
+
+.checkout .checkout-dial:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+.checkout .checkout-dial[aria-expanded='true']::after {
+  transform: rotate(180deg);
+}
+
+/* the dial codes' list: each country's full name, its code grey after it; the one the keys or the
+   pointer are on lightly shaded; on phones 14px rows 10px around (21px lines), as the source's */
+.checkout .checkout-form .checkout-dial-popup {
+  position: absolute;
+  top: calc(100% + var(--spacing-1));
+  right: 0;
+  left: 0;
+  z-index: var(--checkout-dial-list-z);
+  border: 1px solid var(--checkout-dial-list-line);
+  border-radius: var(--checkout-dial-list-radius);
+  background-color: var(--color-background);
+  box-shadow: var(--checkout-dial-list-shadow);
+}
+
+.checkout .checkout-form .checkout-dial-popup[hidden] {
+  display: none;
+}
+
+.checkout .checkout-dial-options {
+  max-height: var(--checkout-dial-list-height);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.checkout .checkout-dial-option {
+  display: flex;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  color: var(--color-text);
+  font-size: var(--body-font-size);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.checkout .checkout-dial-option.is-active {
+  background-color: var(--checkout-dial-list-active);
+}
+
+/* (#666: the source's #999 is too faint on white for 4.5:1) */
+.checkout .checkout-dial-code {
+  color: var(--color-text-secondary);
+}
+
+/* phones: the list over the whole screen, dimmed around it */
+.checkout .checkout-form .checkout-dial-popup.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  border: 0;
+  border-radius: 0;
+  padding: var(--checkout-dial-list-inset);
+  background-color: var(--color-overlay-backdrop);
+  box-shadow: none;
+}
+
+.checkout .checkout-dial-popup.is-fullscreen .checkout-dial-options {
+  flex: 1;
+  max-height: 100%;
+  border-radius: var(--checkout-dial-list-radius);
+  background-color: var(--color-background);
+}
+
+.checkout .checkout-dial-popup.is-fullscreen .checkout-dial-option {
+  padding: var(--spacing-4);
+  line-height: var(--line-height-relaxed);
 }
 
 .checkout .checkout-dial::after {
