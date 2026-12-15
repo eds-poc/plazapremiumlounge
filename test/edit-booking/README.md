@@ -4,8 +4,8 @@ Browser checks for the Edit Booking block (`blocks/edit-booking`). Not served: `
 `test/*`. Same setup as `test/booking-widget` (its harness): the local preview, or `BW_HOST`;
 `PLAYWRIGHT`; `AXE_CORE` (the path to `axe.min.js`) adds the axe check.
 
-`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (33 checks a
-width, 34 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
+`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (36 checks a
+width, 37 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
 token in storage. GetOrderDetail (a Hong Kong lounge visit for 2 adults and 1 child), GetServices (the
 booked product and a 5-hour one) and `ppg-app/add-ons-list` are routed. The add-ons API answers
 with the stage's real answers (`fixtures/`, 2026-12-10: PRPRTY813 Gate 35, per unit; PRPRTY814
@@ -27,6 +27,9 @@ Gate 60, per person), varied per request where a check needs it.
 - None on sale: the `addonsUnavailable` note, the booked add-on kept. A slow older answer after a
   newer request: ignored.
 - The API failing: the booked add-on only.
+- The Service list sorted by `durationInMinutes` (3 Hours, its 3-hour bundle, 5 Hours, then one
+  without a duration). The date: Book Your Visit's calendar (desktop under the date, phones in the
+  row's popup); a day chosen shows in the summary and asks for that day's add-ons.
 - GetServices (ppg-app): the start, lounge, airport, location (from the catalogue code) and
   currency. A booking without its airport code: asked with the location only; a refusal (200
   DCPE094) keeps the booked service, logs a warning, no page error.

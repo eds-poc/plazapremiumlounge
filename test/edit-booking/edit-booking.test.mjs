@@ -80,14 +80,19 @@ function order({
   };
 }
 
-/** GetServices: the lounge service with two products (the booked one, and another). */
+/**
+ * GetServices: the lounge service with its products in no order (as the API): a 5-hour one, the
+ * booked 3-hour one, a 3-hour bundle, and one without a duration.
+ */
 const services = (booked) => ({
   items: [{
     serviceCode: 'SRVC1619',
     serviceType: 'LOUNGE',
     availableProducts: [
-      { productCode: booked, displayName: 'Lounge Use - 3 Hours' },
-      { productCode: 'PRD9998', displayName: 'Lounge Use - 5 Hours' },
+      { productCode: 'PRD9998', displayName: 'Lounge Use - 5 Hours', durationInMinutes: 300 },
+      { productCode: 'PRD9997', displayName: 'Lounge Use - 3 Hours & Shower - 30 Mins', durationInMinutes: 180 },
+      { productCode: 'PRD9996', displayName: 'Lounge Pass' },
+      { productCode: booked, displayName: 'Lounge Use - 3 Hours', durationInMinutes: 180 },
     ],
   }],
 });
@@ -233,6 +238,38 @@ for (const width of widths) {
     productCode: 'PRD3874', locationCode: 'LCTN517', propertyCode: 'PRPRTY813', currencyCode: 'HKD', serviceCode: 'SRVC1619', iataCode: 'HKG', startDateTime: `${DAY} 14:00:00`, guests: { adult: 2, child: 1 },
   }), JSON.stringify(first));
   check(`${width} no call to the old GetAddOns placeholder or the sample file`, !page.other.length, page.other.join(' '));
+  const serviceList = await page.evaluate(() => [...document.querySelectorAll('.edit-booking-form select')].map((x) => [...x.options].map((o) => o.textContent)).find((o) => o.some((t) => /Lounge/.test(t))));
+  check(`${width} Service: sorted by durationInMinutes (a product before its bundle of the same length), one without it last`, JSON.stringify(serviceList) === JSON.stringify(['Lounge Use - 3 Hours', 'Lounge Use - 3 Hours & Shower - 30 Mins', 'Lounge Use - 5 Hours', 'Lounge Pass']), JSON.stringify(serviceList));
+  // the date: Book Your Visit's picker (the source's calendar), on desktop under the date, on
+  // phones in the row's popup; a day chosen sets the summary and asks for that day's add-ons
+  const dayAfter = new Date(Date.parse(`${DAY}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+  const addOnsBefore = page.addonRequests.length;
+  if (width >= 992) {
+    await page.locator('.edit-booking-form .edit-booking-date-text').click();
+    await page.waitForSelector('.edit-booking-date.is-open .edit-booking-calendar');
+  } else {
+    await page.locator('.edit-booking-rows .edit-booking-edit').first().click();
+    await page.waitForSelector('dialog.modal[open] .edit-booking-date .edit-booking-calendar');
+  }
+  const calendar = await page.evaluate(() => {
+    const c = [...document.querySelectorAll('.edit-booking-calendar')].find((x) => x.getClientRects().length);
+    return c && { title: c.querySelector('.edit-booking-calendar-title').textContent, days: c.querySelectorAll('td[data-date]').length, bg: getComputedStyle(c).backgroundColor };
+  });
+  check(`${width} the date picker: the source's calendar (a month, its days)`, calendar && /\d{4}/.test(calendar.title) && calendar.days >= 28, JSON.stringify(calendar));
+  await page.locator(`.edit-booking-calendar:visible td[data-date="${dayAfter}"]`).click();
+  if (width < 992) await page.locator('dialog.modal[open] .edit-booking-confirm').click();
+  await page.waitForTimeout(800);
+  const chosenDay = await page.evaluate(() => document.querySelector('.edit-booking-summary').textContent.match(/\d\d-[A-Z][a-z]{2}-\d{4}/)?.[0]);
+  const [dy, dm, dd] = dayAfter.split('-');
+  const expectDay = `${dd}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(dm) - 1]}-${dy}`;
+  check(`${width} a day chosen: the summary shows it, the add-ons asked for it`, chosenDay === expectDay && page.addonRequests.length > addOnsBefore && page.addonRequests.at(-1).startDateTime.startsWith(dayAfter), JSON.stringify([chosenDay, expectDay, page.addonRequests.at(-1)?.startDateTime]));
+  // (back to the booked day for the checks below)
+  await page.evaluate((d) => {
+    const input = document.querySelector('.edit-booking-form .edit-booking-date input[type="hidden"]');
+    input.value = d;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, DAY);
+  await page.waitForTimeout(800);
   const svc = page.serviceRequests[0];
   check(`${width} GetServices (ppg-app): the start, lounge, airport, location (from the catalogue code) and currency`, /ppg-app\/GetServices/.test(svc?.url) && JSON.stringify(svc.body) === JSON.stringify({
     startDateTime: `${DAY} 14:00:00`, propertyCode: 'PRPRTY813', iataCode: 'HKG', locationCode: 'LCTN517', currencyCode: 'HKD',

@@ -164,33 +164,9 @@ main > .section:has(> .edit-booking-wrapper) {
   text-transform: none;
 }
 
-/* the day: the source's text ("01-Dec-2026") in the pill, the browser's date field over it */
-.edit-booking .edit-booking-date,
 .edit-booking .edit-booking-time {
   position: relative;
   border-radius: var(--radius-input);
-}
-
-.edit-booking .edit-booking-date:focus-within {
-  box-shadow: var(--shadow-focus);
-}
-
-.edit-booking .edit-booking-date-text {
-  display: flex;
-  align-items: center;
-  font-size: var(--font-size-sm);
-}
-
-.edit-booking .edit-booking-date-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  border: 0;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 
 /* "hrs" after the time in the pill (the time is 4 digits) */
@@ -565,6 +541,250 @@ main > .section:has(> .edit-booking-wrapper) {
   }
 }
 
+/* the date, as Book Your Visit's (scripts/date-picker.js): the source's text ("01-Dec-2026") in the
+   pill; the source's calendar (its jQuery UI datepicker, 350px, warm grey, 20px round) pops up under
+   it with the "Date" title and close, the month between previous and next, the days (those before
+   the lounge's today faded, the chosen one maroon). In the phones' popup: the date as text over
+   the calendar, always open, white */
+.edit-booking-date {
+  --edit-booking-calendar-width: 350px;
+  --edit-booking-calendar-shadow: 0 4px 8px rgb(10 10 10 / 10%);
+  --edit-booking-calendar-fade: 0.4s;
+  --edit-booking-calendar-top-height: 13px;
+  --edit-booking-calendar-close-width: 19px;
+  --edit-booking-calendar-close-height: 30px;
+  --edit-booking-calendar-header-top: 1.65em;
+  --edit-booking-calendar-nav: 1.8em;
+  --edit-booking-calendar-nav-inset: var(--spacing-6);
+  --edit-booking-calendar-arrow-width: 14px;
+  --edit-booking-calendar-arrow-height: 16px;
+  --edit-booking-calendar-bold: 700;
+  --edit-booking-calendar-day-size: 32px;
+  --edit-booking-calendar-day: #454545;
+
+  position: relative;
+}
+
+.edit-booking-date .edit-booking-date-text {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  cursor: text;
+}
+
+.edit-booking-date .edit-booking-date-text:focus-visible {
+  outline: 0;
+  box-shadow: var(--shadow-focus);
+}
+
+.edit-booking-date .edit-booking-date-value {
+  display: none;
+}
+
+.edit-booking-date .edit-booking-calendar {
+  position: absolute;
+  top: calc(100% + var(--spacing-4));
+  left: 0;
+  z-index: 2;
+  display: none;
+  box-sizing: border-box;
+  width: var(--edit-booking-calendar-width);
+  padding: var(--spacing-7);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-warm);
+  box-shadow: var(--edit-booking-calendar-shadow);
+  color: var(--color-text);
+  font-family: var(--font-family-campaign);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
+  text-transform: none;
+}
+
+.edit-booking-date.is-open .edit-booking-calendar {
+  display: block;
+  animation: edit-booking-calendar-in var(--edit-booking-calendar-fade) ease;
+}
+
+@keyframes edit-booking-calendar-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.edit-booking-date .edit-booking-calendar-top {
+  position: relative;
+  height: var(--edit-booking-calendar-top-height);
+}
+
+.edit-booking-date .edit-booking-calendar-heading {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.edit-booking-date :is(.edit-booking-calendar-close, .edit-booking-calendar-nav) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.edit-booking-date .edit-booking-calendar-close {
+  position: absolute;
+  top: 0;
+  right: var(--spacing-5);
+  width: var(--edit-booking-calendar-close-width);
+  height: var(--edit-booking-calendar-close-height);
+}
+
+.edit-booking-date :is(.edit-booking-calendar-close, .edit-booking-calendar-nav)::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: currentcolor;
+  mask: url('../../icons/close-light.svg') center / contain no-repeat;
+}
+
+.edit-booking-date .edit-booking-calendar-header {
+  display: grid;
+  grid-template-columns: var(--edit-booking-calendar-nav) 1fr var(--edit-booking-calendar-nav);
+  align-items: end;
+  padding: var(--edit-booking-calendar-header-top) var(--edit-booking-calendar-nav-inset) 0.75em;
+}
+
+.edit-booking-date .edit-booking-calendar-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--edit-booking-calendar-bold);
+  line-height: 1.8;
+  text-align: center;
+}
+
+.edit-booking-date .edit-booking-calendar-nav {
+  width: var(--edit-booking-calendar-nav);
+  height: var(--edit-booking-calendar-nav);
+  border-radius: var(--radius-xs);
+  transition: color var(--duration-normal) ease-in-out;
+}
+
+.edit-booking-date .edit-booking-calendar-nav::before {
+  width: var(--edit-booking-calendar-arrow-width);
+  height: var(--edit-booking-calendar-arrow-height);
+  margin: auto;
+  mask-image: url('../../icons/arrow-left-light.svg');
+}
+
+.edit-booking-date .edit-booking-calendar-next::before {
+  mask-image: url('../../icons/arrow-right-light.svg');
+}
+
+.edit-booking-date .edit-booking-calendar-nav:hover {
+  color: var(--color-text-subtle);
+}
+
+.edit-booking-date .edit-booking-calendar-nav:disabled {
+  color: inherit;
+  opacity: 0.35;
+  cursor: default;
+}
+
+.edit-booking-date :is(.edit-booking-calendar-close, .edit-booking-calendar-nav):focus-visible {
+  outline: 0;
+  box-shadow: var(--shadow-focus);
+}
+
+.edit-booking-date .edit-booking-calendar-grid {
+  width: 100%;
+  margin: 0 0 0.4em;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+.edit-booking-date .edit-booking-calendar-grid th {
+  padding: 0.7em 0.3em;
+  font-weight: var(--edit-booking-calendar-bold);
+  text-align: center;
+}
+
+.edit-booking-date .edit-booking-calendar-grid td {
+  padding: calc(var(--spacing-1) / 2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.edit-booking-date .edit-booking-calendar-grid td:not([data-date]),
+.edit-booking-date .edit-booking-calendar-grid td[aria-disabled='true'] {
+  cursor: default;
+}
+
+.edit-booking-date .edit-booking-calendar-grid td[aria-disabled='true'] {
+  opacity: 0.35;
+}
+
+.edit-booking-date .edit-booking-calendar-day {
+  display: inline-block;
+  width: var(--edit-booking-calendar-day-size);
+  height: var(--edit-booking-calendar-day-size);
+  border-radius: var(--radius-circle);
+  color: var(--edit-booking-calendar-day);
+  font-size: var(--font-size-sm);
+  line-height: 2.2;
+  vertical-align: middle;
+}
+
+.edit-booking-date .edit-booking-calendar-grid td[aria-selected='true'] .edit-booking-calendar-day {
+  background-color: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+}
+
+.edit-booking-date .edit-booking-calendar-grid td:focus-visible {
+  outline: 0;
+}
+
+.edit-booking-date .edit-booking-calendar-grid td:focus-visible .edit-booking-calendar-day {
+  box-shadow: var(--shadow-focus);
+}
+
+/* the phones' popup: the date as plain text over the calendar, always open, white and the popup's
+   width (as Book Your Visit's) */
+.edit-booking-date-modal .edit-booking-date :is(.edit-booking-date-text, .edit-booking-calendar-top) {
+  display: none;
+}
+
+.edit-booking-date-modal .edit-booking-date {
+  margin-inline: calc(-1 * var(--spacing-5));
+}
+
+.edit-booking-date-modal .edit-booking-date .edit-booking-date-value {
+  display: block;
+  margin: 0;
+  padding: 0 var(--spacing-bootstrap-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+}
+
+.edit-booking-date-modal .edit-booking-date .edit-booking-calendar {
+  position: static;
+  display: block;
+  width: auto;
+  padding: var(--spacing-7) 0;
+  background-color: var(--color-background);
+  box-shadow: none;
+  font-size: var(--font-size-sm);
+  animation: none;
+}
+
+.edit-booking-date-modal .edit-booking-date .edit-booking-calendar-header {
+  align-items: center;
+  padding-top: 0;
+  padding-inline: var(--spacing-5);
+}
+
 /* an add-on's pop-up, as the source's (measured at 1440 and 375px): 400px from 576px (else the
    screen less 8px a side), in the middle of the screen, 20px round, the bar showing only the close.
    Its name 20px/300 over its description 20px/500, the image, then the quantities between two
@@ -794,5 +1014,9 @@ dialog.modal.edit-booking-addon-modal .modal-header {
 @media (prefers-reduced-motion: reduce) {
   .edit-booking .edit-booking-toggle::after {
     transition: none;
+  }
+
+  .edit-booking-date.is-open .edit-booking-calendar {
+    animation: none;
   }
 }

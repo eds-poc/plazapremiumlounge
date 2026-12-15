@@ -4,6 +4,7 @@ import { getToken } from '../../scripts/utility.js';
 import { translate } from '../../scripts/i18n.js';
 import { openModal } from '../../scripts/modal-dialog.js';
 import buildBookingSteps from '../../scripts/booking-steps.js';
+import buildDatePicker from '../../scripts/date-picker.js';
 import safeDescription from '../../scripts/safe-description.js';
 import {
   bookingId, bookingLoader, dayText, fetchOrder, groupItems, itemPrice, orderCurrency,
@@ -269,7 +270,9 @@ export default function decorate(block) {
       count += 1;
       const wrap = el('div', `form-field edit-booking-field ${className}`.trim());
       const name = el('label', 'form-label', label);
-      const target = control.matches('input, select') ? control : control.querySelector('input, select');
+      // (the field's own control: an input, a list, or the date's button)
+      const own = 'input:not([type="hidden"]), select, button';
+      const target = control.matches(own) ? control : control.querySelector(own);
       if (target) {
         target.id = target.id || `edit-booking-${count}`;
         name.htmlFor = target.id;
@@ -277,19 +280,12 @@ export default function decorate(block) {
       wrap.append(name, control);
       return wrap;
     };
-    // the day picker: the day as the source writes it ("01-Dec-2026"), the browser's own date
-    // picker over it
-    const dayPicker = () => {
-      const wrap = el('div', 'edit-booking-date');
-      const shown = el('span', 'form-input edit-booking-date-text');
-      shown.setAttribute('aria-hidden', 'true');
-      const input = el('input', 'edit-booking-date-input');
-      input.type = 'date';
-      input.min = loungeNow(zone).day;
-      input.addEventListener('click', () => { try { input.showPicker?.(); } catch { /* the field itself */ } });
-      wrap.append(shown, input);
-      return { wrap, input, shown };
-    };
+    // the day picker, as Book Your Visit's (scripts/date-picker.js): the day as the source writes
+    // it ("01-Dec-2026"), the source's calendar under it (from the lounge's today); always open in
+    // the phones' popup
+    const dayPicker = (name) => buildDatePicker({
+      name, value: state.day, min: loungeNow(zone).day, format: dayText, prefix: 'edit-booking',
+    });
 
     const main = el('div', 'edit-booking-main');
     const intro = texts.get('intro');
@@ -347,7 +343,9 @@ export default function decorate(block) {
     // from 992px: the form
     const form = el('form', 'form-fields edit-booking-form');
     form.addEventListener('submit', (e) => e.preventDefault());
-    const date = dayPicker();
+    const date = dayPicker('date');
+    // (the date's button in the form's pill, as the other fields)
+    date.trigger.classList.add('form-input');
     const time = timeSelect('form-input form-select');
     const timeWrap = el('div', 'edit-booking-time');
     timeWrap.append(time, el('span', 'edit-booking-hrs', text('hours')));
@@ -355,7 +353,7 @@ export default function decorate(block) {
     const childLabel = el('span', '', text('children'));
     const service = serviceSelect('form-input form-select');
     form.append(
-      field(text('date'), date.wrap, 'width-half'),
+      field(text('date'), date.element, 'width-half'),
       field(text('time'), timeWrap, 'width-half'),
       field(text('adults'), guestPill(adults), 'width-half'),
       field(text('children'), guestPill(children), 'width-half'),
@@ -456,8 +454,7 @@ export default function decorate(block) {
 
     // the page from the state: the form, the rows, the summary, the add-ons and Submit
     const refresh = () => {
-      date.input.value = state.day;
-      date.shown.textContent = dayText(state.day);
+      if (date.input.value !== state.day) date.update({ value: state.day });
       fitTimes(time, state.day);
       time.value = state.time;
       serviceSelects.forEach((select) => { select.value = state.service; });
@@ -805,9 +802,22 @@ export default function decorate(block) {
         const list = Array.isArray(json?.items) ? json.items : [];
         const match = list.find((x) => x.serviceCode && x.serviceCode === item.serviceCode)
           || list.find((x) => String(x.serviceType).toUpperCase() === 'LOUNGE');
+        // the API lists them in no fixed order: by length of stay (durationInMinutes), shortest
+        // first, as Property Detail (a product before its bundle of the same length); those
+        // without a duration after them, in the API's order
+        const durationOf = (p) => {
+          const n = Number(p.durationInMinutes);
+          return Number.isFinite(n) && n > 0 ? n : Infinity;
+        };
         const products = (match?.availableProducts || [])
           .filter((p) => p.productCode)
-          .map((p) => ({ code: p.productCode, name: p.displayName || p.productCode }));
+          .map((p, i) => ({
+            code: p.productCode, name: p.displayName || p.productCode, minutes: durationOf(p), i,
+          }))
+          .sort((a, b) => (a.minutes === b.minutes ? 0 : a.minutes - b.minutes)
+            || (Number.isFinite(a.minutes) ? a.name.length - b.name.length : 0)
+            || a.i - b.i)
+          .map(({ code, name }) => ({ code, name }));
         // the booked product stays on the list at the booked time
         if (atBooking && !products.some((p) => p.code === bookedService.code)) {
           products.unshift(bookedService);
@@ -857,14 +867,14 @@ export default function decorate(block) {
     service.addEventListener('change', () => setService(service.value));
 
     // the phone popups: date, time, service
-    const popDate = el('input', 'form-input edit-booking-popup-date');
-    popDate.type = 'date';
-    popDate.min = loungeNow(zone).day;
+    // (the phones' date: the day as text over the calendar, always open; Confirm applies it)
+    const popDate = dayPicker('phone-date');
+    popDate.element.classList.add('edit-booking-date-inline');
     rowDate.edit.addEventListener('click', () => {
-      popDate.value = state.day;
+      popDate.update({ value: state.day, min: loungeNow(zone).day });
       popup('date', text('date'), () => [
-        field(text('date'), popDate), confirmButton(() => setDay(popDate.value)),
-      ], rowDate.edit);
+        popDate.element, confirmButton(() => setDay(popDate.input.value)),
+      ], rowDate.edit, { styles: ['edit-booking-date-modal'] });
     });
     const popTime = timeSelect('form-input form-select');
     rowTime.edit.addEventListener('click', () => {

@@ -16,12 +16,17 @@ text with Try again. The site's loader shows until the booking is in.
 ## What the visitor can change
 
 - **Date**: from today at the lounge (its time zone from the booking); the day shows as the source
-  writes it (`01-Dec-2026`), the browser's date picker opens over it.
+  writes it (`01-Dec-2026`). The calendar is Book Your Visit's (`scripts/date-picker.js`, the
+  source's): on desktop it pops up under the date ("Date" and close, the month between previous
+  and next, the days before the lounge's today faded, the chosen one maroon); on phones the row's
+  Edit opens it in a popup, always open under the date, with Confirm.
 - **Time**: the half hours 0000 to 2330; on the lounge's today, the times before now plus the
   lounge's lead time (`propertyLeadTime`, 1 hour by default) can't be picked. A day change that
   leaves the time in the past moves it to the first bookable one.
 - **Service**: the lounge's products for the chosen day and time (**GetServices**, as Property
-  Detail: the booked service's products), refreshed when the day or time changes. At the booked
+  Detail: the booked service's products), refreshed when the day or time changes. They're sorted
+  by length of stay (`durationInMinutes`, shortest first; a product before its bundle of the same
+  length), those without one last in the API's order. At the booked
   time the booked product is always on the list; a product no longer offered moves the choice to
   the first one. If GetServices fails, the list keeps the booked service.
 - **Guests**: shown, locked (as the source).
