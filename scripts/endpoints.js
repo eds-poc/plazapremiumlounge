@@ -40,6 +40,11 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
+  // a member's booking changed (Edit Booking's Confirm; POST, JSON: OrderId, StartDate
+  // "24-Dec-2026", StartTime "1900", the lounge, guests, service, product and AdditionalServices,
+  // see blocks/edit-booking/README.md; Authorization: Bearer <jwt>): answers { success, message,
+  // html }, the html the change's booking summary (its price lines)
+  submitBookingChanges: '/api/v1/web/ppg-app/submitbookingchanges',
   // the price of a service's product for a start time and guests (POST, JSON body)
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
   // a lounge's bookable services and their products for a start time (POST, JSON:

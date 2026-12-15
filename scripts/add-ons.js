@@ -228,7 +228,8 @@ function perGuest(price, group, count) {
  * One add-on as the page shows it, or null without a price at all. An add-on not available
  * (`availability` false) or without a price in stock (`isInventoryAvailable` false, or no
  * `availableInventory` left) is sold out (`soldOut`: shown, not selectable, its maximum 0).
- * Besides: its stock (`stock`, the price plan's `availableInventory`, undefined when not given)
+ * Besides: its `basedOn` and `serviceType` as the service writes them, its stock (`stock`, the
+ * price plan's `availableInventory`, undefined when not given)
  * and the product's own limit (`limit`, `masNoOfProductsAllowed`), and a per-person add-on's
  * price for one adult and one child (`adultPrice`, `childPrice`: its rates split by the
  * request's guests, see perGuest; 0 per unit).
@@ -257,6 +258,9 @@ export function readAddOn(item, propertyCode, guests = {}) {
       ? Number(item.serviceSequence) : Infinity,
     // "Per Unit" (a quantity) or "Per Person"
     perPerson,
+    // (as the service writes them, for a booking change: e.g. "Per Person", "Per Person")
+    basedOn: text(item.basedOn),
+    serviceType: text(item.serviceType),
     quantityLabel: text(item.quantityLabel),
     soldOut,
     // (at most what the product allows and what's in stock; 0 sold out)

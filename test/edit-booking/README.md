@@ -4,8 +4,8 @@ Browser checks for the Edit Booking block (`blocks/edit-booking`). Not served: `
 `test/*`. Same setup as `test/booking-widget` (its harness): the local preview, or `BW_HOST`;
 `PLAYWRIGHT`; `AXE_CORE` (the path to `axe.min.js`) adds the axe check.
 
-`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (36 checks a
-width, 37 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
+`node edit-booking.test.mjs [width]`: the additional services from the add-ons API (47 checks a
+width, 49 with axe, at 1440 and 375), on `/en-uk/edit-booking?bookingid=HKBC-TEST1` with a login
 token in storage. GetOrderDetail (a Hong Kong lounge visit for 2 adults and 1 child), GetServices (the
 booked product and a 5-hour one) and `ppg-app/add-ons-list` are routed. The add-ons API answers
 with the stage's real answers (`fixtures/`, 2026-12-10: PRPRTY813 Gate 35, per unit; PRPRTY814
@@ -42,3 +42,13 @@ Gate 60, per person), varied per request where a check needs it.
   saved: both groups on the row and in the summary.
 - axe on the add-ons section and an add-on's popup. Older findings outside them (2026-12-10): the
   booking steps band's colour contrast (1440) and the phone rows' `<dl>` holding Edit buttons (375).
+- Confirm (`submitbookingchanges` routed; the success answer is `fixtures/submit-booking-changes-success.json`,
+  the API's sample for the Singapore booking, its page token removed): on once something changed;
+  pressed twice, one request, the loader and the button off meanwhile; the request (Bearer login,
+  every field, the day in English, XO Sauce per unit at 2, Luggage Wrapping at 0 left out);
+  accepted: the popup closed, the five price lines and Check Out from the answer, Submit & Review
+  hidden, nothing of the answer's html on the page (no script run, no markup, no token), its
+  message for screen readers; a change after it: Submit & Review again; refused (`success`
+  false): its message, the choices kept; an HTTP 500 and no answer: the error text; per person
+  (the booked Shower plus a child): `GuestsCount` `{ "Adult": "1", "Child": "1" }`, `Quantity` 0;
+  a 401: logged out and home; axe on the confirmation and the price lines.

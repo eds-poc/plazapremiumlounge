@@ -12,6 +12,9 @@ const HOST = process.env.BW_HOST || 'http://localhost:3000';
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 const GATE35 = fixture('add-ons-list-prprty813.json');
 const GATE60 = fixture('add-ons-list-prprty814.json');
+// submitbookingchanges' answer, as the API gave it for the Singapore booking (its html: the
+// source's Booking Summary with the change's price lines and its own script; token removed)
+const CHANGED = fixture('submit-booking-changes-success.json');
 const widths = process.argv[2] ? [Number(process.argv[2])] : [1440, 375];
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 let failed = 0;
@@ -102,13 +105,14 @@ const services = (booked) => ({
  * fulfilment (or a promise of one); by default the visit's fixture.
  */
 async function open({
-  width, booking, answer, addons, servicesAnswer,
+  width, booking, answer, addons, servicesAnswer, submitAnswer,
 }) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, userAgent: UA });
   page.setDefaultTimeout(15000);
   page.errors = [];
   page.addonRequests = [];
   page.serviceRequests = [];
+  page.submitRequests = [];
   page.warnings = [];
   page.on('console', (m) => { if (m.type() === 'warning') page.warnings.push(m.text()); });
   page.other = [];
@@ -127,6 +131,16 @@ async function open({
     page.addonRequests.push(body);
     const given = addons ? await addons(body, page.addonRequests.length) : null;
     return r.fulfill(given || json(answer));
+  });
+  // the booking change (Confirm): `submitAnswer(n)` answers the n-th (a fulfilment, a promise of
+  // one, or 'abort'); by default the sample's success, after a short wait
+  await page.route(/submitbookingchanges/, async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    page.submitRequests.push({ body: JSON.parse(r.request().postData()), auth: r.request().headers().authorization || '' });
+    const given = submitAnswer ? await submitAnswer(page.submitRequests.length) : null;
+    if (given === 'abort') return r.abort();
+    await wait(600);
+    return r.fulfill(given || json(CHANGED));
   });
   // the old placeholder and sample (nothing should ask for them now)
   await page.route(/GetAddOns|sample-addons\.json/, (r) => {
@@ -439,6 +453,132 @@ for (const width of widths) {
   check(`${width} plus a child, saved: the row shows both groups, the summary too`, s.details.some((d) => /Adult\(s\):1x .* \/ Child\(ren\):1x /.test(d)) && s.summary.length === 2, JSON.stringify(s));
   check(`${width} no page errors (per person, booked)`, !ppBooked.errors.length, ppBooked.errors.join(' | '));
   await ppBooked.close();
+
+  // 5. Confirm (submitbookingchanges), Gate 35: XO Sauce up to 2, Luggage Wrapping added then
+  // taken back to 0 (left out), Confirm pressed twice
+  const answers = [];
+  const ok = await open({
+    width, booking: gate35(), answer: GATE35, submitAnswer: (n) => answers[n - 1] || null,
+  });
+  const changeAndReview = async () => {
+    await ok.locator('.edit-booking-submit').click();
+    await ok.waitForSelector('dialog.modal[open] .edit-booking-send');
+  };
+  const pressConfirm = (times = 1) => ok.evaluate((k) => {
+    const b = document.querySelector('dialog.modal[open] .edit-booking-send');
+    for (let i = 0; i < k; i += 1) b.click();
+  }, times);
+  await openAddOn(ok, 'Luggage Wrapping');
+  await minus(ok, 0, 1);
+  await ok.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await openAddOn(ok, 'XO Sauce');
+  await plus(ok, 0, 1);
+  await ok.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await ok.waitForTimeout(300);
+  await changeAndReview();
+  const sendOn = await ok.evaluate(() => !document.querySelector('dialog.modal[open] .edit-booking-send').disabled);
+  await pressConfirm(2);
+  await ok.waitForTimeout(150);
+  const busy = await ok.evaluate(() => ({
+    loader: !!document.getElementById('spinner-overlay'),
+    disabled: document.querySelector('.edit-booking-send').disabled,
+  }));
+  await ok.waitForTimeout(1500);
+  const sentBody = ok.submitRequests[0]?.body || {};
+  const [y, mo, d] = DAY.split('-');
+  const dayApi = `${d}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(mo) - 1]}-${y}`;
+  check(`${width} Confirm: on once something changed; pressed twice, one request; the loader and the button off while sending`, sendOn && ok.submitRequests.length === 1 && busy.loader && busy.disabled, JSON.stringify([sendOn, ok.submitRequests.length, busy]));
+  check(`${width} the request: Bearer login, the booking, its day ("${dayApi}") and time, lounge, airport, guests, service and product`, /^Bearer \S+/.test(ok.submitRequests[0]?.auth) && JSON.stringify({ ...sentBody, AdditionalServices: undefined }) === JSON.stringify({
+    OrderId: 'HKBC-TEST1', StartDate: dayApi, StartTime: '1400', JourneyDetails: null, CurrentLoungePropertyCode: 'PRPRTY813', IataCode: 'HKG', CurrentLoungeDate: dayApi, CurrentLoungeTime: '1400', CurrentLoungeAdultCount: 2, CurrentLoungeChildCount: 1, ServiceType: 'LOUNGE', ServiceCode: 'SRVC1619', ProductCode: 'PRD3874', ProductCodeCatalogueCode: '', PromoCode: '', AdditionalServices: undefined,
+  }), JSON.stringify(sentBody));
+  const xo = sentBody.AdditionalServices || [];
+  check(`${width} the add-ons sent: XO Sauce per unit (2, its plan, service, no guests); Luggage Wrapping at 0 left out`, xo.length === 1 && xo[0].BasedOn === 'Per Unit' && xo[0].ServiceType === 'Per Unit' && xo[0].ServiceCode === 'SRVC1638' && /^PRD3877-/.test(xo[0].ProductCodeCatalogueCode) && xo[0].Quantity === 2 && xo[0].GuestsCount === null, JSON.stringify(xo));
+  let after = await ok.evaluate(() => ({
+    dialog: !!document.querySelector('dialog.modal[open]'),
+    prices: [...document.querySelectorAll('.edit-booking-prices > div')].map((x) => [...x.children].map((c) => c.textContent).join('|')),
+    checkout: document.querySelector('.edit-booking-checkout')?.textContent,
+    submit: !document.querySelector('.edit-booking-submit').hidden,
+    script: window.__stagingScriptRan === true || !!document.querySelector('.edit-booking script, .edit-booking-prices style'),
+    staging: !!document.querySelector('#bookingsummarysection, .summary-subprice, [name="__RequestVerificationToken"]'),
+    said: document.querySelector('.edit-booking-summary [aria-live]')?.textContent,
+  }));
+  check(`${width} accepted: the popup closed; the summary's price lines from the answer; Check Out; Submit & Review hidden`, !after.dialog && JSON.stringify(after.prices) === JSON.stringify(['Service Total:|MYR 771.05', 'Subtotal|MYR 1,413.59', 'Modification Fee|MYR 78.50', 'Paid|- MYR 1,092.32', 'Amount Payable|MYR 399.77']) && after.checkout === 'Check Out' && !after.submit, JSON.stringify(after));
+  check(`${width} nothing of the answer's html on the page (no script run, no markup, no token); its message for screen readers`, !after.script && !after.staging && after.said === 'Booking updated successfully.', JSON.stringify(after));
+  // a change after it: the price lines go, Submit & Review again; refused (success false): its
+  // message over Submit & Review, the choices kept
+  await setTime(ok, '1500');
+  await ok.waitForTimeout(500);
+  after = await ok.evaluate(() => ({ prices: document.querySelector('.edit-booking-prices').hidden, submit: !document.querySelector('.edit-booking-submit').hidden }));
+  check(`${width} a change after it: the price lines and Check Out go, Submit & Review again`, after.prices && after.submit, JSON.stringify(after));
+  answers[1] = json({ success: false, message: 'Modification is not allowed within 6 hours of the visit.' });
+  await changeAndReview();
+  await pressConfirm();
+  await ok.waitForTimeout(1500);
+  after = await ok.evaluate(() => ({
+    result: document.querySelector('.edit-booking-result:not([hidden])')?.textContent,
+    time: document.querySelector('.edit-booking-time select').value,
+    submit: !document.querySelector('.edit-booking-submit').hidden,
+    prices: document.querySelector('.edit-booking-prices').hidden,
+  }));
+  check(`${width} refused (success false): its message over Submit & Review; the choices kept`, after.result === 'Modification is not allowed within 6 hours of the visit.' && after.time === '1500' && after.submit && after.prices, JSON.stringify(after));
+  // an HTTP error and no answer: the site's error text
+  answers[2] = json({ error: 'boom' }, 500);
+  await changeAndReview();
+  await pressConfirm();
+  await ok.waitForTimeout(1500);
+  const http = await ok.evaluate(() => document.querySelector('.edit-booking-result:not([hidden])')?.textContent);
+  answers[3] = 'abort';
+  await changeAndReview();
+  await pressConfirm();
+  await ok.waitForTimeout(1500);
+  const offline = await ok.evaluate(() => document.querySelector('.edit-booking-result:not([hidden])')?.textContent);
+  check(`${width} an HTTP 500 and no answer: the error text, the button back on`, /went wrong|try again/i.test(http) && /went wrong|try again/i.test(offline) && ok.submitRequests.length === 4, JSON.stringify([http, offline, ok.submitRequests.length]));
+  check(`${width} no page errors (Confirm)`, !ok.errors.length, ok.errors.join(' | '));
+  if (process.env.AXE_CORE) {
+    await ok.addScriptTag({ path: process.env.AXE_CORE });
+    answers[4] = null;
+    await changeAndReview();
+    // eslint-disable-next-line no-undef
+    let v = await ok.evaluate(async () => (await axe.run({ include: [['dialog.modal[open]']] }, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => x.id));
+    await pressConfirm();
+    await ok.waitForTimeout(1500);
+    // eslint-disable-next-line no-undef
+    v = v.concat(await ok.evaluate(async () => (await axe.run({ include: [['.edit-booking-summary'], ['.edit-booking-result']] }, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => x.id)));
+    check(`${width} axe: no violations (the confirmation, the price lines)`, !v.length, v.join(' | '));
+  }
+  await ok.close();
+
+  // 6. per person, booked (the Shower for 1 adult), a child added: GuestsCount as text, Quantity 0;
+  // a refused login (401): logged out, home
+  const pp2 = await open({
+    width,
+    booking: order({
+      property: 'PRPRTY814',
+      product: 'PRD3769',
+      catalogue: 'PRD3769-Regular-PRPRTY814-LOUNGE-LCTN517-RTPLN3771',
+      addOns: [{
+        code: 'PRD3356', name: 'Shower', quantity: 1, basedOn: 'Per Person', groups: [{ groups: 'adult', count: 1, price: 250 }],
+      }],
+    }),
+    answer: GATE60,
+    submitAnswer: () => ({ status: 401, contentType: 'application/json', headers: cors, body: '{"error":"Unauthorized"}' }),
+  });
+  s = await section(pp2);
+  await openAddOn(pp2, s.rows.find((r) => /\|Edit$/.test(r)).split('|')[0]);
+  await plus(pp2, 1, 1);
+  await pp2.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await pp2.locator('.edit-booking-submit').click();
+  await pp2.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await Promise.all([
+    pp2.waitForURL((u) => !/edit-booking/.test(u.pathname), { timeout: 15000 }).catch(() => {}),
+    pp2.locator('dialog.modal[open] .edit-booking-send').click(),
+  ]);
+  const shower = pp2.submitRequests[0]?.body.AdditionalServices?.[0] || {};
+  check(`${width} per person: GuestsCount { Adult: "1", Child: "1" } as text, Quantity 0, BasedOn and ServiceType "Per Person"`, JSON.stringify(shower.GuestsCount) === '{"Adult":"1","Child":"1"}' && shower.Quantity === 0 && shower.BasedOn === 'Per Person' && /person/i.test(shower.ServiceType), JSON.stringify(shower));
+  // (the test's own start script puts the token back on the home page, so only the address)
+  const gone = await pp2.evaluate(() => window.location.pathname);
+  check(`${width} a refused login (401): logged out and home`, gone === '/en-uk/', gone);
+  await pp2.close();
   /* eslint-enable no-await-in-loop */
 }
 await browser.close();

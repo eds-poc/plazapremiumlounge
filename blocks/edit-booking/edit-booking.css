@@ -390,6 +390,86 @@ main > .section:has(> .edit-booking-wrapper) {
   display: block;
 }
 
+/* the booking change's refusal: the source's red message, over Submit & Review */
+.edit-booking .edit-booking-result {
+  margin: 0 0 var(--spacing-6);
+  color: var(--color-error);
+}
+
+.edit-booking .edit-booking-result[hidden] {
+  display: none;
+}
+
+/* after a confirmed change, as the source's summary (measured at 1440 and 375px): the Service Total
+   over a light grey line (10px above and below it), its label grey and its amount black; then the
+   price lines 20px apart (the first 40px under the total), labels #333 and amounts black (500 below
+   768px), an amount taken off (Paid) maroon 400; Check Out the full-width maroon pill, 24px under */
+.edit-booking .edit-booking-prices {
+  --edit-booking-prices-line: var(--edit-booking-note);
+  --edit-booking-checkout-radius: var(--radius-xl);
+}
+
+.edit-booking .edit-booking-prices[hidden] {
+  display: none;
+}
+
+.edit-booking :is(.edit-booking-price-total, .edit-booking-price) {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+.edit-booking .edit-booking-price-total {
+  margin-top: var(--spacing-4);
+  border-top: 1px solid var(--edit-booking-prices-line);
+
+  /* (the source's: 10px under the total, 10px under its box, then the summary's 20px) */
+  padding: var(--spacing-4) 0 calc(2 * var(--spacing-4) + var(--spacing-7));
+}
+
+.edit-booking .edit-booking-price + .edit-booking-price {
+  padding-top: var(--spacing-7);
+}
+
+.edit-booking .edit-booking-price .edit-booking-price-label {
+  color: var(--color-text);
+}
+
+.edit-booking .edit-booking-price-amount {
+  color: var(--color-text-strong);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+}
+
+.edit-booking .edit-booking-price.is-deduction .edit-booking-price-amount {
+  color: var(--color-brand-primary-action);
+  font-weight: var(--font-weight-regular);
+}
+
+.edit-booking .edit-booking-checkout {
+  width: 100%;
+  margin-top: var(--spacing-stack);
+  border-radius: var(--edit-booking-checkout-radius);
+  padding: var(--spacing-6);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+}
+
+/* (no action yet: shown as the source's, not greyed) */
+.edit-booking .edit-booking-checkout:disabled {
+  background-color: var(--color-brand-primary-action);
+  color: var(--color-text-inverse);
+  cursor: default;
+}
+
+.edit-booking .edit-booking-checkout-note {
+  margin: var(--spacing-3) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
 /* the popups (the site's modal, outside the block): the fields, the add-on's quantities and total,
    the changes to confirm */
 .edit-booking-popup {
@@ -404,12 +484,6 @@ main > .section:has(> .edit-booking-wrapper) {
 
 .edit-booking-popup .edit-booking-change-label {
   font-weight: var(--font-weight-medium);
-}
-
-.edit-booking-popup .edit-booking-pending {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
 }
 
 .edit-booking-popup .edit-booking-confirm-actions {
@@ -538,6 +612,17 @@ main > .section:has(> .edit-booking-wrapper) {
     flex-wrap: wrap;
     gap: 0 0.3em;
     padding-bottom: 3px;
+  }
+
+  .edit-booking .edit-booking-price-amount {
+    font-weight: var(--font-weight-regular);
+  }
+
+  .edit-booking .edit-booking-checkout {
+    padding: var(--spacing-5) var(--spacing-11);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-light);
+    text-transform: capitalize;
   }
 }
 

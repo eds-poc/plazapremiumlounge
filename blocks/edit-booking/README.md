@@ -55,8 +55,21 @@ text with Try again. The site's loader shows until the booking is in.
     from the site's translations, not the table.
 
 Once something changed, **Submit & Review Changes** shows: a popup lists each change (before →
-after) under the confirmation text. Its Confirm button stays disabled until the booking change
-API is in (the `pending` text says so).
+after) under the confirmation text, then Cancel and **Confirm**, as the staging site's.
+
+- **Confirm** sends the change (**submitbookingchanges**, below) once: a second press while it's on
+  its way does nothing; the button is off and the site's loader shows meanwhile.
+- **Accepted**: the popup closes; the summary card shows the change's price lines from the
+  answer (Service Total, Subtotal, Modification Fee, Paid in maroon, Amount Payable…, in the
+  answer's own words and amounts) and its **Check Out** button, and Submit & Review hides.
+  Check Out has no action yet: its API (the staging site's `editbookingcheckout`) isn't known.
+  The answer's message is said to screen readers.
+- **A change after that** (a day, time, Service or add-on): the price lines and Check Out go,
+  Submit & Review shows again (confirm again).
+- **Refused** (the answer's `success` false): the popup closes and its message shows in red over
+  Submit & Review (the page scrolls to it), the choices kept. An HTTP error or no answer: the
+  **saveError** text (else the site's "Something went wrong. Please try again."). A refused
+  login (401, 403) logs out and goes home.
 
 Below 992px the choices show as rows (label, value, Edit), each Edit opening a popup with its field
 and Confirm; the summary card follows the page. At every width the lounge is an accordion, as
@@ -97,7 +110,8 @@ the source: its name and address (the arrow on the right) fold its details away.
 | confirmText | Are you sure? Do you want to update the booking? |
 | cancel | Cancel |
 | confirm | Confirm |
-| pending | Saving changes online is coming soon. |
+| saveError | We couldn’t update your booking. Please try again. |
+| checkoutPending | Checking out online is coming soon. |
 | loading | Loading your booking… |
 | notFound | We couldn’t find this booking. |
 | error | We couldn’t load your booking. |
@@ -110,14 +124,46 @@ the source: its name and address (the arrow on the right) fold its details away.
 - **lengthOfStay**: the title of the phone's service popup (optional; else **service**).
 - **addonsUnavailable**: shown as authored (links kept), only when no add-ons are on sale for a
   booking that has some.
-- **pending**, **loading**, **notFound**, **error**: the messages (pending under the changes to
-  confirm; loading for screen readers, while the site's loader shows; error with Try again). The
+- **saveError** (optional): when Confirm fails without the API's own message.
+  **checkoutPending** (optional): a note under Check Out while it has no action. The `pending`
+  row of earlier pages isn't used any more.
+- **loading**, **notFound**, **error**: the messages (loading for screen readers, while the site's
+  loader shows; error with Try again, when the booking can't be loaded). The
   block has no texts of its own: each language's page writes them, and a row left out shows no
   text.
 
 ## APIs
 
 - **GetOrderDetail** (POST, login token): the booking, as View Booking.
+- **submitbookingchanges** (`ppg-app/submitbookingchanges`, POST JSON, the login token as
+  `Authorization: Bearer`): the change, as the staging site sends it:
+
+  ```json
+  { "OrderId": "HKBC-10167-65WSZC", "StartDate": "24-Dec-2026", "StartTime": "1900",
+    "JourneyDetails": null, "CurrentLoungePropertyCode": "PRPRTY935", "IataCode": "SIN",
+    "CurrentLoungeDate": "24-Dec-2026", "CurrentLoungeTime": "1900",
+    "CurrentLoungeAdultCount": 4, "CurrentLoungeChildCount": 0,
+    "ServiceType": "LOUNGE", "ServiceCode": "SRVC1619", "ProductCode": "PRD3302",
+    "ProductCodeCatalogueCode": "", "PromoCode": "",
+    "AdditionalServices": [{ "BasedOn": "Per Person", "ServiceType": "Per Person",
+      "ServiceCode": "SRVC1619",
+      "ProductCodeCatalogueCode": "PRD3619-Add-On-PRPRTY935-LOUNGE-LCTN636-RTPLN2891",
+      "Quantity": 0, "GuestsCount": { "Adult": "2", "Child": "0" } }] }
+  ```
+
+  - The day in English (`24-Dec-2026`) whatever the page's language; `StartDate`/`StartTime`
+    and `CurrentLoungeDate`/`CurrentLoungeTime` are both the chosen day and time; the guests are
+    the booking's; `ProductCode` the chosen Service's product; the lounge, airport, service and
+    its type the booked item's.
+  - **AdditionalServices**: each add-on with something chosen (booked or added; one taken back to
+    0 is left out): its `basedOn`, `serviceType`, `serviceCode` and price plan (`catalogueCode`)
+    from the add-ons API (a booked one not offered: its order item's); per unit `Quantity` and
+    `GuestsCount` null; per person `Quantity` 0 and the adults and children as text.
+  - **The answer**: `{ "success": true, "message": "Booking updated successfully.", "html": "…" }`.
+    The `html` is the source's Booking Summary for the change: it's read with a parser that runs
+    and loads nothing, and only its texts are taken (`.summary-total`, each `.summary-subprice`'s
+    label and `.summary-subtotal-amt`, the `.reserve-now-btn` label); none of its markup, script
+    or token reaches the page. `{ "success": false, "message": "…" }` is a refusal.
 - **GetServices** (`ppg-app/GetServices`, POST, `{ startDateTime: "2026-12-01 17:00:00",
   propertyCode, iataCode, locationCode, currencyCode }`): the lounge's services; the one with
   the booking's `serviceCode` (else the LOUNGE one) gives the products

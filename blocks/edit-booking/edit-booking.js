@@ -1,6 +1,8 @@
 import apiUrl from '../../scripts/endpoints.js';
 import { fetchAddOns } from '../../scripts/add-ons.js';
 import { getToken } from '../../scripts/utility.js';
+import { authHeaders, logout } from '../../scripts/auth.js';
+import { hideLoader, showLoader } from '../../scripts/scripts.js';
 import { translate } from '../../scripts/i18n.js';
 import { openModal } from '../../scripts/modal-dialog.js';
 import buildBookingSteps from '../../scripts/booking-steps.js';
@@ -83,6 +85,48 @@ const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).
  */
 function minutesOf(time) {
   return Number(time.slice(0, 2)) * 60 + Number(time.slice(2));
+}
+
+/**
+ * A day (YYYY-MM-DD) as the booking change API takes it, in English whatever the page's language:
+ * "24-Dec-2026".
+ * @param {string} iso
+ * @returns {string}
+ */
+function apiDay(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const month = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
+  return `${m[3]}-${month}-${m[1]}`;
+}
+
+/**
+ * The booking change's price lines from the API's answer: its `html` (the source's Booking
+ * Summary) read with a parser that runs and loads nothing (no script, style or image), and only
+ * the texts taken: the Service Total, each price line (Subtotal, Modification Fee, Paid, Amount
+ * Payable…) and the button's label. Null without any price line.
+ * @param {string} html
+ * @returns {{total: {label: string, amount: string}|null,
+ *   lines: {label: string, amount: string}[], cta: string}|null}
+ */
+function readChangeSummary(html) {
+  const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  const clean = (node) => (node?.textContent || '').replace(/\s+/g, ' ').trim();
+  const line = (row) => ({
+    label: clean(row.querySelector(':scope > span')),
+    amount: clean(row.querySelector('.summary-subtotal-amt')),
+  });
+  const totalRow = doc.querySelector('.summary-total');
+  const total = totalRow ? line(totalRow) : null;
+  const lines = [...doc.querySelectorAll('.summary-subprice')].map(line)
+    .filter((l) => l.label && l.amount);
+  if (!lines.length && !total?.amount) return null;
+  return {
+    total: total?.amount ? total : null,
+    lines,
+    cta: clean(doc.querySelector('.reserve-now-btn')),
+  };
 }
 
 /**
@@ -201,6 +245,10 @@ export default function decorate(block) {
         unitPrice: itemPrice(addOn) / qty,
         adultPrice: rate('adult'),
         childPrice: rate('child'),
+        // (for the booking change, until the add-ons API gives its own)
+        serviceType: addOn.serviceType || '',
+        serviceCode: addOn.serviceCode || '',
+        catalogueCode: addOn.catalogueCode || '',
         booked: true,
       }];
     }));
@@ -397,9 +445,14 @@ export default function decorate(block) {
     const addOnActions = new Map();
     main.append(extras);
 
+    // the booking change's refusal (the API's message, else the `saveError` text), over Submit &
+    // Review as the source's
+    const result = el('p', 'edit-booking-result');
+    result.setAttribute('role', 'alert');
+    result.hidden = true;
     const submit = button('button primary edit-booking-submit', text('submit'));
     submit.hidden = true;
-    main.append(submit);
+    main.append(result, submit);
 
     // the summary, following the choices
     const summary = el('aside', 'edit-booking-summary');
@@ -419,6 +472,13 @@ export default function decorate(block) {
     // the add-ons chosen, on their own row (as the source's "Additional Services:")
     const sumAddOns = summaryRow(translate('cartAdditionalServices'));
     summary.append(summaryRows);
+    // after a confirmed change: its price lines (the API's: Service Total, Subtotal, Modification
+    // Fee, Paid, Amount Payable…) and Check Out
+    const prices = el('div', 'edit-booking-prices');
+    prices.hidden = true;
+    const said = el('p', 'visually-hidden');
+    said.setAttribute('aria-live', 'polite');
+    summary.append(prices, said);
 
     const timeValue = (value, node) => {
       node.replaceChildren(value);
@@ -478,7 +538,12 @@ export default function decorate(block) {
         li?.querySelector('.edit-booking-addon-detail')?.replaceChildren(...lines.flatMap((line, i) => (i ? [el('br'), line] : [line])));
         action.textContent = catalog.get(code)?.booked || qtyOf(code) > 0 ? text('edit') : text('add');
       });
-      submit.hidden = !changed();
+      // a change after a confirmed one: its price lines and Check Out go, Submit & Review again
+      // (as the source's)
+      // eslint-disable-next-line no-use-before-define
+      if (confirmed && confirmed !== JSON.stringify(changeRequest())) clearConfirmed();
+      // eslint-disable-next-line no-use-before-define
+      submit.hidden = !changed() || !!confirmed;
     };
 
     /**
@@ -749,7 +814,10 @@ export default function decorate(block) {
           const entry = catalog.get(x.productCode) || { booked: false };
           Object.assign(entry, {
             name: x.name || entry.name || x.productCode,
-            basedOn: x.perPerson ? 'Per Person' : 'Per Unit',
+            basedOn: x.basedOn || (x.perPerson ? 'Per Person' : 'Per Unit'),
+            // (the booking change's: as the service writes them)
+            serviceType: x.serviceType || entry.serviceType || '',
+            serviceCode: x.serviceCode || entry.serviceCode || '',
             // (per unit: the plan's price for one; per person: one adult's and one child's)
             unitPrice: x.perPerson ? (entry.unitPrice || 0) : x.price,
             adultPrice: x.perPerson ? x.adultPrice : (entry.adultPrice || 0),
@@ -894,20 +962,146 @@ export default function decorate(block) {
       ], rowService.edit);
     });
 
-    // Submit & Review Changes: the changes, old → new, to confirm (saving waits for the API)
+    /**
+     * The booking change (the API's `submitbookingchanges`), as the source's page sends it: the
+     * booking, its chosen day, time and Service, the guests, and each add-on with something chosen
+     * (per unit its quantity; per person its adults and children, as text).
+     * @returns {Object}
+     */
+    const changeRequest = () => ({
+      OrderId: orderId,
+      StartDate: apiDay(state.day),
+      StartTime: state.time,
+      JourneyDetails: null,
+      CurrentLoungePropertyCode: String(item.propertyCode || ''),
+      IataCode: String(item.iataCode || ''),
+      CurrentLoungeDate: apiDay(state.day),
+      CurrentLoungeTime: state.time,
+      CurrentLoungeAdultCount: adults,
+      CurrentLoungeChildCount: children,
+      ServiceType: String(item.serviceType || ''),
+      ServiceCode: String(item.serviceCode || ''),
+      ProductCode: state.service === 'booked' ? String(item.productCode || '') : state.service,
+      ProductCodeCatalogueCode: '',
+      PromoCode: '',
+      AdditionalServices: [...catalog].filter(([code]) => qtyOf(code) > 0).map(([code, entry]) => {
+        const perPerson = isPerPerson(entry.basedOn);
+        const { qty, adult, child } = amountOf(code);
+        return {
+          BasedOn: entry.basedOn || (perPerson ? 'Per Person' : 'Per Unit'),
+          ServiceType: entry.serviceType || '',
+          ServiceCode: entry.serviceCode || '',
+          ProductCodeCatalogueCode: entry.catalogueCode || '',
+          Quantity: perPerson ? 0 : qty,
+          GuestsCount: perPerson ? { Adult: String(adult), Child: String(child) } : null,
+        };
+      }),
+    });
+
+    // the confirmed change (its request, as sent), while the page shows its price lines
+    let confirmed = '';
+    const clearConfirmed = () => {
+      confirmed = '';
+      prices.replaceChildren();
+      prices.hidden = true;
+    };
+    // its price lines in the summary, then Check Out (no action until its API is known; the
+    // optional `checkoutPending` text under it)
+    const showConfirmed = (change) => {
+      const line = (l, className) => {
+        const priceRow = el('div', className);
+        priceRow.append(el('span', 'edit-booking-price-label', l.label), el('span', 'edit-booking-price-amount', l.amount));
+        // (an amount taken off, e.g. what was paid: as the source's, in maroon)
+        if (/^\s*-/.test(l.amount)) priceRow.classList.add('is-deduction');
+        return priceRow;
+      };
+      const nodes = [];
+      if (change.total) nodes.push(line(change.total, 'edit-booking-price-total'));
+      nodes.push(...change.lines.map((l) => line(l, 'edit-booking-price')));
+      const checkout = button('button primary edit-booking-checkout', change.cta || text('confirm'));
+      checkout.disabled = true;
+      nodes.push(checkout);
+      // (an optional note while Check Out has no action yet: `checkoutPending`)
+      if (text('checkoutPending')) nodes.push(el('p', 'edit-booking-checkout-note', text('checkoutPending')));
+      prices.replaceChildren(...nodes);
+      prices.hidden = false;
+    };
+    const showResult = (words) => {
+      result.textContent = words;
+      result.hidden = !words;
+      if (words) {
+        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        result.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+      }
+    };
+
+    // Submit & Review Changes: the changes, old → new, to confirm; Confirm sends them
     const changesList = el('ul', 'edit-booking-changes');
     const cancel = button('button secondary edit-booking-cancel', text('cancel'));
     cancel.addEventListener('click', () => cancel.closest('dialog')?.close());
     const send = button('button primary edit-booking-send', text('confirm'));
-    send.disabled = true;
     const actions = el('p', 'edit-booking-confirm-actions');
     actions.append(cancel, send);
     const confirmNodes = [
       el('p', 'edit-booking-confirm-text', text('confirmText')),
       changesList,
-      el('p', 'edit-booking-pending', text('pending')),
       actions,
     ];
+
+    // Confirm: the change sent once (a second press while it's on its way does nothing), behind
+    // the site's loader. Accepted: the popup closes and the summary shows its price lines and
+    // Check Out. Refused (the API's `success` false, its message), failed or unanswered: the popup
+    // closes and the message (else the `saveError` text, else the site's) shows over Submit &
+    // Review, the choices kept.
+    // A refused login (401, 403) logs out
+    let sending = false;
+    send.addEventListener('click', async () => {
+      if (sending || !changed()) return;
+      sending = true;
+      send.disabled = true;
+      const popupBox = send.closest('.modal-content');
+      popupBox?.setAttribute('aria-busy', 'true');
+      showLoader();
+      showResult('');
+      const request = changeRequest();
+      let answer = null;
+      let refused = false;
+      try {
+        const res = await fetch(apiUrl('submitBookingChanges'), {
+          method: 'POST',
+          headers: { ...authHeaders(), 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(request),
+        });
+        if ([401, 403].includes(res.status)) {
+          refused = true;
+          logout();
+          return;
+        }
+        answer = await res.json().catch(() => null);
+        if (!res.ok) answer = { success: false, message: answer?.message || '' };
+      } catch {
+        answer = null;
+      } finally {
+        if (!refused) {
+          hideLoader();
+          popupBox?.removeAttribute('aria-busy');
+          sending = false;
+          send.disabled = false;
+          send.closest('dialog')?.close();
+        }
+      }
+      const change = answer?.success === true ? readChangeSummary(answer.html) : null;
+      if (answer?.success === true) {
+        confirmed = JSON.stringify(request);
+        if (change) showConfirmed(change);
+        said.textContent = String(answer.message || '');
+        refresh();
+        return;
+      }
+      // eslint-disable-next-line no-console
+      console.warn('edit-booking: the change was not saved', answer);
+      showResult(String(answer?.message || '').trim() || text('saveError') || translate('formError'));
+    });
     submit.addEventListener('click', () => {
       const lines = [];
       if (state.day !== original.day) lines.push([text('summaryDate'), dayText(original.day), dayText(state.day)]);
@@ -928,6 +1122,7 @@ export default function decorate(block) {
         li.append(el('span', 'edit-booking-change-label', label), ` ${before} → `, el('b', '', after));
         return li;
       }));
+      send.disabled = sending || !changed();
       popup('confirm', text('confirmTitle'), () => confirmNodes, submit);
     });
 
