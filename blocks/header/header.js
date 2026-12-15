@@ -597,12 +597,18 @@ export default async function decorate(block) {
 
   const header = block.closest('header') || block;
   // page metadata `header`, one or more words: `transparent`, the bar sits over the page's hero
-  // (the source homepage); `checkout`, no Book Now and no cart icon (the source's guest checkout)
+  // (the source homepage); `checkout`, no Book Now and no cart icon (the source's guest checkout);
+  // `no-cart`, no cart icon, Book Now kept (the source's Book Your Visit)
   const looks = getMetadata('header').toLowerCase().split(/[\s,]+/).filter(Boolean);
   header.classList.toggle('is-transparent', looks.includes('transparent'));
   const checkoutLook = looks.includes('checkout');
-  // (the actions the checkout leaves out: starting a booking, the cart)
-  const leftOut = (node) => checkoutLook && (/^#(book-now|cart)$/i.test(node.getAttribute('href') || '') || !!node.querySelector('.icon-cart'));
+  const noCart = checkoutLook || looks.includes('no-cart');
+  // (the actions left out: starting a booking on the checkout, the cart on both)
+  const leftOut = (node) => {
+    const href = node.getAttribute('href') || '';
+    const isCart = /^#cart$/i.test(href) || !!node.querySelector('.icon-cart');
+    return (noCart && isCart) || (checkoutLook && /^#book-now$/i.test(href));
+  };
   // modal sections stay in the fragment (registered by decorateMain); the others carry the header
   const sections = [...fragment.querySelectorAll(':scope > .section:not([data-modal])')];
   // sections are found by their Section Metadata `name` (Brand, Menu, Actions, Menu footer), or

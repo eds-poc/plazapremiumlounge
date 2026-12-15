@@ -77,6 +77,11 @@ const BOOKING_ENDPOINTS = {
   // the Newsletter block's submit (POST, JSON: { email, firstName, lastName }); answers 202
   // { status: 'accepted' }, or 400 VALIDATION_ERROR without a valid email
   newsletter: '/api/v1/web/ppg-app/subscribenewsletter',
+  // the add-ons and upgrades for a lounge visit in the cart (Book Your Visit; POST, JSON:
+  // productCode, locationCode, propertyCode, currencyCode, serviceCode, iataCode, startDateTime
+  // "YYYY-MM-DD HH:mm:ss", guests { adult, child }); answers { addons: [...], upsell: [...] }
+  // (see blocks/add-ons/README.md)
+  addOnsList: '/api/v1/web/ppg-app/add-ons-list',
 };
 
 // endpoint paths, joined to the API domain

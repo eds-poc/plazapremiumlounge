@@ -13,7 +13,7 @@ One section, in this order (`/en-uk/book-your-visit`):
 | Booking Steps | `Lounges`, **`Book`** (bold: the current step), `Details`, `Confirm & Pay`; the phones' name row `Booking` |
 | Title (back) | `# [Book Your Visit](/en-uk/find/lounge)`. The arrow's link is set from the cart: the lounge's page with the visit (`?propertycode=…&currency=…&date=…&time=…`), as the source's |
 | Book Your Visit | This block (its texts below) |
-| Add-ons | The visit's Additional Services (see its guide). The block moves it under the form |
+| Add-ons | The visit's Additional Services and upgrades (see its guide). The block moves it under the form |
 | Metadata | Title, `robots: noindex, nofollow` |
 
 ## Texts (Key | Text rows)
@@ -40,7 +40,9 @@ A missing row shows the English text above (the note shows nothing). The labels 
 ## What visitors see
 
 - **The lounge:** its Departures / Arrivals badge (with its tip), its name and location. The arrow
-  folds the details away.
+  folds the details away. The badge comes from the location's words, else from the booking
+  system's note on the lounge (so an upgraded Plaza Premium First, "Near Gate 1, East Hall", keeps
+  "Departures Lounge"; see the Checkout block's guide).
 - **Date and Time:** the only things that change here, as on the source.
   - **The calendar** starts at the lounge's today (its own time zone).
   - **The times** are every half hour. Today's first bookable one is the half hour after now, the
@@ -54,18 +56,29 @@ A missing row shows the English text above (the note shows nothing). The labels 
   calendar or the times, then Confirm), Guests, Services and the add-ons; the promo code; a bar fixed
   at the bottom with the subtotal (the price before discounts struck) and **Confirm & Proceed**.
 - **Check Out / Confirm & Proceed:** a bookable time is checked again (else the `leadtime` text).
+  - **Add-ons not offered at the new time:** when the date or time changed and an add-on in the cart
+    isn't offered then (not listed, or sold out, by the Add-ons block's answer for that time),
+    Check Out stops with "Not available at the chosen time: {names}. Please remove it or choose
+    another time." (`bookingAddOnsUnavailable`, or the `addonsunavailable` row) and saves nothing.
+    When the answer for the new time isn't in yet, the booking system decides.
   - **When the date or time changed:** the cart's lounge is saved with the new start (the booking
     system's cart; the promo code put back), behind the site's loader.
   - **Then:** the checkout (`/{lang}/guest-checkout`, or the page metadata `cart-checkout-url`).
   - **A failed save:** the `error` text, and the page stays.
 - **The add-ons** follow the chosen date and time (the `book-your-visit:change` event).
+- **An upgrade** confirmed in the Add-ons block (`add-ons:upgrade`): a bookable time is checked
+  (else the `notimeslot` or `leadtime` text in its confirmation), then the cart's lounge becomes
+  the upgrade with the chosen date and time (`upgradeLounge`, behind the loader), then the page
+  loads again and shows the upgraded visit (the lounge, the service, the summary, its own add-ons
+  and upgrades), as PPL2 staging's: it stays on Book Your Visit. A failed save: the `error` text
+  in the confirmation, and the page stays.
 - **No cart, or a cart without a lounge (passes):** the homepage, as the source's.
 - **The block library** (`/docs/library/blocks/book-your-visit`): a sample visit (a lounge at Hong Kong, `library-cart.json`), so authors see the block; nothing is read from or saved to a cart there, and the page doesn't leave.
 
 ## Data
 
 - **The cart** (`scripts/cart.js`, `scripts/cart-state.js`): the lounge's line (name, location,
-  start, guests, product, property and service codes, time zone) and its add-ons. The new start is
-  saved with `updateLounge({ start })`.
+  start, guests, product, property, service, location and airport codes, time zone) and its
+  add-ons. The new start is saved with `updateLounge({ start })`, an upgrade with `upgradeLounge`.
 - **The lead time** comes from the lounge page's service (GetPropertyDetail, `leadTime`); when it
   can't be read, an hour.
