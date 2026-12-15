@@ -273,6 +273,8 @@ function slimPass(item) {
     passCategory: (item.passCategory || []).map((c) => ({ categoryCode: c?.categoryCode })),
     accuralPoints: item.accuralPoints,
     productDescription: item.productDescription,
+    // members only (scripts/passes.js readPass)
+    isStLoginMandatory: item.isStLoginMandatory,
     eligibleLocations: item.eligibleLocations,
     prices: (item.prices || []).slice(0, 1).map((price) => ({
       totalPrice: price?.totalPrice,
@@ -340,16 +342,19 @@ export function propertyDetailPath() {
 }
 
 /**
- * A lounge's detail page on this site, as the source's links: the lounge page (`base`, else the
- * template page in the current site folder) with `propertycode`, and `currency`, `date` and `time`
- * when given and valid (the detail page picks the date and time itself otherwise, at the lounge's
- * own time zone). A query already on `base` is kept.
+ * A lounge's detail page on this site, as the source's links (`…/departures-near-gate-one?
+ * propertycode=PRPRTY758&currency=MYR&adult=1&children=1&date=2026-12-17&time=1800`):
+ * the lounge page (`base`: the lounge's own page, else the template page in the current site
+ * folder) with `propertycode`, and `currency`, `adult`, `children`, `date` and `time` when given
+ * and valid (the detail page picks the date, time and guests itself otherwise). A query already on
+ * `base` is kept.
  * @param {string} code The property code
- * @param {{base?: string, currency?: string, date?: string, time?: string}} [options]
+ * @param {{base?: string, currency?: string, adult?: string, children?: string, date?: string,
+ *   time?: string}} [options]
  * @returns {string} A site-relative URL, or '' without a valid property code
  */
 export function propertyDetailUrl(code, {
-  base, currency, date, time,
+  base, currency, adult, children, date, time,
 } = {}) {
   const value = (code || '').trim().toUpperCase();
   if (!/^[A-Z0-9]+$/.test(value)) return '';
@@ -357,6 +362,9 @@ export function propertyDetailUrl(code, {
   url.searchParams.set('propertycode', value);
   const money = (currency || '').trim().toUpperCase();
   if (/^[A-Z]{3}$/.test(money)) url.searchParams.set('currency', money);
+  // the guests as counts (the detail page holds them to its limits)
+  if (/^\d{1,2}$/.test(String(adult ?? '').trim())) url.searchParams.set('adult', String(adult).trim());
+  if (/^\d{1,2}$/.test(String(children ?? '').trim())) url.searchParams.set('children', String(children).trim());
   if (isIsoDate(date)) url.searchParams.set('date', date);
   if (/^([01]\d|2[0-3])[0-5]\d$/.test(time || '')) url.searchParams.set('time', time);
   return `${url.pathname}${url.search}`;
@@ -411,7 +419,6 @@ export function readProperty(item, { types = [LOUNGE, PASS] } = {}) {
     line: [shortLocation, locationName].filter((part, i, all) => part && (i === 0 || !all[0].includes(part))).join(', '),
     hours: describe('OperatingHours')?.desc?.trim() || slots.map((s) => [s.from, s.to].filter(Boolean).join(' - ')).filter(Boolean).join(', '),
     promo: describe('OnlinePromo'),
-    loyalty: describe('LoyaltyPoints')?.desc?.trim() || '',
     icons: (item.icons || []).map((i) => ({ src: toUrl(i.path), alt: i.iconDesc || i.name || '' })).filter((i) => i.src),
     images: (item.images || [])
       .map((image, i) => ({

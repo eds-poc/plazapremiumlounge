@@ -16,8 +16,10 @@ import { installModalLinks, registerModalSections } from './modal.js';
 import { decorateIcons } from './icons.js';
 import { getLanguage } from './i18n.js';
 import { installVideoLinks } from './video.js';
-import { checkPartnerAccess, checkSession, logout } from './auth.js';
-import { STALE_EVENT, needsRead } from './cart-state.js';
+import {
+  checkPartnerAccess, checkSession, isLoggedIn, logout,
+} from './auth.js';
+import { STALE_EVENT, needsRead, takeAfterLogin } from './cart-state.js';
 import apiUrl from './endpoints.js';
 import { fetchJson } from './utility.js';
 
@@ -333,6 +335,19 @@ function readCartIfNeeded() {
 }
 
 /**
+ * Adds the pass kept for a login (mini-cart.js askLogin) once logged in, as any Add to Cart.
+ */
+function addAfterLogin() {
+  if (!isLoggedIn()) return;
+  const item = takeAfterLogin();
+  if (!item) return;
+  showLoader();
+  import('./mini-cart.js')
+    .then(({ addAndShow }) => addAndShow(item))
+    .finally(hideLoader);
+}
+
+/**
  * Puts announced products into the cart (`CART_EVENTS`; a campaign page's AddToCart() call too),
  * and takes them out on `cart:remove`
  * (`detail.catalogueCode`, e.g. the lounge card's Remove From Cart). A cart this tab hasn't read is
@@ -340,7 +355,10 @@ function readCartIfNeeded() {
  */
 function installCart() {
   installEmbedAddToCart();
-  window.addEventListener('load', () => setTimeout(readCartIfNeeded, 0), { once: true });
+  window.addEventListener('load', () => setTimeout(() => {
+    readCartIfNeeded();
+    addAfterLogin();
+  }, 0), { once: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') readCartIfNeeded();
   });

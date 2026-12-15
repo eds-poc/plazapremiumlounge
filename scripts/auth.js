@@ -11,6 +11,7 @@
  * Only this site's own pages are followed (safeRedirect), so it can't send anyone elsewhere.
  */
 import { getMetadata } from './aem.js';
+import { getCartId } from './cart-state.js';
 import { DEFAULT_SITE, getSiteFolder } from './i18n.js';
 import { forgetMember } from './member.js';
 import { TOKEN_KEY, getToken } from './utility.js';
@@ -103,6 +104,14 @@ export function isTokenValid(token) {
 }
 
 /**
+ * Whether the visitor is logged in (a valid stored token).
+ * @returns {boolean}
+ */
+export function isLoggedIn() {
+  return isTokenValid(getToken());
+}
+
+/**
  * Stores a token (checked first by the caller) and tells the page (`auth:change`).
  * @param {string} token
  */
@@ -175,14 +184,23 @@ export function redirectTarget() {
 }
 
 /**
+ * Opens the login modal of the page's language (e.g. /en-uk/modals/login).
+ * @param {HTMLElement} [trigger] What asked for it (focus goes back to it on close)
+ * @returns {Promise<*>}
+ */
+export function openLoginModal(trigger) {
+  const url = new URL(`${homePath()}modals/login`, window.location.origin);
+  // (loaded only here: modal.js reaches this script through the page's own scripts)
+  return import('./modal.js').then(({ openPageModal }) => openPageModal(url, trigger));
+}
+
+/**
  * Opens the login modal of the page's language once the page has loaded (so it doesn't hold up the
  * page); closed without logging in, `redirectUrl` leaves the address, so a refresh doesn't open it
  * again (another modal opened from it, e.g. Forgot password, keeps it).
  */
 function openLogin() {
-  // (loaded only here: modal.js reaches this script through the page's own scripts)
-  const open = () => import('./modal.js')
-    .then(({ openPageModal }) => openPageModal(new URL(`${homePath()}modals/login`, window.location.origin)));
+  const open = () => openLoginModal();
   if (document.readyState === 'complete') open();
   else window.addEventListener('load', open, { once: true });
   // a dialog's close doesn't bubble: caught on the way down
@@ -195,17 +213,43 @@ function openLogin() {
 }
 
 /**
- * Logs out and goes to the home page. Already there, it reloads when the header is built (so it
- * shows Log In again); on page load it doesn't need to, so it can't loop.
+ * Re-reads the cart without the login (the cart API drops members-only passes), behind the loader.
+ * @returns {Promise<boolean>} whether the loader was shown
+ */
+async function readCartAsGuest() {
+  if (!getCartId()) return false;
+  try {
+    // (loaded only here: they reach this script through the page's own scripts)
+    const { showLoader } = await import('./scripts.js');
+    showLoader();
+    const { refreshCart } = await import('./cart.js');
+    await refreshCart();
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('auth: the cart could not be read after the logout', error);
+  }
+  return true;
+}
+
+/**
+ * Logs out, re-reads the cart (readCartAsGuest) and goes to the home page. Already there, it
+ * reloads when the header is built (so it shows Log In again); on page load it doesn't need to, so
+ * it can't loop.
  * @param {{reload?: boolean, replace?: boolean}} [options] reload: when already home; replace:
  *   the history entry (an expiry) rather than a new one (a logout)
  */
-function endSession({ reload = false, replace = false } = {}) {
+async function endSession({ reload = false, replace = false } = {}) {
+  // (the login first: the read goes without it)
   clearToken();
+  const loading = await readCartAsGuest();
   const home = homePath();
   const path = window.location.pathname.replace(/\/index(\.html)?$/, '/');
   if (path === home || path === home.slice(0, -1) || path === '/') {
     if (reload) window.location.reload();
+    else if (loading) {
+      // (staying on the page: the loader goes)
+      import('./scripts.js').then(({ hideLoader }) => hideLoader());
+    }
   } else if (replace) {
     window.location.replace(home);
   } else {
@@ -214,7 +258,7 @@ function endSession({ reload = false, replace = false } = {}) {
 }
 
 /**
- * Logout (the header's account menu): removes the token and goes to the home page.
+ * Logout (the account menu, or a refused login): see endSession.
  */
 export function logout() {
   endSession({ reload: true });

@@ -5,32 +5,35 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 - **Filters:** a sidebar with Airport / Rail Station, Service Type and Features (a **Filters**
   button on phones).
 - **Cards:** grouped by airport or station. Each card has a photo slider, the lounge's name,
-  location, opening hours, features, price and (when authored) a **View now** button to the
-  lounge's page.
+  location, opening hours, features, price and a **View** button to the lounge's page.
 
 ## Table: two columns, a setting per row
 
 | Property List | |
 | --- | --- |
 | city-code | HKHKG |
-| view-button | [View now](/en-uk/find/lounge) |
-| signup-button | [Join here](https://www.plazapremiumlounge.com/en-uk/sign-up?pid=plp) |
+| iata-code | HKG |
 
 - **city-code** (required): the code the properties service uses for the city, e.g. `HKHKG`
   (Hong Kong) or `SGSIN` (Singapore). Capitals don't matter.
-- **view-button** (optional): the button on each card that opens the lounge's page.
-  - **A link** (recommended): its text is the button label, its address the lounge page, e.g.
-    `[View now](/en-uk/find/lounge)` (`/pt-br/find/lounge` on a pt-br page). Each card adds its
-    own lounge to the address (see Lounge page links below).
-  - **Plain text** (e.g. `View now`): the label; the button opens the lounge page in the page's
-    language folder.
-  - The button opens the link's page on the current site (its path), whatever address the link
-    is written with. A link to just the home page (`/`) is replaced by the language folder's
-    lounge page (on the preview site, the browser console says so).
-  - **Leave the row out** for no button; the lounge names are then not links either.
-- **signup-button** (optional): a link. Its text and address are shown at the end of each card's
-  Smart Traveller line (e.g. "… 20% off … per eligible visit. **Join here**"). Leave the row out for
-  no link. Links to other websites open in a new tab.
+- **iata-code** (optional): makes the block an **airport listing** (one airport's page, e.g.
+  `/en-uk/find/china-regions/hong-kong/hong-kong/hong-kong-international-airport`). The code of
+  one airport or station in that city, e.g. `HKG` (Hong Kong International Airport) or `HKKW`
+  (the West Kowloon rail station). Capitals don't matter. Keep the city's `city-code`: the
+  service needs it.
+  - Only that airport's lounges are shown, then the city's passes, as the source's airport pages
+    (e.g. Hong Kong International Airport: its lounges, then Plaza Premium Lounge Pass). The
+    Airport / Rail Station filter isn't shown (there's one); Service Type and Features stay.
+  - The block asks the service for the whole city and keeps that airport's lounges itself: the
+    service's answer for one airport (`iataCode`) leaves the city's passes out.
+  - An airport in the page address (`?airport=…`) doesn't change it.
+  - A code with no lounge in the city shows "No lounges found." (the preview site says which
+    code). A value that isn't a code (letters and digits only) is ignored, so the whole city
+    shows (the preview site's browser console says so).
+  - **Leave the row out** for a city page: the whole city, as before.
+- **No View button row:** every card has its **View** button (the site's label, as the source:
+  View, 查看, 表示, Ver), linking to the lounge's page from the lounge index (see Lounge page
+  links below). A `view-button` row left on a page from before is ignored.
 - Setting names ignore capitals and spaces (`City code` works too). A table with just one value
   (the city code) also works.
 - Everything else comes from the service or the site settings:
@@ -48,7 +51,7 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 | What | From |
 | --- | --- |
 | The service address | Code, not content: `scripts/endpoints.js` keeps the API domain (the same for preview and live) and the `properties` endpoint path |
-| What's asked for | The block's `cityCode`; the airport chosen in the page address (`?airport=KUL`) as `iataCode`, on the first list on a page and when one airport is chosen; the `languageCode` (below) |
+| What's asked for | The block's `cityCode`; on a city page, the airport chosen in the page address (`?airport=KUL`) as `iataCode`, on the first list on a page and when one airport is chosen (the service then answers that airport's lounges only, without the passes); the `languageCode` (below). An airport page (`iata-code`) asks for the whole city and keeps that airport's lounges and the city's passes itself |
 | The language of the data | The page's language folder: `/en-uk/` → `en`; `/zh-cn/`, `/zh-hk/`, `/pt-br/`, `/ja-jp/` → the same code. Pages outside a language folder: `en`. Page metadata `language-code` overrides it |
 | Interface text ("Filters", "+5 more", messages) | The site's translations, by page language |
 | The cards (their parts and look) | Code: `scripts/property-card.js` and `styles/property-card.css` |
@@ -57,18 +60,33 @@ A city's lounges, loaded live from the Plaza Premium properties service, as the 
 
 ## Lounge page links
 
-The **View now** button and the lounge's name link to the authored lounge page (see
-[Property Detail](../property-detail/README.md)) with the lounge's details added:
+The **View** button and the lounge's name link to the lounge's **own page** from the **lounge
+index**, else to the lounge template page of the page's language folder (`/en-uk/find/lounge`),
+with the lounge's details added.
+
+- **The lounge index:** one sheet for the site, `/lounge-index` (read as `/lounge-index.json`),
+  one row a lounge: `propertycode` (e.g. `PRPRTY816`) and `pagename`, its page's path **without a
+  language folder** (e.g.
+  `/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-one`).
+  A sheet from before, with `url` instead of `pagename`, still works.
+- **Every language** adds its own folder: on an `/en-uk/` page that lounge links to
+  `/en-uk/finds/…/departures-near-gate-one`, on a `/pt-br/` page to `/pt-br/finds/…`. (A path
+  written with a language folder works too: the page's own folder replaces it.)
+- A lounge not in the sheet (or the sheet missing) links to the template page.
+
+The details added:
 
 | Parameter | Value | When |
 | --- | --- | --- |
-| `propertycode` | The lounge's code from the service, e.g. `PRPRTY814` | Always. A lounge without a valid code gets no button and no name link |
+| `propertycode` | The lounge's code from the service, e.g. `PRPRTY814` (the lounge page reads it) | Always. A lounge without a valid code gets no button and no name link |
 | `currency` | The currency of the lounge's prices, e.g. `HKD`; else the listing page's own `currency` | When known (the lounge page uses USD otherwise) |
+| `adult`, `children` | Copied from the listing page's own address (counts, e.g. the home page search's `adult=2&children=1`) | Only when the listing address has them; otherwise the lounge page starts at 1 adult |
 | `date`, `time` | Copied from the listing page's own address (`YYYY-MM-DD`, `HHmm`) | Only when the listing address has valid ones; otherwise the lounge page picks today and the next half hour at the lounge |
 
-For example, on `/en-uk/find/china-regions/hong-kong/hong-kong?date=2026-10-21&time=1600`, the Gate
-60 lounge links to `/en-uk/find/lounge?propertycode=PRPRTY814&currency=HKD&date=2026-10-21&time=1600`.
-A query already on the authored link is kept.
+For example, on `/en-uk/finds/china-regions/hong-kong/hong-kong/hong-kong-international-airport?adult=2&children=1&date=2026-12-18&time=1730`,
+the Gate 1 lounge links to
+`/en-uk/finds/…/hong-kong-international-airport/departures-near-gate-one?propertycode=PRPRTY816&currency=HKD&adult=2&children=1&date=2026-12-18&time=1730`,
+and a lounge without a page to `/en-uk/find/lounge?propertycode=PRPRTY1318&currency=HKD&adult=2&children=1&date=2026-12-18&time=1730`.
 
 ## Breadcrumb (automatic)
 
