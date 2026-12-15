@@ -102,113 +102,35 @@ function whenHeaderLoaded() {
 }
 
 /**
- * The menu headings above a city link, nearest first (its country, then its region): the buttons
- * that open the menu panels it sits in. The mobile menu's copy of a link has none.
- * @param {HTMLAnchorElement} link
- * @returns {string[]}
- */
-function menuHeadings(link) {
-  const headings = [];
-  let node = link;
-  while (headings.length < 3) {
-    const panel = node.parentElement?.closest('[id]');
-    const opener = panel && document.querySelector(`header [aria-controls="${CSS.escape(panel.id)}"]`);
-    if (!opener) break;
-    headings.push(toText(opener.textContent));
-    node = opener;
-  }
-  return headings.filter(Boolean);
-}
-
-/**
  * The city lounge pages, from the header menu's city links
  * (`[Hong Kong (HKG)](/en-uk/find/china-regions/hong-kong/hong-kong)`): by airport code, and by
  * city name for the locations whose code no link has (a link without codes, e.g. "Tianjin"; a
- * name two different pages share isn't used). Also each code's city, country and region as the
- * menu names them (for the menu's own list of airports, see readMenuLocations).
- * @returns {Promise<{codes: Map<string, string>, cities: Map<string, string>,
- *   airports: Object[]}>} code → page path, city name (search text) → page path, and one entry
- *   per code ({ code, city, country, region, page }) in the menu's order
+ * name two different pages share isn't used).
+ * @returns {Promise<{codes: Map<string, string>, cities: Map<string, string>}>} code → page path,
+ *   city name (search text) → page path
  */
 async function readCityPages() {
   await whenHeaderLoaded();
   const codes = new Map();
   const cities = new Map();
   const shared = new Set();
-  const airports = [];
   document.querySelectorAll('header a[href]').forEach((link) => {
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin) return;
     const label = toText(link.textContent);
     const found = label.match(CITY_CODES)?.[1];
-    const isCity = /\/find\//.test(url.pathname);
-    const name = toText(label.replace(CITY_TAIL, ''));
     found?.split(/\s*[/／]\s*/).forEach((code) => {
-      if (!code) return;
-      if (!codes.has(code)) codes.set(code, url.pathname);
-      if (!isCity || !name) return;
-      const [country = '', region = ''] = menuHeadings(link);
-      const known = airports.find((airport) => airport.code === code);
-      // (the mobile menu's copy of a link has no headings: the desktop one fills them in)
-      if (known) {
-        known.country ||= country;
-        known.region ||= region;
-      } else {
-        airports.push({
-          code, city: name, country, region, page: url.pathname,
-        });
-      }
+      if (code && !codes.has(code)) codes.set(code, url.pathname);
     });
     // (city pages only: the menu's other links aren't cities)
-    if (!isCity) return;
-    const city = toSearch(name);
+    if (!/\/find\//.test(url.pathname)) return;
+    const city = toSearch(label.replace(CITY_TAIL, ''));
     if (!city) return;
     if (cities.has(city) && cities.get(city) !== url.pathname) shared.add(city);
     else cities.set(city, url.pathname);
   });
   shared.forEach((city) => cities.delete(city));
-  return { codes, cities, airports };
-}
-
-// the header's city pages, read once per page (the menu's list and the service's list share them)
-let cityPages;
-const getCityPages = () => {
-  cityPages ||= readCityPages();
-  return cityPages;
-};
-
-/**
- * The menu's own list of airports, for Where before (or without) the locations service: one per
- * airport code of the menu's city links ("Beijing (PEK/PKX)" gives Beijing (PEK) and Beijing
- * (PKX)), named after the city in the page's language, searched by name and code, then city,
- * country and region (the menu headings above it), sorted by code; the default lead time and the
- * visitor's time zone (the menu doesn't know the airport's). City links without a code are left
- * out (a search needs one); the service's list has them.
- * @returns {Promise<Object[]>} locations shaped as readLocations' (with `fromMenu`)
- */
-async function readMenuLocations() {
-  const { airports } = await getCityPages();
-  return airports.map(({
-    code, city, country, region, page,
-  }) => ({
-    code,
-    label: `${city} (${code})`,
-    name: city,
-    nameEN: '',
-    city,
-    countryCode: '',
-    type: '',
-    page,
-    timeZone: undefined,
-    lead: DEFAULT_LEAD_MINUTES,
-    search: {
-      airport: toSearch(`${city} ${code}`),
-      city: toSearch(city),
-      country: toSearch(country),
-      region: toSearch(region),
-    },
-    fromMenu: true,
-  })).sort((a, b) => a.code.localeCompare(b.code));
+  return { codes, cities };
 }
 
 /**
@@ -278,7 +200,7 @@ function readNearest(json) {
 }
 
 // the locations service's answer kept for the browser session, by language
-// (`ppl-locations:en`), for a day: Where then shows its names straight away on the next pages
+// (`ppl-locations:en`), for a day: the next pages show Where's list straight away
 const LOCATIONS_KEY = 'ppl-locations';
 const LOCATIONS_MAX_AGE = 24 * 60 * 60 * 1000;
 
@@ -330,7 +252,7 @@ function loadLocations() {
         if (Array.isArray(json?.data) && json.data.length) keepLocations(language, json);
         return json;
       });
-    const load = Promise.all([answer, getCityPages()])
+    const load = Promise.all([answer, readCityPages()])
       .then(([json, pages]) => {
         if (!Array.isArray(json?.data) || !json.data.length) throw new Error('no locations in the answer');
         const locations = readLocations(json.data, pages);
@@ -402,9 +324,6 @@ function buildWhere(id, onPick) {
   let locations = null;
   let failed = false;
   let chosen = null;
-  // the text the box shows for the chosen location (a choice from the menu's list keeps its name
-  // when the service's list takes over)
-  let chosenText = '';
   // whether the visitor (or a script) has typed or chosen: the nearest airport is then left out
   let touched = false;
   let shown = [];
@@ -451,7 +370,7 @@ function buildWhere(id, onPick) {
       return;
     }
     const query = toSearch(input.value);
-    const all = !query || (chosen && input.value === chosenText);
+    const all = !query || (chosen && input.value === chosen.label);
     shown = all ? locations : searchLocations(locations, query);
     list.replaceChildren(...shown.map((loc) => {
       const option = el('li', 'booking-widget-option', loc.label);
@@ -486,77 +405,40 @@ function buildWhere(id, onPick) {
     }
   };
 
-  /**
-   * Chooses a location.
-   * @param {Object} loc
-   * @param {boolean} [auto] Chosen for the visitor (the nearest airport, a script) or carried over
-   * @param {string} [text] The box's text, if not the location's name (a carried-over choice keeps
-   *   the name the visitor chose)
-   */
-  const pick = (loc, auto = false, text = loc.label) => {
+  const pick = (loc, auto = false) => {
     touched = true;
     chosen = loc;
-    chosenText = text;
-    input.value = text;
+    input.value = loc.label;
     showError(false);
     close();
     onPick(loc, auto);
   };
 
   /**
-   * Starts loading the locations (once), redrawing an open list when they arrive:
-   * - at once, the menu's own airports (readMenuLocations), so Where has suggestions before the
-   *   locations service answers, and still has them if it fails;
-   * - then the service's locations, which take over: a location chosen from the menu's list
-   *   carries over by its code (with its full name, time zone and lead time), and the visitor's
-   *   nearest airport is chosen, as the source's, unless the visitor has typed or chosen, or is in
-   *   the box (the list they opened stays open).
-   * A failed service leaves the menu's list in use (the failure is only logged); Where's message
-   * and Try again show only when there's no list at all.
-   * @returns {Promise<void>} Settles once a list is in (the menu's or the service's), or both
-   *   loads have settled without one
+   * Starts loading the locations (once), redrawing an open list when they arrive. The visitor's
+   * nearest airport is chosen then, as the source's, unless the visitor has typed or chosen, or
+   * is in the box (the list they opened stays open).
+   * @returns {Promise<void>} Settles once that's done (or the load failed)
    */
-  const load = () => {
-    // (with the service's answer kept from an earlier page, its list comes straight away instead)
-    const menu = (readKeptLocations(getApiLanguage()) ? Promise.resolve([]) : readMenuLocations())
-      .then((airports) => {
-        // (the service's list, once in, stays)
-        if (!airports.length || (locations && !locations[0]?.fromMenu)) return;
-        locations = airports;
-        failed = false;
-        if (isOpen()) render();
-      })
-      .catch(() => { /* no menu: the service's list only */ });
-    const service = loadLocations()
-      .then((answer) => {
-        ({ locations } = answer);
-        failed = false;
-        // a location chosen from the menu's list: the service's own entry for its code (its time
-        // zone and lead time), the box keeping the name the visitor chose
-        const carried = chosen?.fromMenu && locations.find((loc) => loc.code === chosen.code);
-        const nearest = !touched && document.activeElement !== input && answer.nearest;
-        if (carried) pick(carried, true, chosenText);
-        else if (nearest) pick(nearest, true);
-        else if (isOpen()) render();
-      })
-      .catch((err) => {
-        // eslint-disable-next-line no-console
-        console.error('booking-widget: could not load the locations', err);
-        if (!locations) failed = true;
-        if (isOpen()) render();
-      });
-    // (ready once a list is in: the menu's normally comes first)
-    return new Promise((resolve) => {
-      menu.then(() => { if (locations) resolve(); });
-      Promise.allSettled([menu, service]).then(() => resolve());
+  const load = () => loadLocations()
+    .then((answer) => {
+      ({ locations } = answer);
+      const nearest = !touched && document.activeElement !== input && answer.nearest;
+      if (nearest) pick(nearest, true);
+      else if (isOpen()) render();
+    })
+    .catch((err) => {
+      // eslint-disable-next-line no-console
+      console.error('booking-widget: could not load the locations', err);
+      failed = true;
+      if (isOpen()) render();
     });
-  };
 
   input.addEventListener('focus', () => { load(); open(); });
   input.addEventListener('click', () => { if (!isOpen()) open(); });
   input.addEventListener('input', () => {
     touched = true;
-    if (chosen && input.value !== chosenText) chosen = null;
+    if (chosen && input.value !== chosen.label) chosen = null;
     showError(false);
     open();
   });
@@ -600,24 +482,19 @@ function buildWhere(id, onPick) {
   });
 
   /**
-   * Chooses the location with this code, once the locations are in (the service's, else the
-   * menu's when the service fails; nothing when it isn't one).
+   * Chooses the location with this code, once the locations are in (nothing when it isn't one).
    * @param {string} code e.g. HKG
    * @returns {Promise<boolean>} whether it was chosen
    */
   const pickCode = async (code) => {
     // (asked for: the nearest airport no longer applies)
     touched = true;
-    let found;
     try {
-      ({ locations: found } = await loadLocations());
-      locations = found;
+      ({ locations } = await loadLocations());
     } catch {
-      found = await readMenuLocations().catch(() => []);
-      if (!found.length) return false;
-      if (!locations) locations = found;
+      return false;
     }
-    const loc = found.find((l) => l.code === String(code || '').trim().toUpperCase());
+    const loc = locations.find((l) => l.code === String(code || '').trim().toUpperCase());
     if (loc) pick(loc, true);
     return !!loc;
   };
@@ -911,8 +788,8 @@ export default function decorate(block) {
   form.append(fields, submit);
 
   // the locations load when the visitor first comes to the form, or before (see below); Search
-  // waits for a list of them: the menu's airports (at once), else the service's (on a failure of
-  // both it comes back, with Where's message and Try again)
+  // waits for them and the visitor's nearest airport chosen from them (on a failure it comes
+  // back, with Where's message and Try again)
   submit.disabled = true;
   let started = null;
   const start = () => {

@@ -135,17 +135,9 @@ the choices in the address:
   `cityEn`), e.g. `Tianjin` for Tianjin Binhai (TSN); a city name two links to different pages
   share isn't used. So a location shows in Where only when the menu has its city. Add the city to
   the menu (with its codes) and it appears.
-- **Before the service answers (or if it fails),** Where lists the menu's own airports at once:
-  one per code of its city links (`Beijing (PEK/PKX)` gives Beijing (PEK) and Beijing (PKX)),
-  named after the city as the menu writes it, searched by name and code, then city, country and
-  region (the menu headings above the city), with the default one-hour lead time and the
-  visitor's time zone. City links without a code (e.g. `Tianjin`) come with the service's list.
-  When the service answers, its list takes over: a location chosen from the menu's list carries
-  over by its code (its time zone and lead time) and keeps the name the visitor chose in the box,
-  and the nearest airport is chosen if the visitor hasn't chosen.
-- **The service's answer is kept for the session** (sessionStorage `ppl-locations:<language>`,
-  a day at most), so on the next pages Where shows the service's names straight away, with no new
-  request; the menu's list is only for a tab's first page, until the service answers.
+- **The locations service's answer is kept for the session** (sessionStorage
+  `ppl-locations:<language>`, a day at most): on the next pages Where's list and the nearest
+  airport are there straight away, with no new request. A failed or empty answer isn't kept.
 - On the city page, `airport` selects that airport in the filters (when there are several), and
   `date` and `time` go on to the lounge pages' View now links. `adult` and `children` are kept
   in the address for the booking steps to come.
@@ -155,9 +147,9 @@ the choices in the address:
 | Situation | Visitors see |
 | --- | --- |
 | Search without a chosen location | "Please select an airport" under Where (white), and the focus goes back to Where |
-| The locations are loading | Where lists the menu's airports straight away; Search Lounges (or Book Now) is disabled (faded) until a list is in. "Loading…" in the open list only when the menu has no city links. On the homepage they load once the page has loaded; in Book Now, when the dialog opens |
+| The locations are loading | Search Lounges (or Book Now) is disabled (faded) until they're in and the nearest airport is chosen; "Loading…" in the open list. On the homepage they load once the page has loaded; in Book Now, when the dialog opens |
 | Nothing matches | "No airports found matching "…"" |
-| The locations service fails (an error, 15 seconds, not JSON, no locations in the answer) | Where keeps the menu's airports and the search works (the failure goes to the browser console); no airport is chosen. Only without the menu's list: "We couldn't load the airports." and Try again |
+| The locations service fails (an error, 15 seconds, not JSON, no locations in the answer) | "We couldn't load the airports." and Try again; no airport is chosen |
 | The nearest airport can't be found, or isn't in Where | Where stays empty (and the hero shows no card) until the visitor chooses |
 | The lounge card is loading | A shimmering card at the usual card's height, so the card replaces it without moving the page ("Loading…" for screen readers) |
 | Nothing bookable at that time (e.g. "Property lead time is not met", DCPE060; not available, DCPE061) | No card; "View all properties in {airport}" (the reason goes to the browser console) |
