@@ -32,6 +32,30 @@ The Newsletter table in its own section at the top of `/en-uk/footer`. Each lang
 - **submit**: the button's name (read out by screen readers); it shows as an arrow in the email
   field. **success** / **error**: the messages after sending.
 
+## Newsletter (form): the form on a page
+
+**Newsletter (form)** is the live site's Subscribe Newsletter page form
+(`/en-uk/Subscribe-Newsletter`), placed in a page's content, e.g. under its Title and copy. It uses
+the same table, rows, sending and messages as above. Only the look and the button change:
+
+| Newsletter (form) |  |  |  |  |
+| --- | --- | --- | --- | --- |
+| firstName | First Name | First Name | yes | Please fill in first name.<br>Only alphabetic characters, apostrophes, and hyphens are allowed |
+| lastName | Last Name | Last Name | yes | Please fill in last name.<br>Only alphabetic characters, apostrophes, and hyphens are allowed |
+| email | Email Address | Email Address | yes | Please enter a valid email address<br>Please enter a valid email address |
+| isAgree | By submitting my information, I agree to the [Privacy Policy](/en-uk/data-privacy-and-security-policy) of Plaza Premium Group. |  | yes | You must agree to the Privacy Policy to subscribe. |
+| submit | Submit |  |  |  |
+| success | Thank you for subscribing! |  |  |  |
+| error | An error occurred. Please try again later |  |  |  |
+
+- **Look:** a white form as wide as the page's text, with no maroon panel. Labels sit above grey
+  rounded fields, and First Name and Last Name are side by side from tablet width. The round
+  checkbox fills maroon with a white tick, and errors show in red right under their field.
+- **The button:** a maroon **Submit** button under the consent, grey until every field is valid:
+  both names, a valid email, and the consent ticked. Then it can be clicked.
+- **One-cell rows before the first field** show above the form, as in the band.
+- **hide-newsletter** doesn't remove it: it only hides the footer band.
+
 ## hide-newsletter: pages without the band
 
 The `hide-newsletter` column of the site's metadata sheet (`/metadata`): `true` on a page's row

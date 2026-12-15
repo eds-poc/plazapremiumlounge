@@ -8,26 +8,26 @@
    apart, labels 5px above, outlined white 35px fields with 20px corners and faint placeholders, a
    white round checkbox with a maroon tick, 12px checkbox text, no required marks (as the source),
    light pink errors (red is too faint on maroon); the button an arrow inside the email field */
-.newsletter {
+.newsletter:not(.form) {
   box-sizing: border-box;
   max-width: var(--container-wide-max-width);
   margin-inline: auto;
   padding-inline: var(--container-wide-padding);
 }
 
-.newsletter .newsletter-panel {
+.newsletter:not(.form) .newsletter-panel {
   padding: var(--spacing-9) var(--spacing-6);
   background-color: var(--color-brand-primary);
   color: var(--color-text-inverse);
 }
 
 /* the heading and copy */
-.newsletter .form-intro {
+.newsletter:not(.form) .form-intro {
   margin-bottom: var(--spacing-9);
   font-size: var(--font-size-md);
 }
 
-.newsletter .form-intro :is(h2, h3, h4) {
+.newsletter:not(.form) .form-intro :is(h2, h3, h4) {
   margin: 0 0 var(--spacing-8);
   color: inherit;
   font-size: var(--font-size-2xl);
@@ -35,25 +35,28 @@
   line-height: var(--line-height-heading);
 }
 
-.newsletter .form-intro p {
+.newsletter:not(.form) .form-intro p {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-light);
 }
 
-.newsletter :is(.form-intro, .form-fields .form-check-label) a:any-link {
+.newsletter:not(.form) :is(.form-intro, .form-fields .form-check-label) a:any-link {
   color: var(--color-text-inverse);
   text-decoration: underline;
 }
 
 /* the fields, in white on maroon */
 .newsletter .form-fields {
-  --form-input-height: 35px;
   --form-row-gap: var(--spacing-bootstrap-3);
   --form-column-gap: var(--spacing-bootstrap-3);
+}
+
+.newsletter:not(.form) .form-fields {
+  --form-input-height: 35px;
   --form-on-maroon-error: var(--color-brand-blush);
 }
 
-.newsletter .form-fields .form-label {
+.newsletter:not(.form) .form-fields .form-label {
   margin-bottom: var(--spacing-2);
 }
 
@@ -61,7 +64,7 @@
   display: none;
 }
 
-.newsletter .form-fields .form-input {
+.newsletter:not(.form) .form-fields .form-input {
   border: 1px solid var(--color-text-inverse);
   border-radius: var(--radius-lg);
   padding: var(--spacing-2) var(--spacing-8);
@@ -69,83 +72,84 @@
   color: var(--color-text-inverse);
 }
 
-.newsletter .form-fields .form-input::placeholder {
+.newsletter:not(.form) .form-fields .form-input::placeholder {
   color: var(--color-text-inverse);
   font-weight: var(--font-weight-light);
   opacity: 0.25;
 }
 
-.newsletter .form-fields .form-input:focus {
+.newsletter:not(.form) .form-fields .form-input:focus {
   background-color: transparent;
   box-shadow: 0 0 0 3px rgb(255 255 255 / 40%);
 }
 
 /* autofilled fields keep the maroon fill and white text */
-.newsletter .form-fields .form-input:autofill {
+.newsletter:not(.form) .form-fields .form-input:autofill {
   box-shadow: 0 0 0 100px var(--color-brand-primary) inset;
   -webkit-text-fill-color: var(--color-text-inverse);
   caret-color: var(--color-text-inverse);
 }
 
-.newsletter .form-fields .form-input:autofill:focus {
+.newsletter:not(.form) .form-fields .form-input:autofill:focus {
   box-shadow: 0 0 0 100px var(--color-brand-primary) inset, 0 0 0 3px rgb(255 255 255 / 40%);
 }
 
-.newsletter .form-fields .form-error {
+.newsletter:not(.form) .form-fields .form-error {
   color: var(--form-on-maroon-error);
 }
 
-/* the consent row: at least 24px tall, 2px below; the box 1px from the top of its 12px text */
+/* the consent row: at least 24px tall, 2px below (both looks); the box 1px from the top of its
+   12px text */
 .newsletter .form-fields .form-field-checkbox {
   min-height: 1.5rem;
   margin-bottom: var(--spacing-1);
 }
 
-.newsletter .form-fields .form-check-label {
+.newsletter:not(.form) .form-fields .form-check-label {
   font-size: var(--font-size-xs);
 }
 
-.newsletter .form-fields .form-check-input {
+.newsletter:not(.form) .form-fields .form-check-input {
   margin-top: 1px;
   border-color: var(--color-text-inverse);
   background-color: var(--color-text-inverse);
 }
 
-.newsletter .form-fields .form-check-input:checked {
+.newsletter:not(.form) .form-fields .form-check-input:checked {
   background: var(--color-text-inverse) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath fill='%23530e2a' d='M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z'/%3E%3C/svg%3E") center / 10px no-repeat;
   box-shadow: none;
 }
 
-.newsletter .form-fields .form-check-input:focus-visible {
+.newsletter:not(.form) .form-fields .form-check-input:focus-visible {
   outline-color: var(--color-text-inverse);
 }
 
-.newsletter .form-fields .form-field.has-error .form-input {
+.newsletter:not(.form) .form-fields .form-field.has-error .form-input {
   border-color: var(--form-on-maroon-error);
   box-shadow: inset 0 0 0 1px var(--form-on-maroon-error);
 }
 
-.newsletter .form-fields .form-field.has-error .form-check-input {
+.newsletter:not(.form) .form-fields .form-field.has-error .form-check-input {
   border-color: var(--form-on-maroon-error);
   box-shadow: 0 0 0 1px var(--form-on-maroon-error);
 }
 
 /* the message at the top: white, the text and its close button maroon; after sending, white text */
-.newsletter .form-fields .form-status {
+.newsletter:not(.form) .form-fields .form-status {
   background-color: var(--color-background);
   color: var(--color-brand-primary);
 }
 
-.newsletter .form-success {
+.newsletter:not(.form) .form-success {
   color: var(--color-text-inverse);
 }
 
 /* the button: a white arrow at the right of the email field */
-.newsletter .form-fields .form-control-wrap:has(.newsletter-submit) {
+.newsletter:not(.form) .form-fields .form-control-wrap:has(.newsletter-submit) {
   position: relative;
 }
 
-.newsletter .newsletter-submit {
+.newsletter:not(.form) .newsletter-submit {
   position: absolute;
   top: 50%;
   right: var(--spacing-4);
@@ -161,7 +165,7 @@
   transform: translateY(-50%);
 }
 
-.newsletter .newsletter-submit::before {
+.newsletter:not(.form) .newsletter-submit::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -169,17 +173,17 @@
   mask: url('/icons/arrow-right.svg') center / 18px no-repeat;
 }
 
-.newsletter .newsletter-submit:focus-visible {
+.newsletter:not(.form) .newsletter-submit:focus-visible {
   outline: 2px solid currentcolor;
   outline-offset: 2px;
 }
 
-.newsletter .newsletter-submit:disabled {
+.newsletter:not(.form) .newsletter-submit:disabled {
   cursor: progress;
   opacity: 0.6;
 }
 
-.newsletter .form-fields .form-control-wrap:has(.newsletter-submit) .form-input {
+.newsletter:not(.form) .form-fields .form-control-wrap:has(.newsletter-submit) .form-input {
   padding-right: calc(var(--spacing-4) + 40px);
 }
 
@@ -192,11 +196,11 @@
 
 /* breakpoint-exception: the source's col-md-6 (768px), the text and the form side by side */
 @media (width >= 768px) {
-  .newsletter {
+  .newsletter:not(.form) {
     padding-block: var(--spacing-7);
   }
 
-  .newsletter .newsletter-panel {
+  .newsletter:not(.form) .newsletter-panel {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--grid-gutter);
@@ -205,21 +209,91 @@
     padding: var(--spacing-9);
   }
 
-  .newsletter .form-intro {
+  .newsletter:not(.form) .form-intro {
     margin-bottom: 0;
   }
 
-  .newsletter .newsletter-panel > .form-fields:only-child {
+  .newsletter:not(.form) .newsletter-panel > .form-fields:only-child {
     grid-column: 1 / -1;
   }
 }
 
 @media (width >= 992px) {
-  .newsletter .newsletter-panel {
+  .newsletter:not(.form) .newsletter-panel {
     padding-inline: var(--spacing-11);
   }
 
-  .newsletter .form-intro :is(h2, h3, h4) {
+  .newsletter:not(.form) .form-intro :is(h2, h3, h4) {
     margin-bottom: var(--spacing-10);
   }
+}
+
+/* form: the source's Subscribe Newsletter page form (measured at 1440 and 375px), in the page's
+   content width with no panel. The shared form look (uppercase 12px labels 8px above, 45px warm
+   grey pills, the round maroon checkbox) with the source's differences: fields 16px apart, first
+   and last name side by side from 576px; the checkbox 7px before its 14px text, its link in the
+   text's colour; errors in the body text size right under the field, the field showing the red
+   warning icon; the maroon Submit button 16px under the consent, grey and faded until every field
+   is valid */
+.newsletter.form {
+  --newsletter-check-gap: 7px;
+  --newsletter-check-indent: 21px;
+  --newsletter-check-top: 1px;
+  --newsletter-tick-size: 10px;
+  --newsletter-error-ring: 0 0 0 4px color-mix(in srgb, var(--color-error) 25%, transparent);
+  --newsletter-disabled-opacity: 0.65;
+  --newsletter-error-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+}
+
+.newsletter.form .form-fields .form-error {
+  margin-top: 0;
+  font-size: var(--body-font-size);
+  line-height: var(--line-height-body);
+}
+
+.newsletter.form .form-fields .form-field-checkbox {
+  column-gap: var(--newsletter-check-gap);
+}
+
+.newsletter.form .form-fields .form-field.form-field-checkbox .form-check-input {
+  margin-top: var(--newsletter-check-top);
+}
+
+.newsletter.form .form-fields .form-field.form-field-checkbox .form-check-input:checked {
+  background: var(--color-brand-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath fill='%23fff' d='M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z'/%3E%3C/svg%3E") center / var(--newsletter-tick-size) no-repeat;
+  box-shadow: none;
+}
+
+.newsletter.form .form-fields .form-field-checkbox .form-error {
+  padding-left: var(--newsletter-check-indent);
+}
+
+.newsletter.form .form-fields .form-input::placeholder {
+  color: color-mix(in srgb, var(--color-text-control) 75%, transparent);
+}
+
+.newsletter.form .form-fields .form-check-label a:any-link {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.newsletter.form .form-fields .form-field.has-error .form-input {
+  padding-right: calc(1.5em + var(--spacing-5));
+  background-image: var(--newsletter-error-icon);
+  background-position: right calc(0.375em + var(--spacing-2)) center;
+  background-repeat: no-repeat;
+  background-size: calc(0.75em + var(--spacing-2));
+  box-shadow: none;
+}
+
+.newsletter.form .form-fields .form-field.has-error .form-input:focus {
+  box-shadow: var(--newsletter-error-ring);
+}
+
+.newsletter.form .form-fields .form-submit {
+  margin-top: 0;
+}
+
+.newsletter.form .form-fields .form-submit .button:disabled {
+  opacity: var(--newsletter-disabled-opacity);
 }
