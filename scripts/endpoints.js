@@ -40,6 +40,10 @@ const BOOKING_ENDPOINTS = {
   // the site's currencies (GET): [{ currencyCode, currencyName, isBooking, markupRates }], the
   // language and currency modal's Currency choices (blocks/form/form.js)
   currencies: '/api/v1/web/ppg-app/currencies',
+  // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>):
+  // looked up by the member (as main; app_demo's looked it up by the token's first name, so it
+  // also gave other members' bookings); one that isn't theirs is BKNG001
+  getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
   // a member's booking changed (Edit Booking's Confirm; POST, JSON: OrderId, StartDate
   // "24-Dec-2026", StartTime "1900", the lounge, guests, service, product and AdditionalServices,
   // see blocks/edit-booking/README.md; Authorization: Bearer <jwt>): answers { success, message,
@@ -86,8 +90,6 @@ const ENDPOINTS = {
   partnerLogin: '/api/v1/web/app_demo/PartnerLogin',
   // the logged-in member's profile (GET, Authorization: Bearer <jwt>)
   getProfile: '/api/v1/web/app_demo/GetProfile',
-  // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>)
-  getOrderDetail: '/api/v1/web/app_demo/GetOrderDetail',
   propertyDetail: '/api/v1/web/app_demo/GetPropertyDetail',
   // the logged-in member's bookings (POST, JSON: languageCode, propertyTypeCode, status; the
   // login token as a Bearer token)

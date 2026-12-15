@@ -1071,9 +1071,9 @@ export default function decorate(block) {
 
     // Confirm: the change sent once (a second press while it's on its way does nothing), behind
     // the site's loader. Accepted: the popup closes and the summary shows its price lines and
-    // Check Out. Refused (the API's `success` false, its message), failed or unanswered: the popup
-    // closes and the message (else the `saveError` text, else the site's) shows over Submit &
-    // Review, the choices kept.
+    // Check Out. Refused (the API's `success` false, its `message` or `error`), failed or
+    // unanswered: the popup closes and that text (else the `saveError` text, else the site's)
+    // shows over Submit & Review, the choices kept.
     // A refused login (401, 403) logs out
     let sending = false;
     send.addEventListener('click', async () => {
@@ -1101,7 +1101,7 @@ export default function decorate(block) {
           return;
         }
         answer = await res.json().catch(() => null);
-        if (!res.ok) answer = { success: false, message: answer?.message || '' };
+        if (!res.ok) answer = { ...answer, success: false };
       } catch {
         answer = null;
       } finally {
@@ -1123,7 +1123,10 @@ export default function decorate(block) {
       }
       // eslint-disable-next-line no-console
       console.warn('edit-booking: the change was not saved', answer);
-      showResult(String(answer?.message || '').trim() || text('saveError') || translate('formError'));
+      // the API's own words: its `message`, else its `error` (a text, or `{ message }`)
+      const why = [answer?.message, answer?.error?.message, answer?.error]
+        .find((x) => typeof x === 'string' && x.trim());
+      showResult(why?.trim() || text('saveError') || translate('formError'));
     });
     submit.addEventListener('click', () => {
       const lines = [];

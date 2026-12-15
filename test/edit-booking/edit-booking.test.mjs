@@ -527,8 +527,11 @@ for (const width of widths) {
     prices: document.querySelector('.edit-booking-prices').hidden,
   }));
   check(`${width} refused (success false): its message over Submit & Review; the choices kept`, after.result === 'Modification is not allowed within 6 hours of the visit.' && after.time === '1500' && after.submit && after.prices, JSON.stringify(after));
-  // an HTTP error and no answer: the site's error text
-  answers[2] = json({ error: 'boom' }, 500);
+  // the API's own error text (`error`, no `message`: the booking system's refusal, as stage gave
+  // it), and no answer: the site's error text
+  answers[2] = json({
+    details: { downstreamCode: 'BKNG001' }, error: 'OneTECO returned an invalid fetch_order_summary response', errorCode: 'INVALID_UPSTREAM_RESPONSE', step: 'fetch_order_summary', success: false,
+  }, 502);
   await changeAndReview();
   await pressConfirm();
   await ok.waitForTimeout(1500);
@@ -538,7 +541,7 @@ for (const width of widths) {
   await pressConfirm();
   await ok.waitForTimeout(1500);
   const offline = await ok.evaluate(() => document.querySelector('.edit-booking-result:not([hidden])')?.textContent);
-  check(`${width} an HTTP 500 and no answer: the error text, the button back on`, /went wrong|try again/i.test(http) && /went wrong|try again/i.test(offline) && ok.submitRequests.length === 4, JSON.stringify([http, offline, ok.submitRequests.length]));
+  check(`${width} the API's error text (502, \`error\` only) shown; no answer: the site's error text; the button back on`, http === 'OneTECO returned an invalid fetch_order_summary response' && /went wrong|try again/i.test(offline) && ok.submitRequests.length === 4, JSON.stringify([http, offline, ok.submitRequests.length]));
   check(`${width} no page errors (Confirm)`, !ok.errors.length, ok.errors.join(' | '));
   if (process.env.AXE_CORE) {
     await ok.addScriptTag({ path: process.env.AXE_CORE });
@@ -569,6 +572,27 @@ for (const width of widths) {
   const withAirport = ok.detailRequests?.length ?? 0;
   check(`${width} a booking with its airport code: no detail asked`, withAirport === 0, String(withAirport));
   await noAirport.close();
+
+  // 5c. GetOrderDetail (ppg-app) answering the booking system's "record not found" (BKNG001: not
+  // this member's booking): the notFound text, no form
+  const notMine = await browser.newPage({ viewport: { width, height: 900 }, userAgent: UA });
+  notMine.setDefaultTimeout(15000);
+  await notMine.route(THIRD, (r) => r.abort());
+  const orderUrls = [];
+  await notMine.route(/GetOrderDetail/, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    orderUrls.push(r.request().url());
+    return r.fulfill(json({ error: { code: 'UPSTREAM_REQUEST_REJECTED', details: { downstreamCode: 'BKNG001', downstreamService: 'ONETECO', downstreamStatus: 404 }, message: 'OneTECO rejected the request' } }, 404));
+  });
+  await notMine.addInitScript((t) => localStorage.setItem('token', t), TOKEN);
+  await notMine.goto(`${HOST}/en-uk/edit-booking?bookingid=HKBC-TEST1`, { waitUntil: 'load', timeout: 60000 });
+  await notMine.waitForSelector('.edit-booking-message:not([hidden])', { timeout: 30000 });
+  const notMineState = await notMine.evaluate(() => ({
+    message: document.querySelector('.edit-booking-message').textContent,
+    form: !document.querySelector('.edit-booking-body')?.hidden,
+  }));
+  check(`${width} GetOrderDetail on ppg-app; BKNG001 (not this member's booking): the notFound text, no form`, /ppg-app\/GetOrderDetail/.test(orderUrls[0]) && /find this booking/i.test(notMineState.message) && !notMineState.form, JSON.stringify([orderUrls[0], notMineState]));
+  await notMine.close();
 
   // 6. per person, booked (the Shower for 1 adult), a child added: GuestsCount as text, Quantity 0;
   // a refused login (401): logged out, home

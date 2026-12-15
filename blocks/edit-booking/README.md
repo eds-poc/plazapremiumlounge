@@ -67,8 +67,10 @@ after) under the confirmation text, then Cancel and **Confirm**, as the staging 
 - **A change after that** (a day, time, Service or add-on): the price lines and Check Out go,
   Submit & Review shows again (confirm again).
 - **Refused** (the answer's `success` false): the popup closes and its message shows in red over
-  Submit & Review (the page scrolls to it), the choices kept. An HTTP error or no answer: the
-  **saveError** text (else the site's "Something went wrong. Please try again."). A refused
+  Submit & Review (the page scrolls to it), the choices kept. Its `error` text shows when it has no
+  `message` (e.g. "OneTECO returned an invalid fetch_order_summary response"). No answer, or an
+  HTTP error without either: the **saveError** text (else the site's "Something went wrong.
+  Please try again."). A refused
   login (401, 403) logs out and goes home.
 
 Below 992px the choices show as rows (label, value, Edit), each Edit opening a popup with its field
@@ -134,7 +136,11 @@ the source: its name and address (the arrow on the right) fold its details away.
 
 ## APIs
 
-- **GetOrderDetail** (POST, login token): the booking, as View Booking.
+- **GetOrderDetail** (`ppg-app/GetOrderDetail`, POST `{ orderId }`, login token): the booking, as
+  View Booking and Cancel Booking. It's looked up for the logged-in member (the earlier `app_demo`
+  one looked it up by the token's first name, so it also gave other members' bookings, which the
+  booking change then refused). A booking that isn't the member's (the booking system's BKNG001,
+  "record not found") shows the **notFound** text.
 - **submitbookingchanges** (`ppg-app/submitbookingchanges`, POST JSON, the login token as
   `Authorization: Bearer`): the change, as the staging site sends it:
 
