@@ -408,7 +408,7 @@ Observed on stage on 2026-11-12, with PASS10PW and test pass and lounge carts:
 | A pass's line (its name) | `productDisplayName` | for `propertyTypeCode` GFTCRD or `serviceType` PASS; the source shows the same name |
 | A pass's Quantity: N, its price | `quantity`, `itemPriceDetails.productTotalPrice.totalPrice` | the line's total (quantity × price) |
 | The header's count | the sum of `products[].quantity` | |
-| Remove From Cart on the card, Add More | `products[].catalogueCode` | the passes service's catalogue code (the regular rate's) matches the cart line's |
+| Remove From Cart on the card, Add More | `products[].catalogueCode` | the passes service's catalogue code (the first rate plan's) matches the cart line's |
 | (kept) | `cartId` (and `products[].cartItemId`) | |
 | The checkout's terms (blocks/checkout) | `sortedTermsPolicies[]` `termsName`, `description` | kept as the cart's `terms` (name, HTML) |
 | The checkout's flight and login rules | `products[].isFlightNumberMandatory`, `isStLoginMandatory` | kept as each line's `flightRequired`, `loginRequired` |
