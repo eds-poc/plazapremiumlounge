@@ -23,6 +23,9 @@ const CONFIRMED = fixture('submit-booking-changes-confirmed.json');
 // the same with the user's 2026-12-16 answer for a Service change (3 Hours): a discount under the
 // Service Total ("10% Discount [PPL Pass]: - MYR 70.71") and that answer's amounts
 const DISCOUNT = fixture('submit-booking-changes-discount.json');
+// the booking API's (ppg-app's) own answer, as the user's branch page got it on 2026-12-16 (data,
+// no html: amounts, products; cart and order ids replaced)
+const DATA = fixture('submit-booking-changes-data.json');
 const widths = process.argv[2] ? [Number(process.argv[2])] : [1440, 375];
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 let failed = 0;
@@ -701,6 +704,47 @@ for (const width of widths) {
   check(`${width} the answer's discount under the Service Total (its amount maroon), then the price lines`, JSON.stringify(discount.map((d) => d.text)) === JSON.stringify(['Service Total:|MYR 707.05', '10% Discount [PPL Pass]:|- MYR 70.71', 'Subtotal|MYR 1,600.15', 'Modification Fee|MYR 274.75', 'Paid|- MYR 1,413.59', 'Amount Payable|MYR 461.31']) && /is-discount/.test(discount[1]?.cls) && discount[1]?.color === 'rgb(104, 18, 53)', JSON.stringify(discount));
   check(`${width} no page errors (an answer after Confirm)`, !late.errors.length, late.errors.join(' | '));
   await late.close();
+
+  // 5f. the booking API's own answer (data, no html), as the branch page gets it: the price lines
+  // from its amounts (the changed service's base price, its discounts, Subtotal, Modification Fee,
+  // Paid, Amount Payable) in the site's words, the lounge's name (the booking's, without its
+  // place), the rows the choices' (what was sent); then the same with a discount on the service
+  const withDiscount = JSON.parse(JSON.stringify(DATA));
+  withDiscount.products[0].itemPriceDetails.discounts = [{ name: '10% Discount [PPL Pass]', value: 70.71 }];
+  const dataAnswers = [json(DATA), json(withDiscount)];
+  const da = await open({
+    width, booking: gate35(), answer: GATE35, submitAnswer: async (n) => dataAnswers[n - 1] || null,
+  });
+  const priceLines = () => da.evaluate(() => [...document.querySelectorAll('.edit-booking-prices:not([hidden]) > div')].map((x) => [...x.children].map((c) => c.textContent).join('|')));
+  await openAddOn(da, 'XO Sauce');
+  await plus(da, 0, 1);
+  await da.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await da.waitForTimeout(300);
+  const daBefore = await da.evaluate(() => [...document.querySelectorAll('.edit-booking-summary-row')].filter((r) => !r.hidden).map((r) => r.textContent));
+  await da.locator('.edit-booking-submit').click();
+  await da.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await da.locator('dialog.modal[open] .edit-booking-send').click();
+  await da.waitForTimeout(1800);
+  const daState = await da.evaluate(() => ({
+    name: document.querySelector('.edit-booking-summary-name:not([hidden])')?.textContent || '',
+    rows: [...document.querySelectorAll('.edit-booking-summary-row')].filter((r) => !r.hidden).map((r) => r.textContent),
+    checkout: document.querySelector('.edit-booking-prices:not([hidden]) .edit-booking-checkout')?.textContent || '',
+    submit: !document.querySelector('.edit-booking-submit').hidden,
+  }));
+  const daPrices = await priceLines();
+  check(`${width} the booking API's data answer: Service Total, Subtotal, Modification Fee, Paid, Amount Payable from its amounts ("MYR 1,734.86")`, JSON.stringify(daPrices) === JSON.stringify(['Service Total:|MYR 771.05', 'Subtotal|MYR 1,734.86', 'Modification Fee|MYR 117.75', 'Paid|- MYR 1,413.59', 'Amount Payable|MYR 439.02']), JSON.stringify(daPrices));
+  check(`${width} the data answer: the lounge's name (without its place), the rows the choices', Check Out, Submit & Review hidden, no warning`, daState.name === 'Plaza Premium Lounge' && JSON.stringify(daState.rows) === JSON.stringify(daBefore) && daState.checkout === 'Check Out' && !daState.submit && !da.warnings.some((w) => /no summary to show/.test(w)), JSON.stringify([daState, da.warnings.slice(-1)]));
+  // a discount on the changed service (a new time, confirmed again)
+  await setTime(da, '1500');
+  await da.waitForTimeout(500);
+  await da.locator('.edit-booking-submit').click();
+  await da.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await da.locator('dialog.modal[open] .edit-booking-send').click();
+  await da.waitForTimeout(1800);
+  const daDiscount = await priceLines();
+  check(`${width} the data answer with a discount: its name and "- amount" under the Service Total`, JSON.stringify(daDiscount) === JSON.stringify(['Service Total:|MYR 771.05', '10% Discount [PPL Pass]:|- MYR 70.71', 'Subtotal|MYR 1,734.86', 'Modification Fee|MYR 117.75', 'Paid|- MYR 1,413.59', 'Amount Payable|MYR 439.02']), JSON.stringify(daDiscount));
+  check(`${width} no page errors (the data answer)`, !da.errors.length, da.errors.join(' | '));
+  await da.close();
 
   // 5b. a booking without its airport code: Confirm sends the lounge's (its detail's, asked once)
   const bare = gate35();

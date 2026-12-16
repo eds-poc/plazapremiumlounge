@@ -59,6 +59,11 @@ Gate 60, per person), varied per request where a check needs it.
   - refused: no Check Out;
   - accepted with an empty `html`: the choices' rows, no price lines, Check Out ("Check Out"), a console warning;
   - axe on the confirmed summary.
+- The booking API's own answer: `fixtures/submit-booking-changes-data.json`, as the user's branch page got it on 2026-12-16 (data, no html; cart and order ids replaced). The checks:
+  - the price lines from its amounts: Service Total MYR 771.05, Subtotal MYR 1,734.86, Modification Fee MYR 117.75, Paid - MYR 1,413.59, Amount Payable MYR 439.02;
+  - the lounge's name without its place, and the rows the choices';
+  - Check Out, and no "no summary" warning;
+  - the same with a discount on the service, its name and "- MYR 70.71" under the Service Total.
 - An add-ons answer that comes after Confirm: the add-ons are read again for a new time, slower than the Confirm, with another price plan for the chosen add-on. The confirmed summary stays (price lines, Check Out); before the fix it went. The answer is `fixtures/submit-booking-changes-discount.json`, shaped like the user's 2026-12-16 answer for a Service change (Lounge Use - 3 Hours, "10% Discount [PPL Pass]: - MYR 70.71" under the Service Total, that answer's amounts; no token). It checks the discount line under the Service Total, its amount maroon, then the price lines.
 - A booking without its airport code: Confirm sends the lounge's (`GetPropertyDetail` routed,
   asked once: PRPRTY813 → HKG); a booking with one asks no detail.

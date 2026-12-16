@@ -73,8 +73,9 @@ const BOOKING_ENDPOINTS = {
   getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
   // a member's booking changed (Edit Booking's Confirm; POST, JSON: OrderId, StartDate
   // "24-Dec-2026", StartTime "1900", the lounge, guests, service, product and AdditionalServices,
-  // see blocks/edit-booking/README.md; Authorization: Bearer <jwt>): answers { success, message,
-  // html }, the html the change's booking summary (its price lines)
+  // see blocks/edit-booking/README.md; Authorization: Bearer <jwt>): answers { success, currency,
+  // products, newTotal, modificationFee, amountAlreadyPaid, amountPayable, … } (the change's
+  // amounts), or as the staging site's { success, message, html } (its booking summary)
   submitBookingChanges: '/api/v1/web/ppg-app/submitbookingchanges',
   // the logged-in member's profile saved (POST, JSON: the Profile Form's payload(); Authorization:
   // Bearer <jwt>)

@@ -13,6 +13,7 @@ import {
   bookingId, bookingLoader, dayText, fetchOrder, groupItems, itemPrice, orderCurrency,
   readTexts,
 } from '../../scripts/bookings.js';
+import { formatAmount } from '../../scripts/cart-summary.js';
 
 let count = 0;
 // how long the lounge's detail (its airport code) may take; it often answers in under a second
@@ -157,6 +158,59 @@ function readChangeSummary(html) {
     totalLines,
     lines,
     cta: clean(doc.querySelector('.reserve-now-btn')),
+  };
+}
+
+/**
+ * The confirmed booking change's price lines from the booking API's answer as data (ppg-app's:
+ * `{ success, currency, products, newTotal, modificationFee, amountAlreadyPaid, amountPayable,
+ * … }`, no `html`), in the source's lines and order:
+ * - Service Total: the changed service's base price (the `products` entry with the change's
+ *   product code, else the first: `itemPriceDetails.productTotalPrice.totalBasePrice`, else its
+ *   `itemTotalPrice`), then its discounts (`itemPriceDetails.discounts`: `name`, `value`, as the
+ *   cart's), "- " before them
+ * - Subtotal (`newTotal`, else `totalPrice`), Modification Fee (`modificationFee`, else
+ *   `totalModificationCharge`), Paid (`amountAlreadyPaid`, "- " before it), Amount Payable
+ *   (`amountPayable`): each when the answer has it
+ * The amounts as the source's ("MYR 1,734.86"), the labels the site's translations. Null when the
+ * answer has none of these.
+ * @param {Object} answer
+ * @param {string} productCode The change's product (its request's `ProductCode`)
+ * @returns {{name: string, location: string, rows: [], total: {label: string, amount: string}|null,
+ *   totalLines: {label: string, amount: string, discount: boolean}[],
+ *   lines: {label: string, amount: string}[], cta: string}|null}
+ */
+function readChangeTotals(answer, productCode) {
+  const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+  const first = (...values) => values.map(num).find(Number.isFinite) ?? NaN;
+  const currency = String(answer?.currency || '').trim();
+  const money = (v) => formatAmount(v, currency);
+  const products = Array.isArray(answer?.products) ? answer.products : [];
+  const service = products.find((p) => String(p?.productCode || '') === productCode) || products[0];
+  const base = first(
+    service?.itemPriceDetails?.productTotalPrice?.totalBasePrice,
+    service?.itemTotalPrice,
+  );
+  const totalLines = (service?.itemPriceDetails?.discounts || [])
+    .map((d) => ({ label: String(d?.name || '').trim(), value: num(d?.value) }))
+    .filter((d) => d.label && Number.isFinite(d.value) && d.value > 0)
+    .map((d) => ({ label: `${d.label}:`, amount: `- ${money(d.value)}`, discount: true }));
+  const lines = [
+    [translate('propertySubtotal'), first(answer?.newTotal, answer?.totalPrice)],
+    [translate('editBookingModificationFee'), first(answer?.modificationFee, answer?.totalModificationCharge)],
+    [translate('editBookingPaid'), first(answer?.amountAlreadyPaid), true],
+    [translate('editBookingAmountPayable'), first(answer?.amountPayable)],
+  ].filter(([, v]) => Number.isFinite(v))
+    .map(([label, v, minus]) => ({ label, amount: minus ? `- ${money(v)}` : money(v) }));
+  if (!lines.length && !Number.isFinite(base)) return null;
+  return {
+    name: '',
+    location: '',
+    rows: [],
+    total: Number.isFinite(base) ? { label: `${translate('cartServiceTotal')}:`, amount: money(base) } : null,
+    totalLines,
+    lines,
+    cta: '',
   };
 }
 
@@ -410,6 +464,10 @@ export default function decorate(block) {
       String(item.propertyDisplayName || '').trim(),
       item.shortLocation ? `(${String(item.shortLocation).trim()})` : '',
     ].filter(Boolean).join(' ');
+    // (the summary's, once a change is confirmed: the lounge without its place, "Plaza Premium
+    // Lounge", as the source's summary: its display name, else its name without the "(…)")
+    const summaryName = String(item.propertyDisplayName || '').trim()
+      || loungeName.replace(/\s*\([^)]*\)\s*$/, '');
     toggle.append(
       el('span', 'edit-booking-lounge-name', loungeName),
       el('span', 'edit-booking-lounge-address', address),
@@ -1222,11 +1280,15 @@ export default function decorate(block) {
           send.closest('dialog')?.close();
         }
       }
-      // accepted: the confirmed booking's summary (the answer's rows, then its price lines) and
-      // Check Out. An answer without a summary to read still confirms the change: the rows stay
-      // the choices' (what was sent), no price lines, Check Out
+      // accepted: the confirmed booking's summary and Check Out. The answer's `html` (the source's
+      // Booking Summary: its rows, its price lines) when it has one; else its data (ppg-app's:
+      // the amounts, the rows staying the choices', what was sent), the lounge named as the
+      // source's summary names it (the booking's lounge). An answer with neither still confirms
+      // the change: the choices' rows, no price lines, Check Out
       if (answer?.success === true) {
-        const change = readChangeSummary(answer.html);
+        const change = readChangeSummary(answer.html)
+          || readChangeTotals(answer, request.ProductCode);
+        if (change && !change.name) change.name = summaryName;
         if (!change) {
           // eslint-disable-next-line no-console
           console.warn('edit-booking: the change was saved, but its answer has no summary to show', answer);

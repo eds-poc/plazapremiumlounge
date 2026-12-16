@@ -188,10 +188,37 @@ the source: its name and address (the arrow on the right) fold its details away.
     0 is left out): its `basedOn`, `serviceType`, `serviceCode` and price plan (`catalogueCode`)
     from the add-ons API (a booked one not offered: its order item's); per unit `Quantity` and
     `GuestsCount` null; per person `Quantity` 0 and the adults and children as text.
-  - **The answer**: `{ "success": true, "message": "Booking updated successfully.", "html": "…" }`.
-    The `html` is the source's Booking Summary for the change. It's read with a parser that runs
-    and loads nothing, and only its texts are taken; none of its markup, script or token reaches
-    the page:
+  - **The answer, as this site's booking API gives it** (checked on the branch page, 2026-12-16):
+    the change's amounts as data, no `html`:
+
+    ```json
+    { "success": true, "currency": "MYR", "orderId": "HKBC-…", "cartId": "CRT_…",
+      "products": [{ "productCode": "PRD3302", "productName": "Lounge Use - 2 Hours",
+        "itemTotalPrice": 771.05, "itemPriceDetails": { "discounts": [],
+          "productTotalPrice": { "totalBasePrice": 771.05, "totalPrice": 771.05 } } }, …],
+      "newTotal": 1734.86, "totalPrice": 1734.86, "modificationFee": 117.75,
+      "totalModificationCharge": 117.75, "amountAlreadyPaid": 1413.59, "amountPayable": 439.02 }
+    ```
+
+    The summary's price lines come from it, in the staging site's order and words (the site's
+    translations; Modification Fee, Paid and Amount Payable are new keys, their non-English texts
+    to be checked):
+    - **Service Total:** the changed service's base price (its `products` entry by the change's
+      `ProductCode`, else the first: `productTotalPrice.totalBasePrice`, else `itemTotalPrice`);
+    - under it, the service's discounts (`itemPriceDetails.discounts`: `name`, `value`, as the
+      cart reads them), "- " before them;
+    - **Subtotal** (`newTotal`, else `totalPrice`), **Modification Fee** (`modificationFee`, else
+      `totalModificationCharge`), **Paid** (`amountAlreadyPaid`, "- " before it, maroon), and
+      **Amount Payable** (`amountPayable`), each when the answer has it;
+    - amounts as the source writes them ("MYR 1,734.86").
+
+    The answer has no rows, so they stay what was sent (the choices). The lounge is named as the
+    staging site's summary names it: the booking's lounge without its place ("Plaza Premium
+    Lounge").
+  - **The staging site's answer** (`{ "success": true, "message": "…", "html": "…" }`) is read too,
+    when an answer has `html`. The `html` is the source's Booking Summary for the change. It's read
+    with a parser that runs and loads nothing, and only its texts are taken; none of its markup,
+    script or token reaches the page:
     - the lounge's name (`.summary-header h5`) and location (`.summary-loc`);
     - each `.summary-attribute` row: its label (`span`) and values (`b`, a time without its "hrs"
       tag). They're matched to the card's rows by label, else by place when all five are there;
