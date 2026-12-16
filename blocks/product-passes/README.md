@@ -46,7 +46,7 @@ service, so they're always current.
 - **While the passes load** (the service takes a few seconds), three placeholder cards. The list
   is kept for the visitor's session, so a page seen again shows its passes at once while a fresh
   list is asked for.
-- **Price:** each pass's regular rate (not a member or partner rate), in the visitor's currency.
+- **Price:** each pass's first rate plan as the passes service lists it, in the visitor's currency.
 - **`?selectedPassID=<product code>`** in the page address puts that pass into the cart once the
   passes are in (see docs/cart.md).
 
