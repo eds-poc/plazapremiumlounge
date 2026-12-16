@@ -54,7 +54,8 @@ export function bookingHref(page, orderId) {
 
 /**
  * The booking (GetOrderDetail) for an order id. A refused token (401) logs out and goes home: the
- * promise then gives null. A missing booking rejects with `notFound`, any other failure without.
+ * promise then gives null. A missing booking (404, or BKNG001: none of this member's) rejects
+ * with `notFound`, any other failure without.
  * @param {string} orderId
  * @returns {Promise<object|null>}
  */
@@ -69,7 +70,10 @@ export function fetchOrder(orderId) {
       return null;
     }
     return res.json().catch(() => ({})).then((data) => {
-      if (res.status === 404 || (res.ok && !data?.orderId)) throw Object.assign(new Error('booking'), { notFound: true });
+      // (the booking system's "record not found", BKNG001: no such booking for this member)
+      const code = data?.errorCode || data?.error?.details?.downstreamCode
+        || data?.details?.downstreamCode;
+      if (res.status === 404 || code === 'BKNG001' || (res.ok && !data?.orderId)) throw Object.assign(new Error('booking'), { notFound: true });
       if (!res.ok || data.error || Number(data.serviceResponseCode) >= 400) throw new Error('booking');
       return data;
     });

@@ -1,0 +1,868 @@
+{
+ "addOnsCount": 2,
+ "addons": [
+  {
+   "addOnDiscounts": {
+    "currency": "null",
+    "type": "Percentage",
+    "value": "5"
+   },
+   "arrtureSku": "",
+   "availability": true,
+   "basedOn": "Per Unit",
+   "createdDate": "2026-02-03 03:28:57",
+   "fulfillmentType": "",
+   "giftCardName": "",
+   "images": [
+    {
+     "name": "luggage_wrapping_1800x1350_product_31[1].jpg",
+     "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prd_images/luggage_wrapping_1800x1350_product_31[1]_product_3739.jpg"
+    }
+   ],
+   "isFlightNumberMandatory": false,
+   "isStLoginMandatory": false,
+   "isThirdPartyFulfilment": true,
+   "journeyTypes": [],
+   "lastModifiedDate": "2026-11-04 23:44:27",
+   "locations": [
+    {
+     "countryCode": "HK",
+     "countryName": "Hong Kong SAR, China",
+     "locationCode": "LCTN517",
+     "locationName": "Hong Kong International Airport",
+     "properties": [
+      {
+       "address": "Level 6, Departures Level, Terminal 1, Hong Kong International Airport (near Gate 35)",
+       "code": "PRPRTY813",
+       "description": "<h4 class=\"smallTitle\"><br />\n<strong>THE LOUNGE</strong></h4>\n\n<p>Discover a tranquil green hideaway near Gate 35 in Terminal 1 of Hong Kong International Airport, offering a stunning tarmac view and fully certified halal cuisines blending local and global influences&mdash;perfect for unwinding and relaxing before your onward journey, your true destination before departure.<br />\n<br />\nIndulge in our sumptuous buffet featuring freshly made meals, light refreshments, and a diverse range of beverages&mdash;from selected house wine and beer to premium coffee, tea, and soft drinks. Elevated culinary options are available exclusively for Smart Traveller members through ST Point redemptions. What&#39;s more, enjoy access to our cozy relaxation zone, where we are dedicated to taking care of your needs and helping you create unforgettable airport moments.<br />\n<br />\nJoin now and get 150 welcome bonus points and explore exclusive privileges: <a href=\"https://www.mysmarttraveller.com/en-gb/login\">ST sign up&nbsp;</a><br />\n<br />\nIntroducing Lounge To-Go, our innovative option for travelers on the move. Grab a delicious halal meal that serves as a perfect inflight replacement, allowing you to savor the flavors of our lounge experience even while you travel.<br />\n<br />\nFor lounge access outside of our operating hours, we invite our guests to visit the Plaza Premium Lounge located near <a href=\"https://www.plazapremiumlounge.com/en-uk/find/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-sixty\">Gate 60 in the Departures area</a><br />\n&nbsp;</p>",
+       "featureList": [
+        "Charging Station",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "Shower Facilities (Charges may apply)",
+        "Vegetarian Options",
+        "Wi-Fi",
+        "Lounge To-Go"
+       ],
+       "images": [
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-02.jpg?ext=.jpg",
+         "sequence": "1",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_3",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-03.jpg?ext=.jpg",
+         "sequence": "2",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_4",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-04.jpg?ext=.jpg",
+         "sequence": "3",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_5",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-05.jpg?ext=.jpg",
+         "sequence": "4",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_6",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-06.jpg?ext=.jpg",
+         "sequence": "5",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_7",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-07.jpg?ext=.jpg",
+         "sequence": "6",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_8",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-08.jpg?ext=.jpg",
+         "sequence": "7",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_9",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-09.jpg?ext=.jpg",
+         "sequence": "8",
+         "type": ""
+        },
+        {
+         "createdDate": 1785485117175,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "HKG_T1_Dep_G35_1_property_813.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_T1_Dep_G35_1_property_813_property_813.jpg",
+         "sequence": "9",
+         "size": 1385683,
+         "width": "1350"
+        }
+       ],
+       "name": "Plaza Premium Lounge  (Near Gate 35, Departures)",
+       "propertyDisplayName": "Plaza Premium Lounge ",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 35, Departures"
+      },
+      {
+       "address": "Level 6, Departures Level, Terminal 1, Hong Kong International Airport (near Gate 1)",
+       "code": "PRPRTY816",
+       "description": "<p>Nestled conveniently near Gate 1 in Terminal 1 of Hong Kong International Airport, our lounge offers a stylish space filled with comfortable seating, a dedicated dining area and private shower rooms, making it the perfect place for relaxation and rejuvenation \u2014 your true destination before departure.<br><br>Indulge in our culinary delights blending local and global influences, including our \"Proudly Local\" Hong Kong-style fish ball noodles paired with our signature XO sauce and a refreshing selection of beverages\u2014 from selected house wine and beer to premium coffee, tea, and soft drinks. Elevated culinary options are available exclusively for Smart Traveller members through ST Point redemptions. &nbsp;Whether you wish to cozy up in the lounge bay or freshen up in our showers, we are here to ensure your airport experience is both enjoyable and memorable.<br><br>Introducing Lounge To-Go, our innovative option for travellers on the move. Grab a delicious meal that serves as a perfect inflight replacement, allowing you to savour the flavours of our lounge even while you travel.<br>&nbsp;</p>",
+       "featureList": [
+        "Bar (w/ charges may apply)",
+        "Charging Station",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "Nursing Room",
+        "Shower Facilities (Charges may apply)",
+        "TV Channels",
+        "Vegetarian Options",
+        "Wi-Fi",
+        "Lounge To-Go"
+       ],
+       "images": [
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web1.jpg?ext=.jpg",
+         "sequence": "1",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web2.jpg?ext=.jpg",
+         "sequence": "2",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_3",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web3.jpg?ext=.jpg",
+         "sequence": "3",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_4",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web4.jpg?ext=.jpg",
+         "sequence": "4",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_5",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web5.jpg?ext=.jpg",
+         "sequence": "5",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_Food_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_1_1600x800.jpg?ext=.jpg",
+         "sequence": "6",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_Food_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_2_1600x800.jpg?ext=.jpg",
+         "sequence": "7",
+         "type": ""
+        }
+       ],
+       "name": "Plaza Premium Lounge  (Near Gate 1, Departures)",
+       "propertyDisplayName": "Plaza Premium Lounge",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 1, Departures"
+      },
+      {
+       "address": "Level 7, Departures Level, Terminal 1, Hong Kong International Airport (near Gate 60)",
+       "code": "PRPRTY814",
+       "description": "<h4 class=\"smallTitle\"><font style=\"vertical-align: inherit;\"><font style=\"vertical-align: inherit;\">THE LOUNGE</font></font></h4>\nStep into a peaceful sanctuary near Gate 60 in Terminal 1 of Hong Kong International Airport, relax in comfortable seating while enjoying the natural light and a breathtaking tarmac view beneath you&mdash;a perfect backdrop for your travel experience, your true destination before departure.&nbsp;<br />\n<br />\nIndulge in our culinary delights blending local and global influences, including our &quot;Proudly Local&quot; Hong Kong-style fish ball noodles paired with our signature XO sauce and a refreshing selection of beverages&mdash;from selected house wine and beer to premium coffee, tea, and soft drinks. Whether you wish to enjoy freshly made meals or freshen up in our showers, we are here to ensure your airport experience is both enjoyable and memorable.<br />\n<br />\nIntroducing Lounge To-Go, our innovative option for travelers on the move. Grab a delicious meal that serves as a perfect inflight replacement, allowing you to savor the flavors of our lounge even while you travel.<br />\n&nbsp;",
+       "featureList": [
+        "Bar",
+        "Charging Station",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "Vegetarian Options",
+        "Wi-Fi",
+        "Lounge To-Go"
+       ],
+       "images": [
+        {
+         "name": "HKG_T1_Dep_G60_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-01.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-02.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_3",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-03.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_4",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-04.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_5",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-05.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G6_Food_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_1_1600x800.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G6_Food_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_2_1600x800.jpg?ext=.jpg"
+        }
+       ],
+       "name": "Plaza Premium Lounge  (Near Gate 60, Departures)",
+       "propertyDisplayName": "Plaza Premium Lounge ",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 60, Departures, Terminal 1"
+      }
+     ]
+    }
+   ],
+   "masNoOfProductsAllowed": 10,
+   "packages": [],
+   "parentProductCode": "PRD3874",
+   "prices": [
+    {
+     "additionalCharges": [],
+     "availableInventory": 30,
+     "basePrice": 85,
+     "basePriceWithDiscount": 76.7125,
+     "baseRate": [
+      {
+       "currency": "HKD",
+       "price": 85
+      }
+     ],
+     "catalogueCode": "PRD3734-Add-On-PRPRTY813-LOUNGE-LCTN517-RTPLN3742",
+     "discounts": [
+      {
+       "code": "DSCNT1154",
+       "deltaType": "Discount [-]",
+       "discountValue": 4.25,
+       "isSTDiscount": false,
+       "name": "5% Discount",
+       "type": "Percentage",
+       "value": "5"
+      }
+     ],
+     "isInventoryAvailable": true,
+     "isMinimumAmountMet": true,
+     "isSTRatePlan": false,
+     "lastModifiedDate": 1778213787000,
+     "priceCode": "RTPLN3742",
+     "priceName": "Luggage wrapping HKIA PPL G35",
+     "startDate": "2025-12-16",
+     "taxes": [],
+     "termsPolicies": [],
+     "totalPrice": 80.75
+    },
+    {
+     "additionalCharges": [],
+     "availableInventory": 25,
+     "basePrice": 100,
+     "basePriceWithDiscount": 95,
+     "baseRate": [
+      {
+       "currency": "HKD",
+       "price": 100
+      }
+     ],
+     "catalogueCode": "PRD3734-Add-On-PRPRTY816-LOUNGE-LCTN517-RTPLN3768",
+     "discounts": [],
+     "isInventoryAvailable": true,
+     "isMinimumAmountMet": true,
+     "isSTRatePlan": false,
+     "lastModifiedDate": 1787129606000,
+     "priceCode": "RTPLN3768",
+     "priceName": "Luggage Wrapping HKG G1",
+     "startDate": "2025-12-16",
+     "taxes": [],
+     "termsPolicies": [
+      {
+       "description": "<p>Private Relaxation Area: Cancellation/ amendments may be made up to 24 hours before the indicated\ncheck-in time. A fee of USD10 per person or 25% of the total booking amount, whichever is higher, is payable.</p>\n<p>All other services: Cancellation/amendments may be made up to 6 hours before the indicated arrival time. A fee of USD10 per person is payable.</p>\n<p>Late cancellation and/or failure to arrive at the facility will be considered as No Show and the booking will not be refunded. Please refer to\nhttps://www.plazapremiumlounge.com/terms for complete Terms and Conditions.</p>\n<hr>",
+       "termsCode": "SLSTRM1611",
+       "termsName": "CANCELLATIONS & AMENDMENTS"
+      }
+     ],
+     "totalPrice": 100
+    }
+   ],
+   "productCode": "PRD3734",
+   "productDescription": "<p>Enjoy a Limited-Time Offer! Save HKD 10!<br>Protect your luggage from scratches, tampering and bad weather.<br>Buy your luggage wrapping service in advance and simply walk up to the kiosk with your luggage and receipt on the day of your departure.<br>To help you keep your bags secure and protected on your journey, we can wrap your bags in tamper-proof wrapping material. Go to our baggage wrap counter just before check in at Check-in Aisle D or H, Departures Level (L7), Hong Kong International Airport (Terminal 1). &nbsp;The following important reminders must be read before and after purchasing this package.</p>",
+   "productDisplayName": "Luggage Wrapping - Regular Size Luggagee (Per unit)",
+   "productDurationInMinutes": 0,
+   "productName": "Luggage Wrapping - Regular Size Luggagee (Per unit)",
+   "productType": "Add-On",
+   "productVarients": [],
+   "quantityLabel": "Pieces",
+   "serviceCode": "SRVC1631",
+   "serviceDescription": "<p>Luggage Wrapping</p>",
+   "serviceDisplayName": "Luggage Wrapping",
+   "serviceName": "Luggage Wrapping",
+   "serviceSequence": 9998,
+   "serviceType": "Per Unit",
+   "shortProductDescription": "<p>Luggage Wrapping</p>",
+   "thirdPartyEmail": "banupriya.n@tcs.com"
+  },
+  {
+   "addOnDiscounts": {
+    "currency": "null",
+    "type": "Percentage",
+    "value": "0"
+   },
+   "arrtureSku": "",
+   "availability": true,
+   "basedOn": "Per Unit",
+   "createdDate": "2026-09-15 08:36:22",
+   "fulfillmentType": "",
+   "giftCardName": "",
+   "images": [
+    {
+     "name": "XO sauce 100g_product_3837.jpg",
+     "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prd_images/XO sauce 100g_product_3837_product_3877.jpg"
+    }
+   ],
+   "isFlightNumberMandatory": false,
+   "isStLoginMandatory": false,
+   "isThirdPartyFulfilment": false,
+   "journeyTypes": [],
+   "lastModifiedDate": "2026-09-18 03:35:44",
+   "locations": [
+    {
+     "countryCode": "HK",
+     "countryName": "Hong Kong SAR, China",
+     "locationCode": "LCTN517",
+     "locationName": "Hong Kong International Airport",
+     "properties": [
+      {
+       "address": "Near Gate 1, Level 6, Departures Level, Terminal 1, Hong Kong International Airport",
+       "code": "PRPRTY815",
+       "description": "The Lounge<br />\n<br />\n<strong>An Elevated Lounge Experience for Elite Travellers</strong><br />\n<br />\nNestled conveniently near <strong>Gate 1 at Hong Kong International Airport, Plaza Premium First (Gate 1, East Hall)</strong> brings about an elevated airport lounge concept offering an array of all-inclusive personalised services and exquisite dining experiences amid a relaxing lounge ambiance adorned with crafted interior. &nbsp;Indulge in sumptuous international and local gourmet dishes, complemented by an assortment of delectable desserts. Guests can also enjoy our signature craft cocktails inspired by local flavors, as well as a curated selection of fine spirits and wines.<br />\n<br />\nFor an unparalleled travel experience, discover Infinity Room, a unique &ldquo;Lounge within a Lounge&rdquo; offering an immersive environment that guarantees exclusive privacy, exquisite dining and exceptional service for selected elite travelers. The culinary journey in the Infinity Room features a delightful a-la-carte menu that artfully blends locally-inspired specialties with international delicacies, along with a refined selection of wines, spirits, Chinese and Western teas, juices, and other refreshing beverages.<br />\n<br />\nPlease visit&nbsp;<a href=\"https://www.plazapremiumfirst.com/\">PlazapremiumFirst</a>&nbsp;for more details.<br />\n&nbsp;",
+       "featureList": [
+        "Baggage Storage Service",
+        "Bar (w/ charges may apply)",
+        "Charging Station",
+        "E-magazines",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "TV Channels",
+        "Vegetarian Options",
+        "Wi-Fi"
+       ],
+       "images": [
+        {
+         "createdDate": 1770198302801,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "1.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/1_property_815.jpg",
+         "sequence": "1",
+         "size": 235818,
+         "width": "1350"
+        },
+        {
+         "createdDate": 1770198302801,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "2.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/2_property_815.jpg",
+         "sequence": "2",
+         "size": 256644,
+         "width": "1350"
+        },
+        {
+         "createdDate": 1770198302801,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "3.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/3_property_815.jpg",
+         "sequence": "3",
+         "size": 166440,
+         "width": "1350"
+        },
+        {
+         "createdDate": 1770198302801,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "4.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/4_property_815.jpg",
+         "sequence": "4",
+         "size": 212152,
+         "width": "1350"
+        },
+        {
+         "createdDate": 1770198302801,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "5.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/5_property_815.jpg",
+         "sequence": "5",
+         "size": 224265,
+         "width": "1350"
+        },
+        {
+         "createdDate": 1770198302801,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "6.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/6_property_815.jpg",
+         "sequence": "6",
+         "size": 233484,
+         "width": "1350"
+        }
+       ],
+       "name": "Plaza Premium First  (Near Gate 1, East Hall)",
+       "propertyDisplayName": "Plaza Premium First ",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 1, East Hall"
+      },
+      {
+       "address": "Level 6, Departures Level, Terminal 1, Hong Kong International Airport (near Gate 35)",
+       "code": "PRPRTY817",
+       "description": "<br />\nTHE LOUNGE<br />\n<strong>An Elevated Lounge Experience for Elite Travellers</strong><br />\n<br />\nLocated near Gate 35 at Hong Kong International Airport, Plaza Premium First (Gate 35, West Hall) brings about an elevated airport lounge concept offering an array of all-inclusive personalised services and exquisite dining experiences amid a relaxing lounge ambiance adorned with crafted interior.<br />\n&nbsp;<br />\nIndulge in a variety of fully certified halal cuisines, ranging from an exquisite semi-buffet to delectable a-la-carte main courses, all inspired by the rich flavours of Southeast Asia. To complement your dining experience, enjoy a selection of complimentary refined spirits, sparkling wines, house wines, cocktails, fresh juices, soft drinks, and an array of teas. Plaza Premium First promises an exclusive and relaxing escape before your journey.<br />\n<br />\nPlease visit&nbsp;<a href=\"https://www.plazapremiumfirst.com/\">PlazapremiumFirst</a>&nbsp;for more details.<br />\n&nbsp;",
+       "featureList": [
+        "Baggage Storage Service",
+        "Bar",
+        "Charging Station",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "Newspapers / Magazines",
+        "Wi-Fi"
+       ],
+       "images": [
+        {
+         "name": "PPF_35_v1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v1.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v2.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v3",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v3.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v4",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v4.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v5",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v5.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v6",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v6.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v7",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v7.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v8",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v8.jpg?ext=.jpg"
+        },
+        {
+         "name": "PPF_35_v9",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/PPF_G35_v9.jpg?ext=.jpg"
+        }
+       ],
+       "name": "Plaza Premium First  (Near Gate 35, West Hall)",
+       "propertyDisplayName": "Plaza Premium First ",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 35, West Hall"
+      },
+      {
+       "address": "Level 6, Departures Level, Terminal 1, Hong Kong International Airport (near Gate 1)",
+       "code": "PRPRTY816",
+       "description": "<p>Nestled conveniently near Gate 1 in Terminal 1 of Hong Kong International Airport, our lounge offers a stylish space filled with comfortable seating, a dedicated dining area and private shower rooms, making it the perfect place for relaxation and rejuvenation \u2014 your true destination before departure.<br><br>Indulge in our culinary delights blending local and global influences, including our \"Proudly Local\" Hong Kong-style fish ball noodles paired with our signature XO sauce and a refreshing selection of beverages\u2014 from selected house wine and beer to premium coffee, tea, and soft drinks. Elevated culinary options are available exclusively for Smart Traveller members through ST Point redemptions. &nbsp;Whether you wish to cozy up in the lounge bay or freshen up in our showers, we are here to ensure your airport experience is both enjoyable and memorable.<br><br>Introducing Lounge To-Go, our innovative option for travellers on the move. Grab a delicious meal that serves as a perfect inflight replacement, allowing you to savour the flavours of our lounge even while you travel.<br>&nbsp;</p>",
+       "featureList": [
+        "Bar (w/ charges may apply)",
+        "Charging Station",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "Nursing Room",
+        "Shower Facilities (Charges may apply)",
+        "TV Channels",
+        "Vegetarian Options",
+        "Wi-Fi",
+        "Lounge To-Go"
+       ],
+       "images": [
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web1.jpg?ext=.jpg",
+         "sequence": "1",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web2.jpg?ext=.jpg",
+         "sequence": "2",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_3",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web3.jpg?ext=.jpg",
+         "sequence": "3",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_4",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web4.jpg?ext=.jpg",
+         "sequence": "4",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_5",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Gate1_Dep_T1_1600x800_Web5.jpg?ext=.jpg",
+         "sequence": "5",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_Food_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_1_1600x800.jpg?ext=.jpg",
+         "sequence": "6",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G1_Food_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_2_1600x800.jpg?ext=.jpg",
+         "sequence": "7",
+         "type": ""
+        }
+       ],
+       "name": "Plaza Premium Lounge  (Near Gate 1, Departures)",
+       "propertyDisplayName": "Plaza Premium Lounge",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 1, Departures"
+      },
+      {
+       "address": "Level 7, Departures Level, Terminal 1, Hong Kong International Airport (near Gate 60)",
+       "code": "PRPRTY814",
+       "description": "<h4 class=\"smallTitle\"><font style=\"vertical-align: inherit;\"><font style=\"vertical-align: inherit;\">THE LOUNGE</font></font></h4>\nStep into a peaceful sanctuary near Gate 60 in Terminal 1 of Hong Kong International Airport, relax in comfortable seating while enjoying the natural light and a breathtaking tarmac view beneath you&mdash;a perfect backdrop for your travel experience, your true destination before departure.&nbsp;<br />\n<br />\nIndulge in our culinary delights blending local and global influences, including our &quot;Proudly Local&quot; Hong Kong-style fish ball noodles paired with our signature XO sauce and a refreshing selection of beverages&mdash;from selected house wine and beer to premium coffee, tea, and soft drinks. Whether you wish to enjoy freshly made meals or freshen up in our showers, we are here to ensure your airport experience is both enjoyable and memorable.<br />\n<br />\nIntroducing Lounge To-Go, our innovative option for travelers on the move. Grab a delicious meal that serves as a perfect inflight replacement, allowing you to savor the flavors of our lounge even while you travel.<br />\n&nbsp;",
+       "featureList": [
+        "Bar",
+        "Charging Station",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "Vegetarian Options",
+        "Wi-Fi",
+        "Lounge To-Go"
+       ],
+       "images": [
+        {
+         "name": "HKG_T1_Dep_G60_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-01.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-02.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_3",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-03.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_4",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-04.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G60_5",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G60-05.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G6_Food_1",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_1_1600x800.jpg?ext=.jpg"
+        },
+        {
+         "name": "HKG_T1_Dep_G6_Food_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_Food_2_1600x800.jpg?ext=.jpg"
+        }
+       ],
+       "name": "Plaza Premium Lounge  (Near Gate 60, Departures)",
+       "propertyDisplayName": "Plaza Premium Lounge ",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 60, Departures, Terminal 1"
+      },
+      {
+       "address": "Level 6, Departures Level, Terminal 1, Hong Kong International Airport (near Gate 35)",
+       "code": "PRPRTY813",
+       "description": "<h4 class=\"smallTitle\"><br />\n<strong>THE LOUNGE</strong></h4>\n\n<p>Discover a tranquil green hideaway near Gate 35 in Terminal 1 of Hong Kong International Airport, offering a stunning tarmac view and fully certified halal cuisines blending local and global influences&mdash;perfect for unwinding and relaxing before your onward journey, your true destination before departure.<br />\n<br />\nIndulge in our sumptuous buffet featuring freshly made meals, light refreshments, and a diverse range of beverages&mdash;from selected house wine and beer to premium coffee, tea, and soft drinks. Elevated culinary options are available exclusively for Smart Traveller members through ST Point redemptions. What&#39;s more, enjoy access to our cozy relaxation zone, where we are dedicated to taking care of your needs and helping you create unforgettable airport moments.<br />\n<br />\nJoin now and get 150 welcome bonus points and explore exclusive privileges: <a href=\"https://www.mysmarttraveller.com/en-gb/login\">ST sign up&nbsp;</a><br />\n<br />\nIntroducing Lounge To-Go, our innovative option for travelers on the move. Grab a delicious halal meal that serves as a perfect inflight replacement, allowing you to savor the flavors of our lounge experience even while you travel.<br />\n<br />\nFor lounge access outside of our operating hours, we invite our guests to visit the Plaza Premium Lounge located near <a href=\"https://www.plazapremiumlounge.com/en-uk/find/china-regions/hong-kong/hong-kong/hong-kong-international-airport/departures-near-gate-sixty\">Gate 60 in the Departures area</a><br />\n&nbsp;</p>",
+       "featureList": [
+        "Charging Station",
+        "Flight Information",
+        "Food & Beverage",
+        "Lounge Chairs/ Bay",
+        "Shower Facilities (Charges may apply)",
+        "Vegetarian Options",
+        "Wi-Fi",
+        "Lounge To-Go"
+       ],
+       "images": [
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_2",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-02.jpg?ext=.jpg",
+         "sequence": "1",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_3",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-03.jpg?ext=.jpg",
+         "sequence": "2",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_4",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-04.jpg?ext=.jpg",
+         "sequence": "3",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_5",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-05.jpg?ext=.jpg",
+         "sequence": "4",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_6",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-06.jpg?ext=.jpg",
+         "sequence": "5",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_7",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-07.jpg?ext=.jpg",
+         "sequence": "6",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_8",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-08.jpg?ext=.jpg",
+         "sequence": "7",
+         "type": ""
+        },
+        {
+         "desc": "",
+         "name": "HKG_T1_Dep_G35_9",
+         "path": "https://sit-ppl2-images.plazapremiumlounge.com/static_images/prop_images/G35-09.jpg?ext=.jpg",
+         "sequence": "8",
+         "type": ""
+        },
+        {
+         "createdDate": 1785485117175,
+         "height": "900",
+         "imageRatio": "1.5",
+         "name": "HKG_T1_Dep_G35_1_property_813.jpg",
+         "path": "https://uat-ppl2-images.plazapremiumlounge.com/static_images/prop_images/HKG_T1_Dep_G35_1_property_813_property_813.jpg",
+         "sequence": "9",
+         "size": 1385683,
+         "width": "1350"
+        }
+       ],
+       "name": "Plaza Premium Lounge  (Near Gate 35, Departures)",
+       "propertyDisplayName": "Plaza Premium Lounge ",
+       "propertyType": "Lounge",
+       "propertyTypeCode": "LOUNGE",
+       "shortLocation": "Near Gate 35, Departures"
+      }
+     ]
+    }
+   ],
+   "masNoOfProductsAllowed": 10,
+   "packages": [],
+   "parentProductCode": "PRD3874",
+   "prices": [
+    {
+     "additionalCharges": [],
+     "availableInventory": 10,
+     "basePrice": 108,
+     "basePriceWithDiscount": 108,
+     "baseRate": [
+      {
+       "currency": "HKD",
+       "price": 108
+      }
+     ],
+     "catalogueCode": "PRD3877-Add-On-PRPRTY815-LOUNGE-LCTN517-RTPLN3859",
+     "discounts": [],
+     "isInventoryAvailable": true,
+     "isMinimumAmountMet": true,
+     "isSTRatePlan": false,
+     "lastModifiedDate": 1789988608000,
+     "priceCode": "RTPLN3859",
+     "priceName": "PPF -G1 - Plaza Premium First XO Sauce (100g)",
+     "startDate": "2025-12-16",
+     "taxes": [],
+     "termsPolicies": [
+      {
+       "description": "<p>______________________________</p>",
+       "termsCode": "SLSTRM3681",
+       "termsName": "."
+      }
+     ],
+     "totalPrice": 108
+    },
+    {
+     "additionalCharges": [],
+     "availableInventory": 30,
+     "basePrice": 108,
+     "basePriceWithDiscount": 108,
+     "baseRate": [
+      {
+       "currency": "HKD",
+       "price": 108
+      }
+     ],
+     "catalogueCode": "PRD3877-Add-On-PRPRTY814-LOUNGE-LCTN517-RTPLN3857",
+     "discounts": [],
+     "isInventoryAvailable": true,
+     "isMinimumAmountMet": true,
+     "isSTRatePlan": false,
+     "lastModifiedDate": 1789988608000,
+     "priceCode": "RTPLN3857",
+     "priceName": "PPLG60 - Plaza Premium First XO Sauce (100g)",
+     "startDate": "2025-12-16",
+     "taxes": [],
+     "termsPolicies": [
+      {
+       "description": "<p>______________________________</p>",
+       "termsCode": "SLSTRM3681",
+       "termsName": "."
+      }
+     ],
+     "totalPrice": 108
+    },
+    {
+     "additionalCharges": [],
+     "availableInventory": 15,
+     "basePrice": 108,
+     "basePriceWithDiscount": 108,
+     "baseRate": [
+      {
+       "currency": "HKD",
+       "price": 108
+      }
+     ],
+     "catalogueCode": "PRD3877-Add-On-PRPRTY813-LOUNGE-LCTN517-RTPLN3858",
+     "discounts": [],
+     "isInventoryAvailable": true,
+     "isMinimumAmountMet": true,
+     "isSTRatePlan": false,
+     "lastModifiedDate": 1789988608000,
+     "priceCode": "RTPLN3858",
+     "priceName": "PPLG35 - Plaza Premium First XO Sauce (100g)",
+     "startDate": "2025-12-16",
+     "taxes": [],
+     "termsPolicies": [
+      {
+       "description": "<p>______________________________</p>",
+       "termsCode": "SLSTRM3681",
+       "termsName": "."
+      }
+     ],
+     "totalPrice": 108
+    },
+    {
+     "additionalCharges": [],
+     "availableInventory": 30,
+     "basePrice": 108,
+     "basePriceWithDiscount": 108,
+     "baseRate": [
+      {
+       "currency": "HKD",
+       "price": 108
+      }
+     ],
+     "catalogueCode": "PRD3877-Add-On-PRPRTY817-LOUNGE-LCTN517-RTPLN3861",
+     "discounts": [],
+     "isInventoryAvailable": true,
+     "isMinimumAmountMet": true,
+     "isSTRatePlan": false,
+     "lastModifiedDate": 1789988608000,
+     "priceCode": "RTPLN3861",
+     "priceName": "PPFG35 - Plaza Premium First XO Sauce (100g)",
+     "startDate": "2025-12-16",
+     "taxes": [],
+     "termsPolicies": [
+      {
+       "description": "<p>______________________________</p>",
+       "termsCode": "SLSTRM3681",
+       "termsName": "."
+      }
+     ],
+     "totalPrice": 108
+    }
+   ],
+   "productCode": "PRD3877",
+   "productDescription": "<p>Handcrafted with fresh ingredients, our secret-recipe XO Sauce offers a perfect blend of savoury, spicy and umami notes to elevate any dish. Please collect your Plaza Premium First XO Sauce on the same day as your lounge access</p><p>T&amp;C apply <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://apc01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.plazapremiumlounge.com%2Fen-uk%2Flanding-pages%2Fhkg-sakura-shrimp-spice-tnc%3Futm_source%3DNetcore%26utm_campaign%3DHKG-Sakura-Shrimp-Spice_EN%26utm_medium%3DWeb%2520Message%26utm_term%3DOnsite%26__sta%3D%257CHTI%26__stm_medium%3Dwebmsg%26__stm_source%3Dsmartech&amp;data=05%7C02%7Ckienyik.ong%40plaza-network.com%7C000bd652d3d6447af85c08df0fce30fe%7C57c780997a6f42de9103b6ff47502aac%7C0%7C0%7C639247051122630342%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=iDayahUgpG7kPJa3Cg%2BNvGd%2F8vIBMqKnh5KYCvxDCHI%3D&amp;reserved=0\">Terms and Conditions | Plaza Premium Lounge</a></p>",
+   "productDisplayName": "Plaza Premium Lounge XO Sauce (100g)",
+   "productDurationInMinutes": 0,
+   "productName": "PPL G60 - Plaza Premium First XO Sauce (100g)",
+   "productType": "Add-On",
+   "productVarients": [],
+   "quantityLabel": "Pieces",
+   "serviceCode": "SRVC1638",
+   "serviceDescription": "<p>Lounge Retail Product</p>",
+   "serviceDisplayName": "Lounge Retail",
+   "serviceName": "Lounge Retail",
+   "serviceSequence": 10003,
+   "serviceType": "Per Unit",
+   "shortProductDescription": "<p>Handcrafted with fresh ingredients, our secret-recipe XO Sauce offers a perfect blend of savoury, spicy and umami notes to elevate any dish. Please collect your Plaza Premium First XO Sauce on the same day as your lounge access</p><p>T&amp;C apply <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://apc01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.plazapremiumlounge.com%2Fen-uk%2Flanding-pages%2Fhkg-sakura-shrimp-spice-tnc%3Futm_source%3DNetcore%26utm_campaign%3DHKG-Sakura-Shrimp-Spice_EN%26utm_medium%3DWeb%2520Message%26utm_term%3DOnsite%26__sta%3D%257CHTI%26__stm_medium%3Dwebmsg%26__stm_source%3Dsmartech&amp;data=05%7C02%7Ckienyik.ong%40plaza-network.com%7C000bd652d3d6447af85c08df0fce30fe%7C57c780997a6f42de9103b6ff47502aac%7C0%7C0%7C639247051122630342%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&amp;sdata=iDayahUgpG7kPJa3Cg%2BNvGd%2F8vIBMqKnh5KYCvxDCHI%3D&amp;reserved=0\">Terms and Conditions | Plaza Premium Lounge</a></p>",
+   "thirdPartyEmail": ""
+  }
+ ],
+ "entity": "addOns",
+ "upsell": [],
+ "upsellCount": 0
+}

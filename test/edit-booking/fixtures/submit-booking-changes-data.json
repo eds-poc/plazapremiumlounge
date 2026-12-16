@@ -1,0 +1,45 @@
+{
+  "amountAlreadyPaid": 1413.59,
+  "amountPayable": 439.02,
+  "cartId": "CRT_TEST",
+  "createdTime": "2026-12-15 09:16:26",
+  "currency": "MYR",
+  "modificationFee": 117.75,
+  "newTotal": 1734.86,
+  "orderId": "HKBC-TEST1",
+  "originalOrderId": "HKBC-TEST1",
+  "products": [
+    {
+      "amountPayable": 0,
+      "itemPriceDetails": {
+        "discounts": [],
+        "productTotalPrice": {
+          "totalAdditionalPrice": 0, "totalBasePrice": 771.05, "totalDiscounts": 0, "totalMarkUpCharge": 0, "totalPrice": 771.05, "totalPriceUSD": 195.52, "totalPromocodeAmount": 0, "totalPromocodeAmountUSD": 0, "totalTax": 0
+        }
+      },
+      "itemTotalPrice": 771.05,
+      "productCode": "PRD3302",
+      "productName": "Lounge Use - 2 Hours",
+      "quantity": 1
+    },
+    {
+      "amendmentCharge": 117.75,
+      "amountPayable": 439.02,
+      "itemPriceDetails": {
+        "discounts": [],
+        "productTotalPrice": {
+          "totalAdditionalPrice": 0, "totalBasePrice": 963.81, "totalDiscounts": 0, "totalMarkUpCharge": 0, "totalPrice": 963.81, "totalPriceUSD": 244.4, "totalPromocodeAmount": 0, "totalPromocodeAmountUSD": 0, "totalTax": 0
+        }
+      },
+      "itemTotalPrice": 963.81,
+      "productCode": "PRD3619",
+      "productName": "Shower - 30 Mins",
+      "quantity": 1
+    }
+  ],
+  "success": true,
+  "totalCancellationCharge": 0,
+  "totalModificationCharge": 117.75,
+  "totalPrice": 1734.86,
+  "waiverAmount": 0
+}

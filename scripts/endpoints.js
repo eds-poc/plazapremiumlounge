@@ -56,13 +56,27 @@ const BOOKING_ENDPOINTS = {
   propertyPrice: '/api/v1/web/ppg-app/GetPrice',
   // the properties (lounges) of a city (GET ?cityCode=, optionally &iataCode=, &languageCode=)
   properties: '/api/v1/web/ppg-app/GetAllProperties',
-  // a lounge's bookable services and their products for a start time (POST, JSON body)
+  // a lounge's bookable services and their products for a start time (POST, JSON:
+  // startDateTime "YYYY-MM-DD HH:mm:ss", propertyCode, currencyCode, and iataCode or locationCode);
+  // a refusal answers 200 with an errorCode
   propertyServices: '/api/v1/web/ppg-app/GetServices',
+  // the add-ons and upgrades for a lounge visit in the cart (Book Your Visit; POST, JSON:
+  // productCode, locationCode, propertyCode, currencyCode, serviceCode, iataCode, startDateTime
+  // "YYYY-MM-DD HH:mm:ss", guests { adult, child }); answers { addons: [...], upsell: [...] }
+  // (see blocks/add-ons/README.md)
+  addOnsList: '/api/v1/web/ppg-app/add-ons-list',
   // the logged-in member's bookings (POST, JSON: languageCode, propertyTypeCode, status; the
   // login token as a Bearer token)
   bookingList: '/api/v1/web/ppg-app/GetBookingList',
-  // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>)
+  // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>):
+  // looked up by the member; one that isn't theirs is BKNG001
   getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
+  // a member's booking changed (Edit Booking's Confirm; POST, JSON: OrderId, StartDate
+  // "24-Dec-2026", StartTime "1900", the lounge, guests, service, product and AdditionalServices,
+  // see blocks/edit-booking/README.md; Authorization: Bearer <jwt>): answers { success, currency,
+  // products, newTotal, modificationFee, amountAlreadyPaid, amountPayable, … } (the change's
+  // amounts), or as the staging site's { success, message, html } (its booking summary)
+  submitBookingChanges: '/api/v1/web/ppg-app/submitbookingchanges',
   // the logged-in member's profile saved (POST, JSON: the Profile Form's payload(); Authorization:
   // Bearer <jwt>)
   updateProfile: '/api/v1/web/ppg-app/UpdateProfile',
@@ -77,11 +91,6 @@ const BOOKING_ENDPOINTS = {
   // the Newsletter block's submit (POST, JSON: { email, firstName, lastName }); answers 202
   // { status: 'accepted' }, or 400 VALIDATION_ERROR without a valid email
   newsletter: '/api/v1/web/ppg-app/subscribenewsletter',
-  // the add-ons and upgrades for a lounge visit in the cart (Book Your Visit; POST, JSON:
-  // productCode, locationCode, propertyCode, currencyCode, serviceCode, iataCode, startDateTime
-  // "YYYY-MM-DD HH:mm:ss", guests { adult, child }); answers { addons: [...], upsell: [...] }
-  // (see blocks/add-ons/README.md)
-  addOnsList: '/api/v1/web/ppg-app/add-ons-list',
 };
 
 // endpoint paths, joined to the API domain
@@ -93,10 +102,6 @@ const ENDPOINTS = {
   partnerLogin: '/api/v1/web/app_demo/PartnerLogin',
   // the logged-in member's profile (GET, Authorization: Bearer <jwt>)
   getProfile: '/api/v1/web/app_demo/GetProfile',
-  // the add-ons on sale for a booking's lounge and start time (POST, JSON: orderId, startDateTime,
-  // propertyCode, iataCode, currencyCode; Authorization: Bearer <jwt>): a placeholder path until
-  // the add-ons API exists (answer: see blocks/edit-booking/README.md)
-  getAddOns: '/api/v1/web/app_demo/GetAddOns',
   propertyDetail: '/api/v1/web/app_demo/GetPropertyDetail',
   // resending a booking's confirmation (POST, JSON: orderId): a placeholder path until its API
   // exists

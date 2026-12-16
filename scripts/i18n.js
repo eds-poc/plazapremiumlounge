@@ -802,6 +802,30 @@ const TEXTS = {
   addOnsUnavailable: {
     en: 'Not available at this time', zh: '此时段不提供', 'zh-HK': '此時段不提供', ja: 'この時間帯はご利用いただけません', pt: 'Indisponível neste horário',
   },
+  // Edit Booking's add-on pop-up (the source's: its per-person labels, and the quantity's limits)
+  editBookingAddOnAdults: {
+    en: 'Adults', zh: '成人', 'zh-HK': '成人', ja: '大人', pt: 'Adultos',
+  },
+  editBookingAddOnChildren: {
+    en: 'Children', zh: '儿童', 'zh-HK': '兒童', ja: '子供', pt: 'Crianças',
+  },
+  editBookingMinQuantity: {
+    en: 'Minimum quantity is {n}', zh: '最低数量为 {n}', 'zh-HK': '最低數量為 {n}', ja: '最小数量は {n} です', pt: 'A quantidade mínima é {n}',
+  },
+  editBookingMaxQuantity: {
+    en: 'Maximum available quantity is {n}', zh: '最多可选数量为 {n}', 'zh-HK': '最多可選數量為 {n}', ja: 'ご利用可能な最大数量は {n} です', pt: 'A quantidade máxima disponível é {n}',
+  },
+  // Edit Booking's summary after a confirmed change (the source's English labels; the booking
+  // API's answer gives the amounts only): Subtotal is `propertySubtotal`
+  editBookingModificationFee: {
+    en: 'Modification Fee', zh: '修改费', 'zh-HK': '修改費', ja: '変更手数料', pt: 'Taxa de alteração',
+  },
+  editBookingPaid: {
+    en: 'Paid', zh: '已付', 'zh-HK': '已付', ja: '支払済み', pt: 'Pago',
+  },
+  editBookingAmountPayable: {
+    en: 'Amount Payable', zh: '应付金额', 'zh-HK': '應付金額', ja: 'お支払い金額', pt: 'Valor a pagar',
+  },
   bookingAddOnsUnavailable: {
     en: 'Not available at the chosen time: {names}. Please remove it or choose another time.',
     zh: '所选时间不提供：{names}。请移除或选择其他时间。',
