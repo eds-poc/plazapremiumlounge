@@ -65,7 +65,7 @@ second column, side by side when it has room (as the source).
 | Field | What it is |
 | --- | --- |
 | `emailAddress` ✱, `title` ✱, `firstName` ✱, `lastName` ✱, `contactNumber` ✱ | As above |
-| `locationOfService` ✱ | Every country of the countries service, in the page's language; sent as the country code |
+| `locationOfService` ✱ | The countries of the countries service that have areas in the `data/area-of-service` sheet, in the page's language; sent as the country code |
 | `areaOfService` ✱ | As above |
 | `servicesRequired` ✱ | As above |
 | `noOfAdults` ✱ (**starts the second column**), `noOfChildren` | Dropdowns, side by side; together at least 10 (the `people` message) |
@@ -126,10 +126,10 @@ language's pages; an empty cell shows the `en-uk` name. The rows' order is the d
 
 - **Value** is what the lounge booking request sends as `locationOfServiceCity`, the same in every
   language; the group booking sends the area's name in the page's language.
-- The lounge booking request lists only the countries that have areas; the group booking lists every
-  country of the service. A country without areas leaves Area of Service empty and optional.
+- Both forms list only the countries that have areas: a country of the service whose code no row
+  of the sheet has isn't in Location of Service. To add a country, add its areas to the sheet.
 - A new area is a new row; it shows once the sheet is previewed (and on the live site once it's
-  published). If the countries (or, for the lounge booking request, the area sheet) can't be read,
+  published). If the countries or the area sheet can't be read,
   the dropdown keeps any list authored in its row.
 - The `data/country` sheet is no longer read.
 
