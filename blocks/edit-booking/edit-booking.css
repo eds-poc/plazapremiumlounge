@@ -444,7 +444,7 @@ main > .section:has(> .edit-booking-wrapper) {
   display: none;
 }
 
-.edit-booking :is(.edit-booking-price-total, .edit-booking-price) {
+.edit-booking :is(.edit-booking-price-total, .edit-booking-price-sub, .edit-booking-price) {
   display: flex;
   justify-content: space-between;
   gap: var(--spacing-4);
@@ -456,6 +456,20 @@ main > .section:has(> .edit-booking-wrapper) {
 
   /* (the source's: 10px under the total, 10px under its box, then the summary's 20px) */
   padding: var(--spacing-4) 0 calc(2 * var(--spacing-4) + var(--spacing-7));
+}
+
+/* a line under the total in its box (a discount, its amount maroon): the total's 10px between,
+   then the box's 10px and the summary's 20px under the last */
+.edit-booking .edit-booking-price-total:has(+ .edit-booking-price-sub) {
+  padding-bottom: var(--spacing-4);
+}
+
+.edit-booking .edit-booking-price-sub {
+  padding-bottom: calc(var(--spacing-4) + var(--spacing-7));
+}
+
+.edit-booking .edit-booking-price-sub:has(+ .edit-booking-price-sub) {
+  padding-bottom: 0;
 }
 
 .edit-booking .edit-booking-price + .edit-booking-price {
@@ -476,6 +490,10 @@ main > .section:has(> .edit-booking-wrapper) {
 .edit-booking .edit-booking-price.is-deduction .edit-booking-price-amount {
   color: var(--color-brand-primary-action);
   font-weight: var(--font-weight-regular);
+}
+
+.edit-booking .edit-booking-price-sub.is-discount .edit-booking-price-amount {
+  color: var(--color-brand-primary-action);
 }
 
 .edit-booking .edit-booking-checkout {

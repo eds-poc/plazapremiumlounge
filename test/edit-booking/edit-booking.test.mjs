@@ -20,6 +20,9 @@ const CHANGED = fixture('submit-booking-changes-success.json');
 // booking ids removed): rows that differ from the test bookings' choices, so they show where the
 // summary's rows come from
 const CONFIRMED = fixture('submit-booking-changes-confirmed.json');
+// the same with the user's 2026-12-16 answer for a Service change (3 Hours): a discount under the
+// Service Total ("10% Discount [PPL Pass]: - MYR 70.71") and that answer's amounts
+const DISCOUNT = fixture('submit-booking-changes-discount.json');
 const widths = process.argv[2] ? [Number(process.argv[2])] : [1440, 375];
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 let failed = 0;
@@ -655,6 +658,49 @@ for (const width of widths) {
     check(`${width} axe: no violations (the confirmed summary)`, !v.length, v.join(' | '));
   }
   await cf.close();
+
+  // 5e. an answer that comes after Confirm: the add-ons read again for a new time, slower than the
+  // Confirm, with another price plan for the chosen XO Sauce. The visitor's choices haven't
+  // changed, so the confirmed summary stays (it went before: the request's price plan differed)
+  const latePlan = JSON.parse(JSON.stringify(GATE35).replaceAll('RTPLN3858', 'RTPLN9999'));
+  let slowNext = false;
+  const late = await open({
+    width, booking: gate35(), answer: GATE35,
+    addons: async () => {
+      if (!slowNext) return null;
+      slowNext = false;
+      await wait(3000);
+      return json(latePlan);
+    },
+    submitAnswer: async () => json(DISCOUNT),
+  });
+  await openAddOn(late, 'XO Sauce');
+  await plus(late, 0, 1);
+  await late.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await late.waitForTimeout(300);
+  slowNext = true;
+  await setTime(late, '1500');
+  await late.waitForTimeout(200);
+  await late.locator('.edit-booking-submit').click();
+  await late.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await late.locator('dialog.modal[open] .edit-booking-send').click();
+  await late.waitForTimeout(1500);
+  const lateState = () => late.evaluate(() => ({
+    prices: document.querySelectorAll('.edit-booking-prices:not([hidden]) > .edit-booking-price').length,
+    checkout: !!document.querySelector('.edit-booking-prices:not([hidden]) .edit-booking-checkout'),
+    submit: !document.querySelector('.edit-booking-submit').hidden,
+  }));
+  const lateBefore = await lateState();
+  await late.waitForTimeout(3500);
+  const lateAfter = await lateState();
+  const lateCodes = late.addonRequests.length;
+  check(`${width} an add-ons answer after Confirm (another price plan, the same choices): the confirmed summary stays (price lines, Check Out)`, lateBefore.prices === 4 && lateBefore.checkout && lateAfter.prices === 4 && lateAfter.checkout && !lateAfter.submit && lateCodes >= 2, JSON.stringify([lateBefore, lateAfter, lateCodes]));
+  const discount = await late.evaluate(() => [...document.querySelectorAll('.edit-booking-prices > div')].map((d) => ({
+    cls: d.className, text: [...d.children].map((c) => c.textContent).join('|'), color: d.querySelector('.edit-booking-price-amount') && getComputedStyle(d.querySelector('.edit-booking-price-amount')).color,
+  })));
+  check(`${width} the answer's discount under the Service Total (its amount maroon), then the price lines`, JSON.stringify(discount.map((d) => d.text)) === JSON.stringify(['Service Total:|MYR 707.05', '10% Discount [PPL Pass]:|- MYR 70.71', 'Subtotal|MYR 1,600.15', 'Modification Fee|MYR 274.75', 'Paid|- MYR 1,413.59', 'Amount Payable|MYR 461.31']) && /is-discount/.test(discount[1]?.cls) && discount[1]?.color === 'rgb(104, 18, 53)', JSON.stringify(discount));
+  check(`${width} no page errors (an answer after Confirm)`, !late.errors.length, late.errors.join(' | '));
+  await late.close();
 
   // 5b. a booking without its airport code: Confirm sends the lounge's (its detail's, asked once)
   const bare = gate35();

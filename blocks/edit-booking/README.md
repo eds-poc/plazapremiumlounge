@@ -65,8 +65,9 @@ after) under the confirmation text, then Cancel and **Confirm**, as the staging 
   - the lounge's name over its location, and the rows (Date, Time, Guests, Services, Additional
     Services) as the answer gives them, so the card shows what the booking system confirmed, not
     only what was chosen. A row the answer doesn't have keeps the choice's value;
-  - the change's price lines (Service Total, Subtotal, Modification Fee, Paid in maroon, Amount
-    Payable…, in the answer's own words and amounts);
+  - the change's price lines, in the answer's own words and amounts: the Service Total, any line
+    under it in its box (a discount, e.g. "10% Discount [PPL Pass]: - MYR 70.71", its amount
+    maroon), then Subtotal, Modification Fee, Paid (maroon) and Amount Payable;
   - its **Check Out** button, with the card's 20px under it. Submit & Review hides, and the
     answer's message is said to screen readers.
   - **Check Out stays inactive** (it shows, but nothing is sent and the page stays). Its API, the
@@ -79,7 +80,10 @@ after) under the confirmation text, then Cancel and **Confirm**, as the staging 
   follow the choices again, the lounge's name goes, the price lines and Check Out go, and Submit &
   Review shows again (confirm again). The staging site leaves the old price lines up until the
   next Confirm; here they go, so the card never shows prices for a change that isn't confirmed.
-  Choosing the same value again keeps it confirmed.
+  Choosing the same value again keeps it confirmed. Only the visitor's own choices count (the
+  day, time, Service and each add-on's amount). An answer that arrives after Confirm doesn't undo
+  it, e.g. the add-ons read again for a new time or Service with another price plan: those came
+  late after a Service change and used to take the price lines away.
 - **Refused** (the answer's `success` false): the popup closes and its message shows in red over
   Submit & Review (the page scrolls to it), the choices kept. Its `error` text shows when it has no
   `message` (e.g. "OneTECO returned an invalid fetch_order_summary response"). No answer, or an
@@ -191,7 +195,9 @@ the source: its name and address (the arrow on the right) fold its details away.
     - the lounge's name (`.summary-header h5`) and location (`.summary-loc`);
     - each `.summary-attribute` row: its label (`span`) and values (`b`, a time without its "hrs"
       tag). They're matched to the card's rows by label, else by place when all five are there;
-    - `.summary-total`, and each `.summary-subprice`'s label and `.summary-subtotal-amt`;
+    - `.summary-total`, the other lines in its `.summaryTotal-wrapper` (a discount:
+      `.summary-exclusive-discount`), and each `.summary-subprice`, all by their label (`span`)
+      and `.summary-subtotal-amt`;
     - the `.reserve-now-btn` label.
 
     `{ "success": false, "message": "…" }` is a refusal.

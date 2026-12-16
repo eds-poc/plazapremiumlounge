@@ -111,13 +111,15 @@ function apiDay(iso) {
  * - the lounge's name and location (`.summary-header h5`, `.summary-loc`)
  * - its rows (`.summary-attribute`: the label, then each value, a time without its "hrs" tag):
  *   Date, Time, Guests, Services, Additional Services
- * - the Service Total, each price line (Subtotal, Modification Fee, Paid, Amount Payable…)
+ * - the Service Total and the lines under it in its box (a discount: "10% Discount [PPL Pass]:"),
+ *   then each price line (Subtotal, Modification Fee, Paid, Amount Payable…)
  * - Check Out's label (`.reserve-now-btn`)
  * Null when the answer has none of these.
  * @param {string} html
  * @returns {{name: string, location: string, rows: {label: string, values: string[]}[],
- *   total: {label: string, amount: string}|null, lines: {label: string, amount: string}[],
- *   cta: string}|null}
+ *   total: {label: string, amount: string}|null,
+ *   totalLines: {label: string, amount: string, discount: boolean}[],
+ *   lines: {label: string, amount: string}[], cta: string}|null}
  */
 function readChangeSummary(html) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -136,16 +138,23 @@ function readChangeSummary(html) {
   })).filter((row) => row.values.length);
   const totalRow = doc.querySelector('.summary-total');
   const total = totalRow ? line(totalRow) : null;
+  // the lines under the Service Total in its box, e.g. a discount ("10% Discount [PPL Pass]:",
+  // "- MYR 70.71", `.summary-exclusive-discount`)
+  const totalLines = [...doc.querySelectorAll('.summaryTotal-wrapper > div:not(.summary-total)')]
+    .map((row) => ({ ...line(row), discount: /discount/i.test(row.className) }))
+    .filter((l) => l.label && l.amount);
   const lines = [...doc.querySelectorAll('.summary-subprice')].map(line)
     .filter((l) => l.label && l.amount);
   const name = clean(doc.querySelector('.summary-header h5'));
   const location = clean(doc.querySelector('.summary-loc'));
-  if (!lines.length && !total?.amount && !rows.length && !name && !location) return null;
+  if (!lines.length && !total?.amount && !totalLines.length && !rows.length && !name
+    && !location) return null;
   return {
     name,
     location,
     rows,
     total: total?.amount ? total : null,
+    totalLines,
     lines,
     cta: clean(doc.querySelector('.reserve-now-btn')),
   };
@@ -550,6 +559,17 @@ export default function decorate(block) {
       || state.service !== original.service
       || [...catalog.keys()]
         .some((code) => !sameAmount(amountOf(code), amountOf(code, original.addOns)));
+    // what the visitor chose: the day, time and product, and each add-on's amount (none left
+    // out). A confirmed change stays confirmed while these stay: an answer that comes after
+    // Confirm (the add-ons or services read again, a price plan or the booked product's code
+    // filled in) doesn't undo it
+    const choiceKey = () => JSON.stringify([
+      state.day,
+      state.time,
+      state.service === 'booked' ? String(item.productCode || '') : state.service,
+      [...catalog.keys()].filter((code) => qtyOf(code) > 0).sort()
+        .map((code) => [code, amountOf(code)]),
+    ]);
     // an add-on's lines as the source writes them: "2x Name" per unit; per person one line a
     // group, "Adult(s):1x Name" (`spaced`, the summary's: "Adult(s): 1x Name")
     const amountLines = (code, map = state.addOns, spaced = false) => {
@@ -597,7 +617,7 @@ export default function decorate(block) {
       // a change after a confirmed one: the confirmed summary, its price lines and Check Out go,
       // Submit & Review again (the source's; its old price lines stay, these follow the choices)
       // eslint-disable-next-line no-use-before-define
-      if (confirmed && confirmed.request !== JSON.stringify(changeRequest())) clearConfirmed();
+      if (confirmed && confirmed.choice !== choiceKey()) clearConfirmed();
       if (date.input.value !== state.day) date.update({ value: state.day });
       fitTimes(time, state.day);
       time.value = state.time;
@@ -1084,8 +1104,9 @@ export default function decorate(block) {
     });
 
     // the confirmed change while the page shows it: its request as sent and accepted (`request`,
-    // what Check Out goes on with: the confirmed change, not the booking as it was) and the
-    // answer's summary (`summary`, null when the answer had none to read)
+    // what Check Out goes on with: the confirmed change, not the booking as it was), the choices
+    // it was made from (`choice`, choiceKey: a change of these undoes it) and the answer's summary
+    // (`summary`, null when the answer had none to read)
     let confirmed = null;
     const clearConfirmed = () => {
       confirmed = null;
@@ -1105,6 +1126,13 @@ export default function decorate(block) {
       };
       const nodes = [];
       if (change?.total) nodes.push(line(change.total, 'edit-booking-price-total'));
+      // (under the total, in its box: a discount, its amount maroon, as the source's)
+      nodes.push(...(change?.totalLines || []).map((l) => {
+        const subRow = line(l, 'edit-booking-price-sub');
+        subRow.classList.remove('is-deduction');
+        subRow.classList.toggle('is-discount', l.discount);
+        return subRow;
+      }));
       nodes.push(...(change?.lines || []).map((l) => line(l, 'edit-booking-price')));
       const checkout = button('button primary edit-booking-checkout', change?.cta || translate('cartCheckout'));
       checkout.disabled = true;
@@ -1166,6 +1194,8 @@ export default function decorate(block) {
       // (the airport code first, when it's still being read)
       await airportReady;
       const request = changeRequest();
+      // (what was chosen when it was sent)
+      const choice = choiceKey();
       let answer = null;
       let refused = false;
       try {
@@ -1201,7 +1231,7 @@ export default function decorate(block) {
           // eslint-disable-next-line no-console
           console.warn('edit-booking: the change was saved, but its answer has no summary to show', answer);
         }
-        confirmed = { request: JSON.stringify(request), summary: change };
+        confirmed = { request: JSON.stringify(request), choice, summary: change };
         showConfirmed(change);
         said.textContent = String(answer.message || '');
         refresh();
