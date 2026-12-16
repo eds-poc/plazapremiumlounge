@@ -6,7 +6,7 @@
 
 const API_DOMAIN = 'https://236246-402whitedonkey-dev.adobeio-static.net';
 // the booking system's APIs (they use the live site's property codes, not the ones above)
-const BOOKING_API_DOMAIN = 'https://1074235-ppginternal-stage.adobeioruntime.net';
+const BOOKING_API_DOMAIN = '/';
 
 // endpoint paths on the booking API domain
 const BOOKING_ENDPOINTS = {
