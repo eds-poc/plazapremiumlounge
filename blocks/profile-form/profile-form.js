@@ -7,7 +7,7 @@ import { getLanguage, translate } from '../../scripts/i18n.js';
 import { hideLoader, showLoader } from '../../scripts/scripts.js';
 import { trackAllError } from '../../scripts/gtag-datalayer.js';
 
-// the UpdateProfile API's channel for this site
+// the updateMemberProfile API's channel for this site
 const CHANNEL = 'ppl';
 
 /*
@@ -115,11 +115,22 @@ function fill(form, profile, details) {
   // the countries (GetCountries) by name, and the phone code; after the lists are filled
   getCountries().then((countries) => {
     const byName = (name) => findCountryByName(countries, name);
-    selectValue(control('countryOfResidence'), byName(profile.countryName)?.countryId);
-    // the nationality only by a name (GetProfile gives no name for it yet)
-    const nationality = profile.nationalityName
-      ?? (typeof profile.nationality === 'string' ? profile.nationality : '');
-    if (nationality) selectValue(control('nationality'), byName(nationality)?.countryId);
+    // a country from GetProfile's value: an id (1), a country code ("IN") or a name
+    const find = (value) => {
+      const text = String(value ?? '').trim();
+      if (!text) return undefined;
+      return countries.find((c) => String(c.countryId) === text)
+        || countries.find((c) => String(c.countryCode || '').toUpperCase() === text.toUpperCase())
+        || byName(text);
+    };
+    // the residence: its country code (countryOfResidence / residenceCountryCode, e.g. "IN"), else
+    // its name (countryName)
+    const residence = find(profile.countryOfResidence) || find(profile.residenceCountryCode)
+      || byName(profile.countryName);
+    selectValue(control('countryOfResidence'), residence?.countryId);
+    // the nationality: its id (e.g. 1), else a name (nationalityName)
+    const nationality = find(profile.nationality) || byName(profile.nationalityName);
+    selectValue(control('nationality'), nationality?.countryId);
     const code = String(profile.countryPhoneCode ?? '').replace(/\D/g, '');
     const codeSelect = fieldElement(form, 'phone')?.querySelector('.form-phone-code');
     // a code several countries share (+1) keeps the default (+1 (US)) when it already is that code
@@ -131,10 +142,10 @@ function fill(form, profile, details) {
 }
 
 /**
- * The UpdateProfile API's body (ppg-app UpdateProfile): the email (userName, not editable), the
- * title, the newsletter choice, the phone code's digits as a number ("+971" is 971), the number,
- * the country of residence and nationality as their ids (null without one), the age range (null
- * without one), the site's channel, and isAgree / isGDPR false.
+ * The updateMemberProfile API's body (ppg-app updateMemberProfile): the email (userName, not
+ * editable), the title, the newsletter choice, the phone code's digits as a number ("+971" is
+ * 971), the number, the country of residence and nationality as their ids (null without one), the
+ * age range (null without one), the site's channel, and isAgree / isGDPR false.
  * @param {object} values The form's values (collectValues)
  * @returns {object}
  */
@@ -158,9 +169,9 @@ function payload(values) {
 }
 
 /**
- * Saves the profile (UpdateProfile, with the login token). A refused token (401) logs out and goes
- * home. Resolves with the message for the top of the form: '' when saved (the block shows its own
- * message), else the API's refusal (as GA4's all_error too), the authored error or the site's.
+ * Saves the profile (updateMemberProfile, with the login token). A refused token (401) logs out and
+ * goes home. Resolves with the message for the top of the form: '' when saved (the block shows its
+ * own message), else the API's refusal (as GA4's all_error too), the authored error or the site's.
  * @param {object} values The form's values
  * @param {string} errorText The authored `error` text, if any
  * @returns {Promise<{saved: boolean, message: string}>}
@@ -196,7 +207,7 @@ async function saveProfile(values, errorText) {
  * Decorates the Profile Form block: the member's profile form (the source Update Profile page),
  * filled from GetProfile with the logged-in token. Two boxes side by side (the one-cell rows before
  * the first field and before Contact Number are their titles), the membership number and points as
- * text, the newsletter checkbox and Save below. Save sends the profile to UpdateProfile (see
+ * text, the newsletter checkbox and Save below. Save sends the profile to updateMemberProfile (see
  * saveProfile); the form keeps its values, and the `success` row (else the site's text) shows in a
  * "Thank you!" dialog.
  * @param {Element} block The Profile Form block element
@@ -219,7 +230,7 @@ export default function decorate(block) {
   const { form } = buildForm(block, {
     fields: FIELDS,
     submit: { classes: ['primary'] },
-    // Save: the profile to UpdateProfile; a refusal's message shows at the top of the form
+    // Save: the profile to updateMemberProfile; a refusal's message shows at the top of the form
     // saved: the form keeps its values and a "Thank you!" dialog shows the message, as the source's
     onSubmit: async (values, sent) => {
       message.hidden = true;

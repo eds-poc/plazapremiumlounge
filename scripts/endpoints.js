@@ -63,9 +63,11 @@ const BOOKING_ENDPOINTS = {
   bookingList: '/api/v1/web/ppg-app/GetBookingList',
   // a booking (order) of the logged-in member (POST, JSON: orderId; Authorization: Bearer <jwt>)
   getOrderDetail: '/api/v1/web/ppg-app/GetOrderDetail',
+  // the logged-in member's profile (GET, Authorization: Bearer <jwt>)
+  getProfile: '/api/v1/web/ppg-app/GetProfile',
   // the logged-in member's profile saved (POST, JSON: the Profile Form's payload(); Authorization:
   // Bearer <jwt>)
-  updateProfile: '/api/v1/web/ppg-app/UpdateProfile',
+  updateProfile: '/api/v1/web/ppg-app/updateMemberProfile',
   // the Booking Form (group-form) submit: a group booking request (POST, JSON: the group form's
   // payload(), blocks/booking-form)
   groupBooking: '/api/v1/web/ppg-app/groupBooking',
@@ -86,8 +88,6 @@ const ENDPOINTS = {
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
   // or 400 with a message (blocks/partner-password)
   partnerLogin: '/api/v1/web/app_demo/PartnerLogin',
-  // the logged-in member's profile (GET, Authorization: Bearer <jwt>)
-  getProfile: '/api/v1/web/app_demo/GetProfile',
   // the add-ons on sale for a booking's lounge and start time (POST, JSON: orderId, startDateTime,
   // propertyCode, iataCode, currencyCode; Authorization: Bearer <jwt>): a placeholder path until
   // the add-ons API exists (answer: see blocks/edit-booking/README.md)
