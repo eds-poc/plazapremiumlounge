@@ -5,8 +5,9 @@
  */
 
 const API_DOMAIN = 'https://236246-402whitedonkey-dev.adobeio-static.net';
-// the booking system's APIs (they use the live site's property codes, not the ones above)
-const BOOKING_API_DOMAIN = '/';
+// the booking system's APIs (they use the live site's property codes, not the ones above), on
+// the site's own domain: a reverse proxy passes /api/ to the booking system
+const BOOKING_API_DOMAIN = window.location.origin;
 
 // endpoint paths on the booking API domain
 const BOOKING_ENDPOINTS = {
