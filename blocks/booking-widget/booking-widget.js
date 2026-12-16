@@ -199,10 +199,47 @@ function readNearest(json) {
   return { code, type: toText(option.locationTypeCode) };
 }
 
+// the locations service's answer kept for the browser session, by language
+// (`ppl-locations:en`), for an hour: the next pages show Where's list straight away
+const LOCATIONS_KEY = 'ppl-locations';
+const LOCATIONS_MAX_AGE = 60 * 60 * 1000;
+
+/**
+ * The locations service's answer kept for a language, if any and less than an hour old.
+ * @param {string} language
+ * @returns {Object|null} { data, defaultOption }
+ */
+function readKeptLocations(language) {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(`${LOCATIONS_KEY}:${language}`));
+    const recent = Date.now() - (Number(kept?.time) || 0) < LOCATIONS_MAX_AGE;
+    return recent && Array.isArray(kept.data) && kept.data.length ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps the locations service's answer for the session (storage full or blocked: not kept).
+ * @param {string} language
+ * @param {Object} json The answer
+ */
+function keepLocations(language, json) {
+  try {
+    sessionStorage.setItem(`${LOCATIONS_KEY}:${language}`, JSON.stringify({
+      time: Date.now(), data: json.data, defaultOption: json.defaultOption ?? null,
+    }));
+  } catch {
+    // asked again on the next page
+  }
+}
+
 /**
  * The locations in the page's language and the visitor's nearest one (when it's one of them),
- * loaded once per page (every widget on it shares them). A failed load is forgotten, so Try
- * again asks again; an answer without locations is a failure.
+ * loaded once per page (every widget on it shares them): the answer kept for the session, while
+ * it's less than an hour old; else (none, or expired) asked for again and kept. A failed load is
+ * forgotten, so Try again asks again; an answer without locations is a failure (and isn't
+ * kept).
  * @returns {Promise<{locations: Object[], nearest: Object|null}>}
  */
 function loadLocations() {
@@ -210,7 +247,13 @@ function loadLocations() {
   if (!loads.has(language)) {
     const url = apiUrl('geoLocation');
     url.searchParams.set('languageCode', language);
-    const load = Promise.all([fetchJson(url, LOCATIONS_TIMEOUT_MS), readCityPages()])
+    const kept = readKeptLocations(language);
+    const answer = kept ? Promise.resolve(kept) : fetchJson(url, LOCATIONS_TIMEOUT_MS)
+      .then((json) => {
+        if (Array.isArray(json?.data) && json.data.length) keepLocations(language, json);
+        return json;
+      });
+    const load = Promise.all([answer, readCityPages()])
       .then(([json, pages]) => {
         if (!Array.isArray(json?.data) || !json.data.length) throw new Error('no locations in the answer');
         const locations = readLocations(json.data, pages);
