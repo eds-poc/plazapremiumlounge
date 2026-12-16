@@ -52,6 +52,13 @@ Gate 60, per person), varied per request where a check needs it.
   false): its message, the choices kept; the API's own `error` text (a 502 with no `message`, as stage gave it); no answer: the error text; per person
   (the booked Shower plus a child): `GuestsCount` `{ "Adult": "1", "Child": "1" }`, `Quantity` 0;
   a 401: logged out and home; axe on the confirmation and the price lines.
+- The confirmed booking's summary. The answer here is `fixtures/submit-booking-changes-confirmed.json`: staging's summary as saved after a successful Confirm (`offline-pages/edit-booking`, ade7477; Adult(s): 3x Shower, its own price lines), with its token, cart and booking ids removed. Its rows differ from the test booking's choices, which shows where the card's rows come from. The checks:
+  - before Confirm and while it's on its way: no price lines, no Check Out, the choices' rows;
+  - accepted: the rows, lounge name and location are the answer's; then its price lines, and Check Out inactive (`aria-disabled`, nothing sent on a click, the page stays) holding the request sent and accepted; nothing of the answer's html on the page;
+  - the same time chosen again: still confirmed. A new time: the choices' rows again (the new time), the booking's location, no name, price lines or Check Out, Submit & Review back;
+  - refused: no Check Out;
+  - accepted with an empty `html`: the choices' rows, no price lines, Check Out ("Check Out"), a console warning;
+  - axe on the confirmed summary.
 - A booking without its airport code: Confirm sends the lounge's (`GetPropertyDetail` routed,
   asked once: PRPRTY813 → HKG); a booking with one asks no detail.
 - GetOrderDetail on `ppg-app`; its BKNG001 (not this member's booking): the notFound text, no form.

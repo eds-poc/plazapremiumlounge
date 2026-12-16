@@ -105,13 +105,19 @@ function apiDay(iso) {
 }
 
 /**
- * The booking change's price lines from the API's answer: its `html` (the source's Booking
- * Summary) read with a parser that runs and loads nothing (no script, style or image), and only
- * the texts taken: the Service Total, each price line (Subtotal, Modification Fee, Paid, Amount
- * Payable…) and the button's label. Null without any price line.
+ * The confirmed booking change's summary from the API's answer: its `html` (the source's Booking
+ * Summary for the change) read with a parser that runs and loads nothing (no script, style or
+ * image), and only the texts taken:
+ * - the lounge's name and location (`.summary-header h5`, `.summary-loc`)
+ * - its rows (`.summary-attribute`: the label, then each value, a time without its "hrs" tag):
+ *   Date, Time, Guests, Services, Additional Services
+ * - the Service Total, each price line (Subtotal, Modification Fee, Paid, Amount Payable…)
+ * - Check Out's label (`.reserve-now-btn`)
+ * Null when the answer has none of these.
  * @param {string} html
- * @returns {{total: {label: string, amount: string}|null,
- *   lines: {label: string, amount: string}[], cta: string}|null}
+ * @returns {{name: string, location: string, rows: {label: string, values: string[]}[],
+ *   total: {label: string, amount: string}|null, lines: {label: string, amount: string}[],
+ *   cta: string}|null}
  */
 function readChangeSummary(html) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -120,16 +126,38 @@ function readChangeSummary(html) {
     label: clean(row.querySelector(':scope > span')),
     amount: clean(row.querySelector('.summary-subtotal-amt')),
   });
+  // a value without its tags (the time's "hrs")
+  const own = (b) => [...b.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)
+    .map((n) => n.textContent).join(' ').replace(/\s+/g, ' ')
+    .trim();
+  const rows = [...doc.querySelectorAll('.summary-attribute')].map((row) => ({
+    label: clean(row.querySelector(':scope > span')),
+    values: [...row.querySelectorAll('b')].map(own).filter(Boolean),
+  })).filter((row) => row.values.length);
   const totalRow = doc.querySelector('.summary-total');
   const total = totalRow ? line(totalRow) : null;
   const lines = [...doc.querySelectorAll('.summary-subprice')].map(line)
     .filter((l) => l.label && l.amount);
-  if (!lines.length && !total?.amount) return null;
+  const name = clean(doc.querySelector('.summary-header h5'));
+  const location = clean(doc.querySelector('.summary-loc'));
+  if (!lines.length && !total?.amount && !rows.length && !name && !location) return null;
   return {
+    name,
+    location,
+    rows,
     total: total?.amount ? total : null,
     lines,
     cta: clean(doc.querySelector('.reserve-now-btn')),
   };
+}
+
+/**
+ * A summary label as compared ("Additional Services:" and "additional services" are the same).
+ * @param {string} label
+ * @returns {string}
+ */
+function labelKey(label) {
+  return String(label || '').toLowerCase().replace(/[\s:：]/g, '');
 }
 
 /**
@@ -475,9 +503,14 @@ export default function decorate(block) {
     submit.hidden = true;
     main.append(result, submit);
 
-    // the summary, following the choices
+    // the summary, following the choices; once a change is confirmed, the confirmed booking's (the
+    // answer's: the lounge's name and location, the rows)
     const summary = el('aside', 'edit-booking-summary');
-    summary.append(el('h2', 'edit-booking-summary-title', text('summary')), el('p', 'edit-booking-summary-location', address));
+    // (the lounge's name: only the confirmed answer's, as the source's, whose summary has it then)
+    const sumName = el('p', 'edit-booking-summary-name');
+    sumName.hidden = true;
+    const sumLocation = el('p', 'edit-booking-summary-location', address);
+    summary.append(el('h2', 'edit-booking-summary-title', text('summary')), sumName, sumLocation);
     const summaryRows = el('dl', 'edit-booking-summary-rows');
     const summaryRow = (label) => {
       const line = el('div', 'edit-booking-summary-row');
@@ -533,8 +566,38 @@ export default function decorate(block) {
       .flatMap((code) => amountLines(code, state.addOns, true))
       .map((line) => el('span', 'edit-booking-service', line));
 
+    // the summary's rows from the confirmed change's answer (in its order: Date, Time, Guests,
+    // Services, Additional Services; matched by label, else by place), a row it doesn't have
+    // keeping the choices' value; its lounge name and location
+    const SUMMARY_ROWS = [
+      [sumDate, (values) => values[0]],
+      [sumTime, (values, node) => timeValue(values[0], node)],
+      [sumGuests, (values) => values.join(', ')],
+      [sumServices, (values) => values.map((v) => el('span', 'edit-booking-service', v))],
+      [sumAddOns, (values) => values.map((v) => el('span', 'edit-booking-service', v))],
+    ];
+    const showConfirmedRows = (answerSummary) => {
+      const { name = '', location = '', rows: answerRows = [] } = answerSummary || {};
+      sumName.textContent = name;
+      sumName.hidden = !name;
+      if (location) sumLocation.textContent = location;
+      SUMMARY_ROWS.forEach(([node, show], index) => {
+        const label = labelKey(node.previousElementSibling?.textContent);
+        const answerRow = answerRows.find((r) => labelKey(r.label) === label)
+          || (answerRows.length === SUMMARY_ROWS.length ? answerRows[index] : null);
+        if (!answerRow) return;
+        const shown = show(answerRow.values, node);
+        if (shown !== undefined) node.replaceChildren(...[shown].flat());
+        node.parentElement.hidden = false;
+      });
+    };
+
     // the page from the state: the form, the rows, the summary, the add-ons and Submit
     const refresh = () => {
+      // a change after a confirmed one: the confirmed summary, its price lines and Check Out go,
+      // Submit & Review again (the source's; its old price lines stay, these follow the choices)
+      // eslint-disable-next-line no-use-before-define
+      if (confirmed && confirmed.request !== JSON.stringify(changeRequest())) clearConfirmed();
       if (date.input.value !== state.day) date.update({ value: state.day });
       fitTimes(time, state.day);
       time.value = state.time;
@@ -559,10 +622,11 @@ export default function decorate(block) {
         li?.querySelector('.edit-booking-addon-detail')?.replaceChildren(...lines.flatMap((line, i) => (i ? [el('br'), line] : [line])));
         action.textContent = catalog.get(code)?.booked || qtyOf(code) > 0 ? text('edit') : text('add');
       });
-      // a change after a confirmed one: its price lines and Check Out go, Submit & Review again
-      // (as the source's)
+      sumName.hidden = true;
+      sumLocation.textContent = address;
+      // the confirmed booking's summary (the answer's), while the change is the confirmed one
       // eslint-disable-next-line no-use-before-define
-      if (confirmed && confirmed !== JSON.stringify(changeRequest())) clearConfirmed();
+      if (confirmed) showConfirmedRows(confirmed.summary);
       // eslint-disable-next-line no-use-before-define
       submit.hidden = !changed() || !!confirmed;
     };
@@ -1019,15 +1083,18 @@ export default function decorate(block) {
       }),
     });
 
-    // the confirmed change (its request, as sent), while the page shows its price lines
-    let confirmed = '';
+    // the confirmed change while the page shows it: its request as sent and accepted (`request`,
+    // what Check Out goes on with: the confirmed change, not the booking as it was) and the
+    // answer's summary (`summary`, null when the answer had none to read)
+    let confirmed = null;
     const clearConfirmed = () => {
-      confirmed = '';
+      confirmed = null;
       prices.replaceChildren();
       prices.hidden = true;
+      summary.classList.remove('is-confirmed');
     };
-    // its price lines in the summary, then Check Out (no action until its API is known; the
-    // optional `checkoutPending` text under it)
+    // its price lines in the summary, then Check Out (inactive until its API is known: the
+    // confirmed request kept on it; the optional `checkoutPending` text under it)
     const showConfirmed = (change) => {
       const line = (l, className) => {
         const priceRow = el('div', className);
@@ -1037,16 +1104,28 @@ export default function decorate(block) {
         return priceRow;
       };
       const nodes = [];
-      if (change.total) nodes.push(line(change.total, 'edit-booking-price-total'));
-      nodes.push(...change.lines.map((l) => line(l, 'edit-booking-price')));
-      const checkout = button('button primary edit-booking-checkout', change.cta || text('confirm'));
+      if (change?.total) nodes.push(line(change.total, 'edit-booking-price-total'));
+      nodes.push(...(change?.lines || []).map((l) => line(l, 'edit-booking-price')));
+      const checkout = button('button primary edit-booking-checkout', change?.cta || translate('cartCheckout'));
       checkout.disabled = true;
-      nodes.push(checkout);
-      // (an optional note while Check Out has no action yet: `checkoutPending`)
-      if (text('checkoutPending')) nodes.push(el('p', 'edit-booking-checkout-note', text('checkoutPending')));
+      checkout.setAttribute('aria-disabled', 'true');
+      // (an optional note while Check Out has no action yet: `checkoutPending`, also its
+      // description)
+      if (text('checkoutPending')) {
+        const note = el('p', 'edit-booking-checkout-note', text('checkoutPending'));
+        note.id = `${orderId}-checkout-note`;
+        checkout.setAttribute('aria-describedby', note.id);
+        nodes.push(checkout, note);
+      } else {
+        nodes.push(checkout);
+      }
       prices.replaceChildren(...nodes);
       prices.hidden = false;
+      summary.classList.add('is-confirmed');
     };
+    // the confirmed change Check Out goes on with (for its API, once known): the request as sent
+    // and accepted
+    block.editBookingConfirmed = () => (confirmed ? JSON.parse(confirmed.request) : null);
     const showResult = (words) => {
       result.textContent = words;
       result.hidden = !words;
@@ -1113,10 +1192,17 @@ export default function decorate(block) {
           send.closest('dialog')?.close();
         }
       }
-      const change = answer?.success === true ? readChangeSummary(answer.html) : null;
+      // accepted: the confirmed booking's summary (the answer's rows, then its price lines) and
+      // Check Out. An answer without a summary to read still confirms the change: the rows stay
+      // the choices' (what was sent), no price lines, Check Out
       if (answer?.success === true) {
-        confirmed = JSON.stringify(request);
-        if (change) showConfirmed(change);
+        const change = readChangeSummary(answer.html);
+        if (!change) {
+          // eslint-disable-next-line no-console
+          console.warn('edit-booking: the change was saved, but its answer has no summary to show', answer);
+        }
+        confirmed = { request: JSON.stringify(request), summary: change };
+        showConfirmed(change);
         said.textContent = String(answer.message || '');
         refresh();
         return;

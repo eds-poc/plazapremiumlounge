@@ -15,6 +15,11 @@ const GATE60 = fixture('add-ons-list-prprty814.json');
 // submitbookingchanges' answer, as the API gave it for the Singapore booking (its html: the
 // source's Booking Summary with the change's price lines and its own script; token removed)
 const CHANGED = fixture('submit-booking-changes-success.json');
+// staging's confirmed summary after a successful Confirm (the page saved then,
+// offline-pages/edit-booking at ade7477: Adult(s): 3x Shower, its price lines; token, cart and
+// booking ids removed): rows that differ from the test bookings' choices, so they show where the
+// summary's rows come from
+const CONFIRMED = fixture('submit-booking-changes-confirmed.json');
 const widths = process.argv[2] ? [Number(process.argv[2])] : [1440, 375];
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
 let failed = 0;
@@ -556,6 +561,100 @@ for (const width of widths) {
     check(`${width} axe: no violations (the confirmation, the price lines)`, !v.length, v.join(' | '));
   }
   await ok.close();
+
+  // 5d. the confirmed booking's summary: before Confirm and while it's on its way, no price lines
+  // and no Check Out; accepted, the summary's rows, lounge name and location are the answer's (the
+  // confirmed booking's, here unlike the choices), then its price lines and Check Out (inactive:
+  // nothing sent, holding the confirmed change); the same choice again keeps it; a change after it
+  // brings back the choices' rows; refused: no Check Out; accepted without a summary to read: the
+  // choices' rows, no price lines, Check Out
+  const answers5d = [];
+  const cf = await open({
+    width, booking: gate35(), answer: GATE35,
+    submitAnswer: async (n) => { await wait(800); return answers5d[n - 1] === undefined ? json(CONFIRMED) : answers5d[n - 1]; },
+  });
+  const summaryState = () => cf.evaluate(() => {
+    const s = document.querySelector('.edit-booking-summary');
+    return {
+      name: s.querySelector('.edit-booking-summary-name:not([hidden])')?.textContent || '',
+      location: s.querySelector('.edit-booking-summary-location')?.textContent || '',
+      rows: [...s.querySelectorAll('.edit-booking-summary-row')].filter((r) => !r.hidden).map((r) => `${r.querySelector('dt').textContent} ${r.querySelector('dd').textContent}`),
+      prices: [...s.querySelectorAll('.edit-booking-prices:not([hidden]) > div')].map((x) => [...x.children].map((c) => c.textContent).join('|')),
+      checkout: s.querySelector('.edit-booking-prices:not([hidden]) .edit-booking-checkout') ? {
+        text: s.querySelector('.edit-booking-checkout').textContent,
+        disabled: s.querySelector('.edit-booking-checkout').disabled,
+        aria: s.querySelector('.edit-booking-checkout').getAttribute('aria-disabled'),
+      } : null,
+      submit: !document.querySelector('.edit-booking-submit').hidden,
+      confirmed: document.querySelector('.edit-booking').editBookingConfirmed?.() || null,
+    };
+  });
+  await openAddOn(cf, 'XO Sauce');
+  await plus(cf, 0, 1);
+  await cf.locator('dialog.modal[open] .edit-booking-addon-save').click();
+  await cf.waitForTimeout(300);
+  const before5d = await summaryState();
+  check(`${width} before Confirm: no price lines, no Check Out, no lounge name; Submit & Review`, !before5d.prices.length && !before5d.checkout && !before5d.name && before5d.submit && !before5d.confirmed, JSON.stringify(before5d));
+  await cf.locator('.edit-booking-submit').click();
+  await cf.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await cf.locator('dialog.modal[open] .edit-booking-send').click();
+  await cf.waitForTimeout(300);
+  const sending5d = await summaryState();
+  check(`${width} while Confirm is on its way: still no price lines or Check Out, the rows the choices'`, !sending5d.prices.length && !sending5d.checkout && JSON.stringify(sending5d.rows) === JSON.stringify(before5d.rows), JSON.stringify(sending5d));
+  await cf.waitForTimeout(1800);
+  const done5d = await summaryState();
+  check(`${width} accepted: the rows are the confirmed booking's (the answer's: 24-Dec-2026, 1900 hrs, 4 Adult(s), Lounge Use - 2 Hours, Adult(s): 3x Shower - 30 Mins), its lounge name and location`, JSON.stringify(done5d.rows) === JSON.stringify(['Date: 24-Dec-2026', 'Time: 1900hrs', 'Guests: 4 Adult(s)', 'Services: Lounge Use - 2 Hours', 'Additional Services: Adult(s): 3x Shower - 30 Mins']) && done5d.name === 'Plaza Premium Lounge' && done5d.location === 'International Departures, Terminal 1, Singapore Changi Airport', JSON.stringify(done5d));
+  check(`${width} accepted: the answer's price lines, then Check Out (inactive), Submit & Review hidden`, JSON.stringify(done5d.prices) === JSON.stringify(['Service Total:|MYR 771.05', 'Subtotal|MYR 1,734.86', 'Modification Fee|MYR 117.75', 'Paid|- MYR 1,413.59', 'Amount Payable|MYR 439.02']) && done5d.checkout?.text === 'Check Out' && done5d.checkout.disabled && done5d.checkout.aria === 'true' && !done5d.submit, JSON.stringify([done5d.prices, done5d.checkout, done5d.submit]));
+  check(`${width} Check Out holds the confirmed change (the request sent and accepted), not the booking as it was`, JSON.stringify(done5d.confirmed) === JSON.stringify(cf.submitRequests[0]?.body) && done5d.confirmed?.AdditionalServices?.some((a) => /^PRD3877-/.test(a.ProductCodeCatalogueCode) && a.Quantity === 2), JSON.stringify(done5d.confirmed?.AdditionalServices));
+  const sentBefore = cf.submitRequests.length;
+  const urlBefore = cf.url();
+  await cf.locator('.edit-booking-checkout').click({ force: true });
+  await cf.waitForTimeout(500);
+  check(`${width} Check Out clicked: nothing sent, still on the page`, cf.submitRequests.length === sentBefore && cf.url() === urlBefore, JSON.stringify([cf.submitRequests.length, cf.url()]));
+  const confirmedHtml = await cf.evaluate(() => window.__stagingScriptRan === true || !!document.querySelector('#bookingsummarysection, .summary-attribute, .summary-subprice, [name="__RequestVerificationToken"], .edit-booking script'));
+  check(`${width} nothing of the confirmed answer's html on the page (no script run, no markup, no token)`, !confirmedHtml);
+  // the same time chosen again: still the confirmed change
+  await setTime(cf, '1400');
+  await cf.waitForTimeout(400);
+  const same5d = await summaryState();
+  check(`${width} the same choice again: still confirmed (its rows, price lines, Check Out)`, JSON.stringify(same5d.rows) === JSON.stringify(done5d.rows) && same5d.checkout && !same5d.submit, JSON.stringify(same5d));
+  // a change after it: back to the choices' rows, no lounge name, no price lines or Check Out
+  await setTime(cf, '1500');
+  await cf.waitForTimeout(400);
+  const reset5d = await summaryState();
+  const timeRow = (rows) => rows.find((r) => r.startsWith('Time:'));
+  check(`${width} a change after it: the rows the choices' again (the new time), the booking's location, no lounge name, price lines or Check Out; Submit & Review`, timeRow(reset5d.rows) === 'Time: 1500hrs' && JSON.stringify(reset5d.rows.filter((r) => !r.startsWith('Time:'))) === JSON.stringify(before5d.rows.filter((r) => !r.startsWith('Time:'))) && reset5d.location === before5d.location && !reset5d.name && !reset5d.prices.length && !reset5d.checkout && reset5d.submit && !reset5d.confirmed, JSON.stringify(reset5d));
+  // refused: no Check Out, the rows the choices'
+  answers5d[1] = json({ success: false, message: 'Modification is not allowed within 6 hours of the visit.' });
+  await cf.locator('.edit-booking-submit').click();
+  await cf.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await cf.locator('dialog.modal[open] .edit-booking-send').click();
+  await cf.waitForTimeout(1800);
+  const refused5d = await summaryState();
+  check(`${width} refused: no price lines or Check Out, the choices' rows, Submit & Review`, !refused5d.prices.length && !refused5d.checkout && timeRow(refused5d.rows) === 'Time: 1500hrs' && refused5d.submit && !refused5d.confirmed, JSON.stringify(refused5d));
+  // accepted without a summary to read (html empty): the choices' rows, no price lines, Check Out
+  answers5d[2] = json({ success: true, message: 'Booking updated successfully.', html: '' });
+  await cf.locator('.edit-booking-submit').click();
+  await cf.waitForSelector('dialog.modal[open] .edit-booking-send');
+  await cf.locator('dialog.modal[open] .edit-booking-send').click();
+  await cf.waitForTimeout(1800);
+  const bare5d = await summaryState();
+  check(`${width} accepted with no summary in the answer: the choices' rows, no price lines, Check Out (the site's label), Submit & Review hidden, a warning`, JSON.stringify(bare5d.rows) === JSON.stringify(reset5d.rows) && !bare5d.prices.length && bare5d.checkout?.text === 'Check Out' && !bare5d.submit && JSON.stringify(bare5d.confirmed) === JSON.stringify(cf.submitRequests[2]?.body) && cf.warnings.some((w) => /no summary to show/.test(w)), JSON.stringify([bare5d, cf.warnings.slice(-2)]));
+  check(`${width} no page errors (confirmed summary)`, !cf.errors.length, cf.errors.join(' | '));
+  if (process.env.AXE_CORE) {
+    answers5d[3] = json(CONFIRMED);
+    await setTime(cf, '1430');
+    await cf.waitForTimeout(400);
+    await cf.locator('.edit-booking-submit').click();
+    await cf.waitForSelector('dialog.modal[open] .edit-booking-send');
+    await cf.locator('dialog.modal[open] .edit-booking-send').click();
+    await cf.waitForTimeout(1800);
+    await cf.addScriptTag({ path: process.env.AXE_CORE });
+    // eslint-disable-next-line no-undef
+    const v = await cf.evaluate(async () => (await axe.run({ include: [['.edit-booking-summary']] }, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(' ')).join('; ')}`));
+    check(`${width} axe: no violations (the confirmed summary)`, !v.length, v.join(' | '));
+  }
+  await cf.close();
 
   // 5b. a booking without its airport code: Confirm sends the lounge's (its detail's, asked once)
   const bare = gate35();

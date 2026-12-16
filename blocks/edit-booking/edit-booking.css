@@ -359,12 +359,28 @@ main > .section:has(> .edit-booking-wrapper) {
   color: var(--edit-booking-label);
 }
 
+/* (below 768px the source's summary header has 20px above the title; from 768px none, 15px under
+   it) */
 .edit-booking .edit-booking-summary-title {
   margin: 0 0 var(--spacing-7);
+  padding-top: var(--spacing-7);
   color: var(--color-text);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-heading);
+}
+
+/* the lounge's name, once a change is confirmed (the source's summary has it then): 16px black */
+.edit-booking .edit-booking-summary-name {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+}
+
+.edit-booking .edit-booking-summary-name[hidden] {
+  display: none;
 }
 
 .edit-booking .edit-booking-summary-location {
@@ -376,8 +392,23 @@ main > .section:has(> .edit-booking-wrapper) {
   padding-top: var(--spacing-7);
 }
 
+/* the rows: at most the source's 300px (a long one, e.g. Additional Services, wraps), the labels
+   light */
 .edit-booking .edit-booking-summary-row {
+  /* one-off: the source's row width */
+  --edit-booking-summary-row-width: 300px;
+
+  max-width: var(--edit-booking-summary-row-width);
   padding-bottom: var(--spacing-4);
+}
+
+.edit-booking .edit-booking-summary-row dt {
+  font-weight: var(--font-weight-light);
+}
+
+/* a confirmed change ends with Check Out: the card's own 20px under it, as the source's */
+.edit-booking .edit-booking-summary.is-confirmed {
+  padding-bottom: var(--spacing-7);
 }
 
 .edit-booking .edit-booking-summary-row dd {
@@ -527,6 +558,11 @@ main > .section:has(> .edit-booking-wrapper) {
   .edit-booking .edit-booking-addon-detail {
     font-size: inherit;
   }
+
+  .edit-booking .edit-booking-summary-title {
+    padding-top: 0;
+    padding-bottom: var(--spacing-6);
+  }
 }
 
 /* from 992px (the source's desktop): the form instead of the rows, the summary card beside (a
@@ -599,8 +635,8 @@ main > .section:has(> .edit-booking-wrapper) {
     padding-bottom: 63px;
   }
 
-  .edit-booking .edit-booking-summary-title {
-    padding-bottom: var(--spacing-6);
+  .edit-booking .edit-booking-summary.is-confirmed {
+    padding-bottom: var(--spacing-7);
   }
 
   .edit-booking .edit-booking-summary-rows {

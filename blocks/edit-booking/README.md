@@ -59,13 +59,27 @@ after) under the confirmation text, then Cancel and **Confirm**, as the staging 
 
 - **Confirm** sends the change (**submitbookingchanges**, below) once: a second press while it's on
   its way does nothing; the button is off and the site's loader shows meanwhile.
-- **Accepted**: the popup closes; the summary card shows the change's price lines from the
-  answer (Service Total, Subtotal, Modification Fee, Paid in maroon, Amount Payable…, in the
-  answer's own words and amounts) and its **Check Out** button, and Submit & Review hides.
-  Check Out has no action yet: its API (the staging site's `editbookingcheckout`) isn't known.
-  The answer's message is said to screen readers.
-- **A change after that** (a day, time, Service or add-on): the price lines and Check Out go,
-  Submit & Review shows again (confirm again).
+- **Accepted**: the popup closes, and the summary card becomes the confirmed booking's, as the
+  staging site's, which swaps in the summary its answer gives (checked against the page saved
+  after a Confirm, `offline-pages/edit-booking`, at 1440 and 375):
+  - the lounge's name over its location, and the rows (Date, Time, Guests, Services, Additional
+    Services) as the answer gives them, so the card shows what the booking system confirmed, not
+    only what was chosen. A row the answer doesn't have keeps the choice's value;
+  - the change's price lines (Service Total, Subtotal, Modification Fee, Paid in maroon, Amount
+    Payable…, in the answer's own words and amounts);
+  - its **Check Out** button, with the card's 20px under it. Submit & Review hides, and the
+    answer's message is said to screen readers.
+  - **Check Out stays inactive** (it shows, but nothing is sent and the page stays). Its API, the
+    staging site's `editbookingcheckout`, isn't known on this site's booking API yet. It holds the
+    confirmed change (the request as sent and accepted) for that API, not the booking as it was.
+    The optional **checkoutPending** text shows under it and describes it.
+  - An accepted answer without a summary to read still confirms the change: the rows keep the
+    choices (what was sent), with no price lines, and Check Out shows (the site's "Check Out").
+- **A change after that** (a day, time, Service or add-on): the confirmed summary goes. The rows
+  follow the choices again, the lounge's name goes, the price lines and Check Out go, and Submit &
+  Review shows again (confirm again). The staging site leaves the old price lines up until the
+  next Confirm; here they go, so the card never shows prices for a change that isn't confirmed.
+  Choosing the same value again keeps it confirmed.
 - **Refused** (the answer's `success` false): the popup closes and its message shows in red over
   Submit & Review (the page scrolls to it), the choices kept. Its `error` text shows when it has no
   `message` (e.g. "OneTECO returned an invalid fetch_order_summary response"). No answer, or an
@@ -127,8 +141,8 @@ the source: its name and address (the arrow on the right) fold its details away.
 - **addonsUnavailable**: shown as authored (links kept), only when no add-ons are on sale for a
   booking that has some.
 - **saveError** (optional): when Confirm fails without the API's own message.
-  **checkoutPending** (optional): a note under Check Out while it has no action. The `pending`
-  row of earlier pages isn't used any more.
+  **checkoutPending** (optional): a note under Check Out (and its description for screen readers)
+  while it has no action. The `pending` row of earlier pages isn't used any more.
 - **loading**, **notFound**, **error**: the messages (loading for screen readers, while the site's
   loader shows; error with Try again, when the booking can't be loaded). The
   block has no texts of its own: each language's page writes them, and a row left out shows no
@@ -171,10 +185,16 @@ the source: its name and address (the arrow on the right) fold its details away.
     from the add-ons API (a booked one not offered: its order item's); per unit `Quantity` and
     `GuestsCount` null; per person `Quantity` 0 and the adults and children as text.
   - **The answer**: `{ "success": true, "message": "Booking updated successfully.", "html": "…" }`.
-    The `html` is the source's Booking Summary for the change: it's read with a parser that runs
-    and loads nothing, and only its texts are taken (`.summary-total`, each `.summary-subprice`'s
-    label and `.summary-subtotal-amt`, the `.reserve-now-btn` label); none of its markup, script
-    or token reaches the page. `{ "success": false, "message": "…" }` is a refusal.
+    The `html` is the source's Booking Summary for the change. It's read with a parser that runs
+    and loads nothing, and only its texts are taken; none of its markup, script or token reaches
+    the page:
+    - the lounge's name (`.summary-header h5`) and location (`.summary-loc`);
+    - each `.summary-attribute` row: its label (`span`) and values (`b`, a time without its "hrs"
+      tag). They're matched to the card's rows by label, else by place when all five are there;
+    - `.summary-total`, and each `.summary-subprice`'s label and `.summary-subtotal-amt`;
+    - the `.reserve-now-btn` label.
+
+    `{ "success": false, "message": "…" }` is a refusal.
 - **GetServices** (`ppg-app/GetServices`, POST, `{ startDateTime: "2026-12-01 17:00:00",
   propertyCode, iataCode, locationCode, currencyCode }`): the lounge's services; the one with
   the booking's `serviceCode` (else the LOUNGE one) gives the products
