@@ -52,8 +52,8 @@ profile." with Try again.
 | phone | `phone`, `countryPhoneCode` | Empty number when `phone` is null; the code +1 (US) unless given. The number: numbers only (anything else typed or pasted is left out), at most 12 |
 | birthday | `dob` | Disabled (shown, not editable or sent) |
 | ageRange | `ageRange` | |
-| countryOfResidence | `countryName` | Matched by name in the countries service (e.g. "United States" → "United States of America") |
-| nationality | `nationality` | Only by a name; stays Select until the API gives one |
+| countryOfResidence | `countryOfResidence`, else `residenceCountryCode`, else `countryName` | The country code (`"IN"` → India) in the countries service, else the name (matched loosely, e.g. "United States" → "United States of America") |
+| nationality | `nationality`, else `nationalityName` | The country id (`1` → India) in the countries service, else the name |
 | isReceivePromotion | `isReceivePromotion` | |
 
 ## Saving (updateMemberProfile)

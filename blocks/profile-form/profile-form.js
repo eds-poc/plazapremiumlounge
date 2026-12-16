@@ -115,11 +115,22 @@ function fill(form, profile, details) {
   // the countries (GetCountries) by name, and the phone code; after the lists are filled
   getCountries().then((countries) => {
     const byName = (name) => findCountryByName(countries, name);
-    selectValue(control('countryOfResidence'), byName(profile.countryName)?.countryId);
-    // the nationality only by a name (GetProfile gives no name for it yet)
-    const nationality = profile.nationalityName
-      ?? (typeof profile.nationality === 'string' ? profile.nationality : '');
-    if (nationality) selectValue(control('nationality'), byName(nationality)?.countryId);
+    // a country from GetProfile's value: an id (1), a country code ("IN") or a name
+    const find = (value) => {
+      const text = String(value ?? '').trim();
+      if (!text) return undefined;
+      return countries.find((c) => String(c.countryId) === text)
+        || countries.find((c) => String(c.countryCode || '').toUpperCase() === text.toUpperCase())
+        || byName(text);
+    };
+    // the residence: its country code (countryOfResidence / residenceCountryCode, e.g. "IN"), else
+    // its name (countryName)
+    const residence = find(profile.countryOfResidence) || find(profile.residenceCountryCode)
+      || byName(profile.countryName);
+    selectValue(control('countryOfResidence'), residence?.countryId);
+    // the nationality: its id (e.g. 1), else a name (nationalityName)
+    const nationality = find(profile.nationality) || byName(profile.nationalityName);
+    selectValue(control('nationality'), nationality?.countryId);
     const code = String(profile.countryPhoneCode ?? '').replace(/\D/g, '');
     const codeSelect = fieldElement(form, 'phone')?.querySelector('.form-phone-code');
     // a code several countries share (+1) keeps the default (+1 (US)) when it already is that code
