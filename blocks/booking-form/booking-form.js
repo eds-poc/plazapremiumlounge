@@ -156,8 +156,6 @@ const FORMS = {
     // Successful!", as the source)
     successDialog: true,
     keepCaptcha: true,
-    // only the countries with areas of service (as the source)
-    areasOnly: true,
     // the source's large button (44px)
     submit: ['secondary', 'large', 'full-width'],
     fields: {
@@ -228,15 +226,15 @@ export default function decorate(block) {
       .forEach((part) => form.querySelector(':scope > .visually-hidden').before(part));
   }
 
-  // the countries (the lounge booking request: only those with areas); the authored list stays
-  // if they can't be read
+  // the countries (getCountries, kept for the session) that have areas of service in the area
+  // sheet, on both forms: a country whose code no row of the sheet has isn't listed; the authored
+  // list stays if either can't be read
   const location = fieldElement(form, 'locationOfService')?.querySelector('select');
   if (location) {
-    const areaRows = config.areasOnly ? readAreas() : [];
-    Promise.all([getCountries(), areaRows]).then(([countries, rows]) => {
-      const withAreas = new Set(rows.map(codeOf));
+    Promise.all([getCountries(), readAreas()]).then(([countries, rows]) => {
+      const withAreas = new Set(rows.map(codeOf).filter(Boolean));
       const list = countries.filter((country) => countryCodeOf(country) && countryNameOf(country)
-        && (!config.areasOnly || withAreas.has(countryCodeOf(country))));
+        && withAreas.has(countryCodeOf(country)));
       if (!list.length) return;
       [...location.options].slice(1).forEach((old) => old.remove());
       location.append(...list.map((c) => option(countryCodeOf(c), countryNameOf(c))));
