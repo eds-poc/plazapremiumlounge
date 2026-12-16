@@ -136,8 +136,9 @@ the choices in the address:
   share isn't used. So a location shows in Where only when the menu has its city. Add the city to
   the menu (with its codes) and it appears.
 - **The locations service's answer is kept for the session** (sessionStorage
-  `ppl-locations:<language>`, a day at most): on the next pages Where's list and the nearest
-  airport are there straight away, with no new request. A failed or empty answer isn't kept.
+  `ppl-locations:<language>`) for an hour: on the next pages Where's list and the nearest
+  airport are there straight away, with no new request. Once it's an hour old, the service is
+  asked again and its new answer kept. A failed or empty answer isn't kept.
 - On the city page, `airport` selects that airport in the filters (when there are several), and
   `date` and `time` go on to the lounge pages' View now links. `adult` and `children` are kept
   in the address for the booking steps to come.

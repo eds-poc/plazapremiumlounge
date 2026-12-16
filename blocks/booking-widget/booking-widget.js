@@ -200,12 +200,12 @@ function readNearest(json) {
 }
 
 // the locations service's answer kept for the browser session, by language
-// (`ppl-locations:en`), for a day: the next pages show Where's list straight away
+// (`ppl-locations:en`), for an hour: the next pages show Where's list straight away
 const LOCATIONS_KEY = 'ppl-locations';
-const LOCATIONS_MAX_AGE = 24 * 60 * 60 * 1000;
+const LOCATIONS_MAX_AGE = 60 * 60 * 1000;
 
 /**
- * The locations service's answer kept for a language, if any and less than a day old.
+ * The locations service's answer kept for a language, if any and less than an hour old.
  * @param {string} language
  * @returns {Object|null} { data, defaultOption }
  */
@@ -236,9 +236,10 @@ function keepLocations(language, json) {
 
 /**
  * The locations in the page's language and the visitor's nearest one (when it's one of them),
- * loaded once per page (every widget on it shares them): the answer kept for the session (a day
- * at most), else asked for and kept. A failed load is forgotten, so Try again asks again; an
- * answer without locations is a failure (and isn't kept).
+ * loaded once per page (every widget on it shares them): the answer kept for the session, while
+ * it's less than an hour old; else (none, or expired) asked for again and kept. A failed load is
+ * forgotten, so Try again asks again; an answer without locations is a failure (and isn't
+ * kept).
  * @returns {Promise<{locations: Object[], nearest: Object|null}>}
  */
 function loadLocations() {
