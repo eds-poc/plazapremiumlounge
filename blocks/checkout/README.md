@@ -96,8 +96,8 @@ their details, as on the source (its server fills the form for a member). Nothin
 **Payment:**
 - It stays disabled (grey) until the Privacy Policy and the Terms & Conditions boxes are ticked. That's the source's rule.
 - A click checks every field and moves focus to the first one in error.
-- A valid form is announced as `checkout:payment` (see below), because the payment API isn't in yet.
-- On the preview (`.aem.page`, localhost), the `pending` text shows at the top of the form.
+- A valid form places the order for the cart (the orders API, see below). If it fails, the `error` text shows at the top of the form.
+- The redirect to the payment page isn't in yet. On the preview (`.aem.page`, localhost), the `pending` text shows at the top of the form after the order.
 
 Make the page `noindex` (metadata `robots: noindex, nofollow`) and give it the checkout header
 (metadata `header: checkout`: no Book Now, no cart icon, as the source's).
@@ -194,9 +194,9 @@ stays in the form's column, beside the summary).
 
 - Last, inside the same section.
 
-## Payment (no API yet)
+## Payment
 
-On a valid form, the block announces on `document`:
+On a valid form, the block announces the details on `document`, then places the order:
 
 ```js
 document.addEventListener('checkout:payment', (e) => {
@@ -209,12 +209,32 @@ document.addEventListener('checkout:payment', (e) => {
 });
 ```
 
-The source sends the same details to `/{lang}/purchaser/postguestcheckout`. When that succeeds it subscribes to the newsletter (if ticked), then calls `/loungereviewbooking/forwardtomag`, which answers the payment page's address.
+The order: `POST /api/v1/web/ppg-app/orders?languageCode=en` (the page's API language), with the
+login when there's one:
 
-That step needs the booking system's own APIs, which this site doesn't have yet:
-- the guest details
-- the payment hand-off
-- the newsletter
+```json
+{
+  "cartId": "CRT_…", "currency": "HKD",
+  "partnerCode": "PPG", "pointOfPurchase": "Online", "psUnitId": 1, "isThirdPartyFulfilment": false,
+  "contactInfo": {
+    "title": "Mr", "firstName": "…", "lastName": "…", "emailId": "…",
+    "countryCode": "852", "contactNumber": "91234567", "isAlternativeContact": false, "guestSlNo": 1
+  },
+  "selectedGuest": { "adult": 1, "infant": 0 },
+  "guests": [{ "slNo": 1, "title": "Mr", "firstName": "…", "lastName": "…", "emailId": "…",
+    "countryCode": "852", "contactNumber": "91234567", "guestType": "Adult" }],
+  "itineraryDetails": [{ "flightNumber": "CX 007" }]
+}
+```
+
+- The contact is also the one guest. The title is the API's (`Mr`, `Mrs`, `Ms`, `Miss`), in every language.
+- `countryCode` is the dial code without its `+`.
+- `selectedGuest` (the lounge's adults and children) and `itineraryDetails` (the airline's code and the flight number) are a lounge's only.
+- The form doesn't ask for notes, an address, the flight's route and times, or additional details, so they're left out.
+
+The answer is announced as `checkout:order` (`{ order, cart }`). The redirect to the payment
+page follows once a successful answer is known: stage answers 502 "OneTECO did not return a valid
+created order" for now.
 
 ## Not yet
 

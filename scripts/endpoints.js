@@ -21,6 +21,9 @@ const BOOKING_ENDPOINTS = {
   // creates a cart with the products and answers its cartId; GET ?cartId=&locale= reads it;
   // DELETE ?cartId= deletes (empties) it
   cart: '/api/v1/web/ppg-app/cart',
+  // the order for the cart, from the checkout's Payment (POST ?languageCode=, JSON: cartId,
+  // currency, contactInfo, guests …; blocks/checkout orderBody())
+  orders: '/api/v1/web/ppg-app/orders',
   // the login modal's submit (POST, JSON: username, password, rememberMe): the JWT in the answer's
   // Authorization header; the body is { memberStatusCode, membershipID }
   login: '/api/v1/web/ppg-app/Login',

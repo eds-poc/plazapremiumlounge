@@ -2,7 +2,8 @@ import {
   buildForm, fieldElement, findCountryByName, getCountries, isFieldValid,
 } from '../../scripts/forms.js';
 import { isTokenValid } from '../../scripts/auth.js';
-import { getToken } from '../../scripts/utility.js';
+import apiUrl from '../../scripts/endpoints.js';
+import { fetchJson, getToken } from '../../scripts/utility.js';
 import { readProfile } from '../../scripts/member.js';
 import safeDescription from '../../scripts/safe-description.js';
 import { formatAmount } from '../../scripts/cart-summary.js';
@@ -11,7 +12,7 @@ import { getCart, getCartId, onCartChange } from '../../scripts/cart-state.js';
 import { refreshCart } from '../../scripts/cart.js';
 import { DEFAULT_SITE, getSiteFolder, translate } from '../../scripts/i18n.js';
 import { trackBeginCheckout } from '../../scripts/mini-cart.js';
-import { isPreview } from '../../scripts/properties.js';
+import { getApiLanguage, isPreview } from '../../scripts/properties.js';
 import { holdLoader } from '../../scripts/scripts.js';
 
 /*
@@ -159,6 +160,75 @@ function titleKey(value) {
 // the titles in the order every language's page authors them (Mr., Mrs., Ms., Miss: 先生, 太太,
 // 女士, 小姐 …), for a profile's English title on a page in another language
 const TITLE_ORDER = ['mr', 'mrs', 'ms', 'miss'];
+// the titles as the orders API takes them, in TITLE_ORDER's order
+const API_TITLES = ['Mr', 'Mrs', 'Ms', 'Miss'];
+// an order can take a while (the booking system makes it)
+const ORDER_TIMEOUT_MS = 30000;
+// what every order from this site sends
+const ORDER = {
+  partnerCode: 'PPG', pointOfPurchase: 'Online', psUnitId: 1, isThirdPartyFulfilment: false,
+};
+
+/**
+ * The chosen title as the orders API takes it ("Mr. " → "Mr"; 先生 → "Mr", by its place in the
+ * authored order).
+ * @param {HTMLFormElement} form
+ * @param {string} value
+ * @returns {string}
+ */
+function apiTitle(form, value) {
+  const options = [...(fieldElement(form, 'title')?.querySelector('select')?.options || [])]
+    .filter((o) => o.value);
+  const known = TITLE_ORDER.indexOf(titleKey(value));
+  const place = options.length === TITLE_ORDER.length
+    ? options.findIndex((o) => o.value === value) : -1;
+  return API_TITLES[known >= 0 ? known : place] || String(value).replace(/\./g, '').trim();
+}
+
+/**
+ * The orders API's body for the cart and the valid form: the contact, who is also the one guest,
+ * the guests counted (a lounge's), and a lounge's flight. Values the form doesn't ask for (notes,
+ * address, the flight's route and times) are left out.
+ * @param {Object} cart
+ * @param {Object} values The form's values
+ * @param {HTMLFormElement} form
+ * @returns {Object}
+ */
+function orderBody(cart, values, form) {
+  const person = {
+    title: apiTitle(form, values.title),
+    firstName: values.firstName,
+    lastName: values.lastName,
+    emailId: values.emailAddress,
+    // the dial code's digits ("+852" → "852")
+    countryCode: String(values.phoneCountryCode || '').replace(/^\+/, ''),
+    contactNumber: values.contactNumber,
+  };
+  const lounge = cart.lines.find((line) => line.kind !== 'pass');
+  // the airline's code ("Cathay Pacific (CX)" → "CX") and the flight's digits: "CX 007"
+  const airline = /\(([^)]+)\)\s*$/.exec(values.arrivalDepartureFlight || '')?.[1] || '';
+  const flightNumber = [airline, values.flightNumber].filter(Boolean).join(' ');
+  return {
+    cartId: getCartId(),
+    currency: cart.currency,
+    ...ORDER,
+    contactInfo: { ...person, isAlternativeContact: false, guestSlNo: 1 },
+    ...(lounge && { selectedGuest: { adult: lounge.adults, infant: lounge.children } }),
+    guests: [{ slNo: 1, ...person, guestType: 'Adult' }],
+    ...(lounge && values.flightNumber && { itineraryDetails: [{ flightNumber }] }),
+  };
+}
+
+/**
+ * Places the order for the cart (POST; the login goes with it, as with every POST: fetchJson).
+ * @param {Object} body
+ * @returns {Promise<Object>} The API's answer
+ */
+function placeOrder(body) {
+  const url = apiUrl('orders');
+  url.searchParams.set('languageCode', getApiLanguage());
+  return fetchJson(url, ORDER_TIMEOUT_MS, { body });
+}
 
 /**
  * A logged-in member's details in the form, as the source's guest checkout shows them for a member
@@ -254,7 +324,7 @@ async function prefillMember(form) {
  * below 992px) the Booking Summary with Payment, and on phones a bar with the total and Payment at
  * the bottom of the screen. A lounge's checkout asks for the flight, a pass's doesn't. Payment
  * waits for the Privacy Policy and the Terms & Conditions; a valid form is announced as
- * `checkout:payment` (the guest details and the cart) until the payment API is in. The page's steps
+ * `checkout:payment` (the guest details and the cart), then ordered (orders API). The page's steps
  * band, back title and banner are blocks of their own (Booking Steps, Title (back), Promo (card)).
  * It doesn't wait for the booking system (the page's section waits for its blocks): see the end.
  * @param {Element} block The Checkout block element
@@ -282,14 +352,17 @@ export default function decorate(block) {
     defaultWidth: 'half',
     // as the source's: an empty field left shows nothing; Payment shows every message
     quietEmpty: true,
-    // the valid form: the guest and the cart, for the payment step (no API yet)
-    onSubmit: (values) => {
+    // the valid form: the order for the cart (a failure shows the block's error text: forms.js)
+    onSubmit: async (values, submitted) => {
       const cart = getCart();
       if (!cart?.lines.length) return text('empty');
       const guest = { ...values };
       if (cart.lines.every((line) => line.kind === 'pass')) LOUNGE_KEYS.forEach((key) => delete guest[key]);
       document.dispatchEvent(new CustomEvent('checkout:payment', { detail: { guest, cart } }));
-      // (the preview says why nothing else happens)
+      const order = await placeOrder(orderBody(cart, guest, submitted));
+      // the payment page's address in the answer isn't known yet (no order made on stage): the
+      // redirect comes with it
+      document.dispatchEvent(new CustomEvent('checkout:order', { detail: { order, cart } }));
       return isPreview() ? text('pending') : '';
     },
   });
