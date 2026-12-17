@@ -77,12 +77,13 @@ const BOOKING_ENDPOINTS = {
   // the Newsletter block's submit (POST, JSON: { email, firstName, lastName }); answers 202
   // { status: 'accepted' }, or 400 VALIDATION_ERROR without a valid email
   newsletter: '/api/v1/web/ppg-app/subscribenewsletter',
+  // the forgot password modal's submit (POST, JSON: email, lastName); a refusal is
+  // { error: { code, message, details: { resetCode } } }, e.g. 404 "Member not found" (E001)
+  forgotPassword: '/api/v1/web/ppg-app/ForgotPassword',
 };
 
 // endpoint paths, joined to the API domain
 const ENDPOINTS = {
-  // the forgot password modal's submit (POST, JSON: lastName, email)
-  forgotPassword: '/api/v1/web/app_demo/ForgotPassword',
   // a partner page's password (POST, JSON: partnername, password); answers with a token (a JWT),
   // or 400 with a message (blocks/partner-password)
   partnerLogin: '/api/v1/web/app_demo/PartnerLogin',

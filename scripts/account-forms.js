@@ -13,9 +13,10 @@
  *   address's `redirectUrl`, the members' page they came from). A refusal answers `{ error: {
  *   code, message, details: { downstreamCode, downstreamMessage } } }` (the ppg-app Login; the
  *   older `{ errorCode, message }` and `{ error }` are read too: refusalOf).
- * - `action: forgot-password`: `{ lastName, email }` to the ForgotPassword API. A refusal answers
- *   `{ resetCode: 'E…', resetMsg }` (with HTTP 200) or `{ error, fields }`; otherwise the email is
- *   sent: the fields give way to the success message (the row's `success:`, else the default).
+ * - `action: forgot-password`: `{ email, lastName }` to the ForgotPassword API (ppg-app). A refusal
+ *   answers `{ error: { code, message, details: { resetCode } } }` (e.g. 404 "Member not found",
+ *   E001; the older `{ resetCode: 'E…', resetMsg }` is read too); otherwise the email is sent: the
+ *   fields give way to the success message (the row's `success:`, else the default).
  */
 import apiUrl from './endpoints.js';
 import { translate } from './i18n.js';
@@ -187,14 +188,18 @@ function login(form) {
  * @returns {Promise<void>}
  */
 function forgotPassword(form) {
-  const body = { lastName: valueOf(form, 'text'), email: valueOf(form, 'email') };
+  const body = { email: valueOf(form, 'email'), lastName: valueOf(form, 'text') };
   return send(form, 'forgotPassword', body, ({ res, data }, show) => {
-    const refused = !res.ok || data?.error || data?.errorCode || /^E/i.test(data?.resetCode || '');
+    // the reset code, from the ppg-app answer's error details or the older answer
+    const resetCode = String(data?.error?.details?.resetCode || data?.resetCode || '');
+    const refused = !res.ok || data?.error || data?.errorCode || /^E/i.test(resetCode);
     if (refused) {
+      // the API's own message (e.g. "Member not found"), in either answer's shape
+      const refusal = refusalOf(data);
       show(
-        data?.resetMsg || data?.message || data?.error || translate('formError'),
+        data?.resetMsg || refusal.message || translate('formError'),
         false,
-        data?.errorCode || data?.resetCode,
+        resetCode || refusal.code,
       );
       return;
     }
